@@ -72,21 +72,21 @@ function layoutMath(nodes, cx) {
     switch (c) { case '(': return P([[1, 1.02], [.2, .74], [.12, .3], [.9, -.02]], w); case ')': return P([[0, 1.02], [.85, .72], [.85, .28], [.05, -.02]], w); case '[': return P([[1, 1.02], [.2, 1.01, 1], [.15, .5], [.18, -.01, 1], [1, -.02]], w * .8); case ']': return P([[0, 1.02], [.85, 1.01, 1], [.85, .5], [.82, -.01, 1], [0, -.02]], w * .8);
       case '{': return P([[1, 1.03], [.52, .95], [.55, .62], [.08, .5, 1], [.55, .38], [.5, .05], [1, -.03]], w * 1.15); case '}': return P([[0, 1.03], [.52, .95], [.48, .62], [.95, .5, 1], [.48, .38], [.52, .05], [0, -.03]], w * 1.15); case '|': return P([[.5, 1.02], [.48, .5], [.5, -.02]], 14); case '.': case '': return { w: 0, items: [] }; default: return P([[.5, 1], [.5, 0]], 14); } };
   const push = (B, y = 0, s = 1) => { items.push(...shift(B, x, y, s)); x += B.w * s; };
-  for (const n of nodes) {
+  for (let n of nodes) {
     let gap = prev ? 12 : 0, B, k = n.k || n.t;
     if (n.t === 'sp') { x += n.w; prev = null; continue; }
     if (n.t === 'sym') { const unary = k === 'bin' && (!prev || ['bin', 'rel', 'punct', 'open'].includes(prev)); if (n.k === 'del' && /[(\[]/.test(n.c)) k = 'open'; gap = !prev ? 0 : unary ? 6 : k === 'bin' ? 30 : k === 'rel' ? 40 : k === 'punct' ? 8 : 12; if (unary) k = 'un'; B = wordBox(n.c, W, r, st, lone); }
-    if (prev === 'bin') gap = Math.max(gap, 28); if (prev === 'rel') gap = Math.max(gap, 38); if (prev === 'punct') gap = 34; if (prev === 'fn' && k !== 'open') gap = Math.max(gap, 52); if (prev === 'un') gap = 8;
-    if ((n.t === 'fn' || n.t === 'big' || n.t === 'lim') && prev && prev !== 'open') gap = Math.max(gap, 24);
+    if (prev === 'bin') gap = Math.max(gap, 28); if (prev === 'rel') gap = Math.max(gap, 38); if (prev === 'punct') gap = 34; if (prev === 'fn' && k !== 'open') gap = Math.max(gap, 52); if (prev === 'un') gap = 8; if (prev === 'open') gap = n.t === 'fn' ? 44 : 26; else if (n.t === 'sym' && /[)\]]/.test(n.c)) gap = Math.max(gap, 18);
+    if ((n.t === 'fn' || n.t === 'big' || n.t === 'lim') && prev && prev !== 'open') gap = Math.max(gap, 38);
     x += gap * (1 + r.n(.12));
     if (n.t === 'sym') push(B);
     else if (n.t === 'num') push(wordBox(n.s, W, r, st));
     else if (n.t === 'text' || n.t === 'fn') { n.s.split(/\s+/).forEach((w, i) => { if (i) x += 70; if (w) push(wordBox(w, W, r, st)); }); }
     else if (n.t === 'grp') push(sub(n.a, { disp }));
     else if (n.t === 'ss') {
-      const b = n.b.t === 'grp' ? sub(n.b.a) : layoutMath([n.b], cx), hi = n.hi && sub(n.hi), lo = n.lo && sub(n.lo), k1 = .66; push(b); const x0 = x + 3; let w = 0;
+      const deg = n.hi && n.hi.length === 1 && n.hi[0].c === '∘'; if (deg) n = { ...n, hi: null }; const b = n.b.t === 'grp' ? sub(n.b.a) : layoutMath([n.b], cx), hi = n.hi && sub(n.hi), lo = n.lo && sub(n.lo), k1 = .66; push(b); const x0 = x + 3; let w = 0;
       if (hi) { items.push(...shift(hi, x0 + 4, Math.max(b.up - 48, 78) + hi.dn * k1 + r.n(4), k1)); w = hi.w * k1 + 6; }
-      if (lo) { items.push(...shift(lo, x0 - 2, -Math.max(b.dn * .6, 22) - 14 + r.n(4), k1)); w = Math.max(w, lo.w * k1); } x = x0 + w;
+      if (lo) { items.push(...shift(lo, x0 - 2, -Math.max(b.dn * .6, 22) - 14 + r.n(4), k1)); w = Math.max(w, lo.w * k1); } if (deg) { const z = wordBox('°', W, r, st, lone); items.push(...shift(z, x0 + 2, 0)); w = Math.max(w, z.w); } x = x0 + w;
     } else if (n.t === 'frac') {
       const s = disp ? .96 : .74, a = sub(n.a), b = sub(n.b), w = Math.max(a.w, b.w) * s + 26, y = 48 + r.n(3); items.push({ ...line(x, y, x + w, y + r.n(4)) }); items.push(...shift(a, x + (w - a.w * s) / 2, y + 26 + a.dn * s, s), ...shift(b, x + (w - b.w * s) / 2, y - 26 - b.up * s, s)); x += w + 4;
     } else if (n.t === 'sqrt') {

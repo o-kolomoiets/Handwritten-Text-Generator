@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Проверка страницы в настоящем Chrome: отклик, показ, выгрузка, импорт, свой почерк, запасной путь без WebGL.
+
+    pip install playwright pillow numpy
+    python3 tests/browser.py            # обычный режим и режим без WebGL
+    python3 tests/browser.py --gpu      # только обычный
+    python3 tests/browser.py --shots d  # заодно сохранить снимки экрана в папку d
+"""
+import argparse, base64, hashlib, io, json, os, sys, time, zipfile
+from pathlib import Path
+import numpy as np
+from PIL import Image
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+URL = (ROOT / 'index.html').as_uri()
+SOFT = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+NOGL = ['--disable-gpu', '--disable-webgl', '--disable-webgl2', '--disable-3d-apis']
+CHROME = next((p for p in ('/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser') if os.path.exists(p)), None)
+ap = argparse.ArgumentParser(); ap.add_argument('--gpu', action='store_true'); ap.add_argument('--cpu', action='store_true'); ap.add_argument('--shots'); A = ap.parse_args()
+fails = []
+
+def check(name, ok, info=''):
+    print(('  ok    ' if ok else '  ОШИБКА ') + name + (f'  {info}' if info != '' else ''), flush=True)
+    if not ok: fails.append(name)
+
+def opened(p, args, w=1400, h=950, mobile=False, dark=False):
+    b = p.chromium.launch(executable_path=CHROME, args=args)
+    c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2 if mobile else 1, is_mobile=mobile, has_touch=mobile, accept_downloads=True, color_scheme='dark' if dark else 'light')
+    g = c.new_page(); g.errs = []; g.on('pageerror', lambda e: g.errs.append(str(e)))
+    g.route('**/fonts.g*/**', lambda r: r.abort()); g.goto(URL); return b, g
+
+def idle(g, t=120):  # картинка готова и больше не меняется
+    end = time.time() + t; last = None; same = 0
+    while time.time() < end:
+        busy = g.evaluate("document.getElementById('wrap').classList.contains('busy') || /Готовлю|Лист \\d+/.test(document.getElementById('msg').textContent)")
+        k = None if busy else frame(g); same = same + 1 if k and k == last else 0; last = k
+        if same >= 3: return True
+        time.sleep(.12)
+    return False
+
+def frame(g): return hashlib.md5(g.evaluate("document.getElementById('cv').toDataURL('image/jpeg', .5)").encode()).hexdigest()
+def pic(g): return Image.open(io.BytesIO(base64.b64decode(g.evaluate("document.getElementById('cv').toDataURL('image/png')").split(',')[1]))).convert('RGB')
+def msg(g): return g.inner_text('#msg')
+
+def saved(g, i):
+    g.click('#save')
+    with g.expect_download(timeout=240000) as d: g.click(f'[data-o="{i}"]')
+    f = d.value; data = Path(f.path()).read_bytes(); idle(g); return f.suggested_filename, data
+
+DOCX = {'word/document.xml': '<w:document xmlns:w="w"><w:body><w:p><w:pPr><w:pStyle w:val="H1"/></w:pPr><w:r><w:t>Лекция из Ворда</w:t></w:r></w:p><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Важно</w:t></w:r></w:p></w:body></w:document>', 'word/styles.xml': '<w:styles xmlns:w="w"><w:style w:styleId="H1"><w:name w:val="heading 1"/></w:style></w:styles>'}
+
+def suite(p, args, gl):
+    shots = Path(A.shots) if A.shots else None
+    if shots: shots.mkdir(parents=True, exist_ok=True)
+    tag = 'gl' if gl else 'cpu'; b, g = opened(p, args); t0 = time.time(); check('страница показала лист', idle(g), f'{time.time() - t0:.1f} с'); im = np.asarray(pic(g)); check('лист не пустой', im.std() > 12, f'разброс {im.std():.0f}')
+    check('режим рисования', ('Видеокарта браузеру недоступна' in msg(g)) == (not gl)); shots and g.screenshot(path=str(shots / f'{tag}-start.png'))
+
+    if gl:  # Ск1: каждое быстрое нажатие видно
+        for btn in ('#newShot', '#newWriter', '#newTake'):
+            seen = [frame(g)]; g.evaluate("window.__s = []; window.__m = setInterval(() => __s.push(document.getElementById('cv').toDataURL('image/jpeg', .3).slice(-4000)), 40)")
+            t0 = time.time()
+            for _ in range(10): g.click(btn); time.sleep(.22)
+            idle(g); n = g.evaluate("clearInterval(__m), new Set(__s).size"); check(f'10 нажатий {btn}', n >= 8, f'разных картинок {n}')
+    a = frame(g); g.click('#newShot'); idle(g); b1 = frame(g); check('другой снимок меняет картинку', a != b1); g.click('#undo'); idle(g); check('вернуть прошлый вариант', frame(g) == a)
+
+    g.click('#t-shot')
+    for v in ('sheet', 'note', 'spread', 'close'):
+        g.click(f'[data-k=scene][data-v={v}]'); idle(g); s = pic(g); check(f'кадр «{v}»', (s.width > s.height) == (v == 'spread') and np.asarray(s).std() > 12, s.size)
+    g.click('[data-k=scene][data-v=any]'); g.click('[data-k=look][data-v=scan]'); idle(g); check('скан', np.asarray(pic(g)).mean() > 215); g.click('[data-k=look][data-v=photo]')
+    g.click('#t-page')
+    for v in ('line', 'a4', 'dot', 'gridm'): g.click(f'[data-k=paper][data-v={v}]'); check(f'бумага «{v}»', idle(g))
+    g.click('#t-hand'); g.click('[data-p="Последняя пара"]'); check('набор настроек', idle(g)); g.click('[data-k=hand][data-v=print]'); check('полупечатный почерк', idle(g)); g.click('[data-k=hand][data-v=cursive]'); g.click('[data-p="Обычный студент"]'); idle(g)
+
+    g.click('#next'); idle(g); check('вторая страница', g.inner_text('#pn').startswith('Стр. 2')); bx = g.locator('#cv').bounding_box(); g.mouse.click(bx['x'] + bx['width'] / 2, bx['y'] + 200); idle(g); check('крупный план', g.evaluate("document.getElementById('wrap').classList.contains('zoom')")); g.mouse.click(bx['x'] + 200, bx['y'] + 200); idle(g); g.click('#prev'); idle(g)
+
+    g.click('#t-text'); g.click('#docNew'); g.fill('#text', 'привет'); g.press('#text', 'Control+a'); g.click('[data-t="1"]'); check('кнопка разметки', g.input_value('#text') == '**привет**', g.input_value('#text')); g.press('#text', 'End'); g.click('[data-t="11"]'); check('вставка таблицы', '|---|---|' in g.input_value('#text')); idle(g)
+    z = io.BytesIO(); f = zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED); [f.writestr(k, v) for k, v in DOCX.items()]; f.close(); g.once('filechooser', lambda c: c.set_files({'name': 'лекция.docx', 'mimeType': 'application/octet-stream', 'buffer': z.getvalue()})); g.click('#open'); g.wait_for_function("document.getElementById('text').value.includes('Ворда')"); check('импорт .docx', g.input_value('#text') == '# Лекция из Ворда\n**Важно**\n', repr(g.input_value('#text')))
+    g.once('filechooser', lambda c: c.set_files({'name': 'стар.txt', 'mimeType': 'text/plain', 'buffer': 'Старая кодировка'.encode('cp1251')})); g.click('#open'); g.wait_for_function("document.getElementById('text').value.startsWith('Старая')"); check('импорт .txt в windows-1251', True)
+    g.once('filechooser', lambda c: c.set_files({'name': 'битый.docx', 'mimeType': 'application/octet-stream', 'buffer': b'PK\x03\x04junk'})); g.click('#open'); g.wait_for_function("/Не получилось открыть/.test(document.getElementById('msg').textContent)", timeout=9000); check('битый файл не ломает страницу', True)
+
+    n = g.locator('#doc option').count(); idle(g); time.sleep(.6); g.reload(); idle(g); check('конспекты сохранились', g.locator('#doc option').count() == n and g.input_value('#text').startswith('Старая'), n)
+    g.click('#docMenu'); g.click('#docDel'); g.click('#docDel'); check('удаление конспекта', g.locator('#doc option').count() == n - 1); g.select_option('#sample', index=1); idle(g)
+
+    g.click('#t-hand'); g.click('[data-k=hand][data-v=mine]'); g.wait_for_selector('#own[open]')  # свой почерк: рисуем мышью букву «а»
+    for k in range(3):
+        q = g.locator('#pad').bounding_box(); X = lambda x: q['x'] + q['width'] * x; Y = lambda y: q['y'] + q['height'] * y; pts = [(.55, .46), (.42, .43), (.30, .55), (.36, .67), (.50, .62), (.56, .46), (.54, .60), (.62, .67 + k * .004)]
+        g.mouse.move(X(pts[0][0]), Y(pts[0][1])); g.mouse.down(); [g.mouse.move(X(x), Y(y), steps=4) for x, y in pts[1:]]; g.mouse.up(); g.click('#ownOk')
+    shots and g.screenshot(path=str(shots / f'{tag}-own.png')); check('три варианта записаны', g.inner_text('[data-l="а"] i') == '3' and g.inner_text('#ownC') == 'б'); g.click('#ownX'); idle(g); check('почерк «Мой» включён', g.get_attribute('[data-k=hand][data-v=mine]', 'aria-pressed') == 'true'); shots and pic(g).save(str(shots / f'{tag}-mine.png')); g.click('[data-k=hand][data-v=cursive]'); idle(g)
+
+    want = [('.jpg', b'\xff\xd8'), ('.pdf', b'%PDF'), ('.zip', b'PK'), ('.zip', b'PK'), ('.zip', b'PK'), ('.json', b'{')]
+    if not gl: want = want[:1] + [None] * 2 + want[3:]
+    for i, w in enumerate(want):
+        if not w: continue
+        t0 = time.time(); name, data = saved(g, i); ok = name.endswith(w[0]) and data.startswith(w[1]); inside = zipfile.ZipFile(io.BytesIO(data)).namelist() if w[0] == '.zip' and ok else ''
+        if i == 0: inside = Image.open(io.BytesIO(data)).size; ok = ok and inside == (2250, 3000)
+        if i == 5: ok = ok and json.loads(data)['app'] == 'konspekt'
+        check(f'выгрузка {name}', ok, f'{len(data) / 1e6:.1f} МБ, {time.time() - t0:.1f} с {inside}')
+    g.click('#t-shot'); g.click('[data-k=look][data-v=clear]'); idle(g); name, data = saved(g, 0); s = Image.open(io.BytesIO(data)); check('PNG без фона прозрачный', s.mode == 'RGBA' and np.asarray(s)[..., 3].min() == 0 and round(s.info['dpi'][0]) == 300, s.size); g.click('[data-k=look][data-v=photo]'); idle(g)
+
+    if gl:
+        g.evaluate("() => { const x = document.getElementById('cv').getContext('webgl2').getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 300); }"); time.sleep(.8); check('видеокарта пропала и вернулась', idle(g) and np.asarray(pic(g)).std() > 12)
+    check('ошибок в консоли нет', not g.errs, g.errs[:3]); b.close()
+
+    for w, h, mob, dark in ((390, 780, True, False), (390, 780, True, True), (820, 1100, False, False)):
+        b, g = opened(p, args, w, h, mob, dark); idle(g); over = g.evaluate('document.documentElement.scrollWidth - innerWidth'); bar = g.evaluate("[...document.querySelectorAll('.bar .btn')].every(b => { const r = b.getBoundingClientRect(); return !b.offsetParent || (r.left >= 0 && r.right <= innerWidth + 1); })"); small = g.evaluate("[...document.querySelectorAll('.panel button, .bar button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 38).length")
+        check(f'экран {w}×{h}{" тёмный" if dark else ""}', over <= 0 and bar and not small and not g.errs, f'вылет {over}, мелких кнопок {small}'); shots and g.screenshot(path=str(shots / f'{tag}-{w}{"d" if dark else ""}.png')); b.close()
+
+with sync_playwright() as p:
+    if not A.cpu: print('С WebGL (программная видеокарта)'); suite(p, SOFT, True)
+    if not A.gpu: print('Без WebGL'); suite(p, NOGL, False)
+print(f'\nне прошло: {len(fails)}' + (': ' + ', '.join(fails) if fails else '')); sys.exit(1 if fails else 0)

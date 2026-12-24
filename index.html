@@ -75,13 +75,13 @@ canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 1
 #msg{min-height:22px;font-size:14px;color:#dfe5fb;width:100%;max-width:980px}
 .save{position:relative}.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(330px,88vw);background:var(--panel);color:var(--ink);border-radius:10px;box-shadow:0 14px 40px rgb(0 0 0/.4);padding:6px;display:grid}.menu button{display:grid;text-align:left;padding:9px 12px;border:0;border-radius:7px;background:transparent;cursor:pointer}.menu button:hover{background:var(--soft)}.menu small{color:var(--dim);font-size:13px}
 @media(min-width:901px){.desk{position:sticky;top:0;align-self:start;min-height:100vh}.wrap:not(.zoom),#msg{max-width:max(400px,min(980px,calc((100vh - 150px)*.76)))}.wrap.land:not(.zoom){max-width:min(1200px,calc((100vh - 150px)*1.33))}}
-@media(max-width:900px){.desk{padding:10px 12px 8px;order:1;position:sticky;top:0;z-index:4;gap:8px}.wrap:not(.zoom){max-width:calc(43vh*.75)}.wrap.land:not(.zoom){max-width:calc(43vh*1.33)}.bar .sp{display:none}.bar{gap:6px}.bar .btn{padding:6px 10px;flex:1 1 auto;font-size:14px}.pg{flex:1 1 100%;justify-content:center}.pg .btn{flex:none}.save{flex:1 1 auto}.save>.btn{width:100%}#msg{text-align:center;font-size:13px}.menu{right:0}}
+@media(max-width:900px){.desk{padding:10px 12px 8px;order:1;position:sticky;top:0;z-index:4;gap:8px}.wrap:not(.zoom){max-width:calc(43vh*.75)}.wrap.land:not(.zoom){max-width:calc(43vh*1.33)}.bar .sp{display:none}.bar{gap:6px}.bar .btn{padding:6px 10px;flex:1 1 auto;font-size:15px}.bar .w{display:none}.bar .c{display:inline-block}.bar .c::first-letter{text-transform:uppercase}.pg{flex:1 1 55%;order:-2}.pg .btn{flex:none}.save{flex:1 1 30%;order:-1}.save>.btn{width:100%}#undo{flex:0 0 44px}#msg{text-align:center;font-size:13px}.menu{right:0}}
 </style>
 <section class="desk" aria-label="Лист">
   <div class="bar">
     <div class="pg"><button class="btn" id="prev" aria-label="Предыдущая страница">‹</button><span id="pn">Стр. 1 из 1</span><button class="btn" id="next" aria-label="Следующая страница">›</button></div>
     <span class="sp"></span>
-    <button class="btn" id="undo" aria-label="Вернуть прошлый вариант" title="Вернуть прошлый вариант" disabled>↶</button><button class="btn" id="newWriter">Другой почерк</button><button class="btn" id="newTake">Переписать</button><button class="btn" id="newShot">Другой снимок</button>
+    <button class="btn" id="undo" aria-label="Вернуть прошлый вариант" title="Вернуть прошлый вариант" disabled>↶</button><button class="btn" id="newWriter" aria-label="Другой почерк"><span class="w">Другой&nbsp;</span><span class="c">почерк</span></button><button class="btn" id="newTake">Переписать</button><button class="btn" id="newShot" aria-label="Другой снимок"><span class="w">Другой&nbsp;</span><span class="c">снимок</span></button>
     <div class="save"><button class="btn main" id="save" aria-haspopup="true" aria-expanded="false">Скачать</button><div class="menu" id="menu" hidden></div></div>
   </div>
   <div class="wrap" id="wrap"><canvas id="cv" width="900" height="1200" role="img" aria-label="Лист с рукописным текстом"></canvas></div>
@@ -92,7 +92,7 @@ canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 1
 dialog{border:0;border-radius:14px;padding:0;width:min(760px,96vw);max-height:94vh;background:var(--panel);color:var(--ink);box-shadow:0 30px 80px rgb(0 0 0/.5)}dialog::backdrop{background:rgb(10 14 36/.6)}
 .own{padding:18px 20px 20px;display:grid;gap:14px}.own header{display:flex;align-items:center;gap:12px}.own header h2{flex:1;margin:0;font-size:22px}
 .draw{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px}.pad{width:100%;aspect-ratio:3/4;touch-action:none;background:#fdfcf7;border:1px solid var(--line);border-radius:10px;cursor:crosshair}
-.big{font-size:52px;line-height:1;font-weight:700}.lets{display:flex;flex-wrap:wrap;gap:4px;max-height:236px;overflow:auto}.lets button{position:relative;width:38px;height:40px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer;font-size:17px;padding:0}.lets button[aria-pressed=true]{outline:3px solid var(--key)}.lets button.ok{background:var(--soft);border-color:var(--key)}.lets i{position:absolute;right:3px;bottom:0;font:500 11px/1.2 inherit;color:var(--key)}
+.big{font-size:52px;line-height:1;font-weight:700}.lets{display:flex;flex-wrap:wrap;gap:4px;max-height:236px;overflow:auto}.lets button{position:relative;width:38px;height:40px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer;font-size:17px;padding:0}.lets button[aria-pressed=true]{outline:3px solid var(--key)}.lets button.ok{background:var(--soft);border-color:var(--key)}.lets i{position:absolute;right:3px;bottom:1px;font-size:11px;font-style:normal;font-weight:500;line-height:1.2;color:var(--key)}
 @media(max-width:640px){.draw{grid-template-columns:1fr}.pad{max-width:270px;margin:auto}.lets{max-height:132px}}
 </style>
 <dialog id="own" aria-labelledby="ownT"><div class="own">
@@ -747,21 +747,21 @@ function layoutMath(nodes, cx) {
     switch (c) { case '(': return P([[1, 1.02], [.2, .74], [.12, .3], [.9, -.02]], w); case ')': return P([[0, 1.02], [.85, .72], [.85, .28], [.05, -.02]], w); case '[': return P([[1, 1.02], [.2, 1.01, 1], [.15, .5], [.18, -.01, 1], [1, -.02]], w * .8); case ']': return P([[0, 1.02], [.85, 1.01, 1], [.85, .5], [.82, -.01, 1], [0, -.02]], w * .8);
       case '{': return P([[1, 1.03], [.52, .95], [.55, .62], [.08, .5, 1], [.55, .38], [.5, .05], [1, -.03]], w * 1.15); case '}': return P([[0, 1.03], [.52, .95], [.48, .62], [.95, .5, 1], [.48, .38], [.52, .05], [0, -.03]], w * 1.15); case '|': return P([[.5, 1.02], [.48, .5], [.5, -.02]], 14); case '.': case '': return { w: 0, items: [] }; default: return P([[.5, 1], [.5, 0]], 14); } };
   const push = (B, y = 0, s = 1) => { items.push(...shift(B, x, y, s)); x += B.w * s; };
-  for (const n of nodes) {
+  for (let n of nodes) {
     let gap = prev ? 12 : 0, B, k = n.k || n.t;
     if (n.t === 'sp') { x += n.w; prev = null; continue; }
     if (n.t === 'sym') { const unary = k === 'bin' && (!prev || ['bin', 'rel', 'punct', 'open'].includes(prev)); if (n.k === 'del' && /[(\[]/.test(n.c)) k = 'open'; gap = !prev ? 0 : unary ? 6 : k === 'bin' ? 30 : k === 'rel' ? 40 : k === 'punct' ? 8 : 12; if (unary) k = 'un'; B = wordBox(n.c, W, r, st, lone); }
-    if (prev === 'bin') gap = Math.max(gap, 28); if (prev === 'rel') gap = Math.max(gap, 38); if (prev === 'punct') gap = 34; if (prev === 'fn' && k !== 'open') gap = Math.max(gap, 52); if (prev === 'un') gap = 8;
-    if ((n.t === 'fn' || n.t === 'big' || n.t === 'lim') && prev && prev !== 'open') gap = Math.max(gap, 24);
+    if (prev === 'bin') gap = Math.max(gap, 28); if (prev === 'rel') gap = Math.max(gap, 38); if (prev === 'punct') gap = 34; if (prev === 'fn' && k !== 'open') gap = Math.max(gap, 52); if (prev === 'un') gap = 8; if (prev === 'open') gap = n.t === 'fn' ? 44 : 26; else if (n.t === 'sym' && /[)\]]/.test(n.c)) gap = Math.max(gap, 18);
+    if ((n.t === 'fn' || n.t === 'big' || n.t === 'lim') && prev && prev !== 'open') gap = Math.max(gap, 38);
     x += gap * (1 + r.n(.12));
     if (n.t === 'sym') push(B);
     else if (n.t === 'num') push(wordBox(n.s, W, r, st));
     else if (n.t === 'text' || n.t === 'fn') { n.s.split(/\s+/).forEach((w, i) => { if (i) x += 70; if (w) push(wordBox(w, W, r, st)); }); }
     else if (n.t === 'grp') push(sub(n.a, { disp }));
     else if (n.t === 'ss') {
-      const b = n.b.t === 'grp' ? sub(n.b.a) : layoutMath([n.b], cx), hi = n.hi && sub(n.hi), lo = n.lo && sub(n.lo), k1 = .66; push(b); const x0 = x + 3; let w = 0;
+      const deg = n.hi && n.hi.length === 1 && n.hi[0].c === '∘'; if (deg) n = { ...n, hi: null }; const b = n.b.t === 'grp' ? sub(n.b.a) : layoutMath([n.b], cx), hi = n.hi && sub(n.hi), lo = n.lo && sub(n.lo), k1 = .66; push(b); const x0 = x + 3; let w = 0;
       if (hi) { items.push(...shift(hi, x0 + 4, Math.max(b.up - 48, 78) + hi.dn * k1 + r.n(4), k1)); w = hi.w * k1 + 6; }
-      if (lo) { items.push(...shift(lo, x0 - 2, -Math.max(b.dn * .6, 22) - 14 + r.n(4), k1)); w = Math.max(w, lo.w * k1); } x = x0 + w;
+      if (lo) { items.push(...shift(lo, x0 - 2, -Math.max(b.dn * .6, 22) - 14 + r.n(4), k1)); w = Math.max(w, lo.w * k1); } if (deg) { const z = wordBox('°', W, r, st, lone); items.push(...shift(z, x0 + 2, 0)); w = Math.max(w, z.w); } x = x0 + w;
     } else if (n.t === 'frac') {
       const s = disp ? .96 : .74, a = sub(n.a), b = sub(n.b), w = Math.max(a.w, b.w) * s + 26, y = 48 + r.n(3); items.push({ ...line(x, y, x + w, y + r.n(4)) }); items.push(...shift(a, x + (w - a.w * s) / 2, y + 26 + a.dn * s, s), ...shift(b, x + (w - b.w * s) / 2, y - 26 - b.up * s, s)); x += w + 4;
     } else if (n.t === 'sqrt') {
@@ -1997,14 +1997,14 @@ __Главное:__ меняется не только техника, но и {
 
 \`\`\`рисунок
 линия 0,36 64,36; линия 8,36 8,6; линия 8,6 58,36
-прямоугольник 26,10 10 7
+линия 24,15.6 27.6,9.6 36.2,14.7 32.6,20.7
 дуга 58,36 9 150 180
-стрелка 31,14 31,33 | красным
-стрелка 31,14 41,-1 | синим
-стрелка 31,14 20,7 | зелёным
-текст 33,33 $m\\vec{g}$
-текст 42,3 $\\vec{N}$
-текст 12,6 $\\vec{F}$
+стрелка 30,15 30,33 | красным
+стрелка 30,15 38,1.6 | синим
+стрелка 30,15 18.5,8.1 | зелёным
+текст 32,33 $m\\vec{g}$
+текст 40,4 $\\vec{N}$
+текст 17,5.5 $\\vec{F}$
 текст 45,34 $\\alpha$
 подпись: силы, действующие на брусок
 \`\`\`
