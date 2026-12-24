@@ -961,7 +961,7 @@ function layout(text, W, st) {
   /* базовая линия следующей строки: не ближе шага и так, чтобы высокие элементы не задели предыдущую строку */
   const snap = v => free ? v : pg.top + Math.ceil((v - pg.top) / unit - .02) * unit;
   const advance = (up, down, gap = 0) => {
-    if (!P) newPage(); const need = up - .3 * step;
+    if (!P) newPage(); const need = up - (free ? .04 : .3) * step;
     let n = fresh ? snap(Math.max(pg.top, need + 9)) : snap(Math.max(y + step, y + dn + need) + gap);
     if (n + Math.min(down, 40) > bottom && !fresh) { newPage(); n = snap(Math.max(pg.top, need + 9)); }
     y = n; dn = down; fresh = false; lines++; mood();
