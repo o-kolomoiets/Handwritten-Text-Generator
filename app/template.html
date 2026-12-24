@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Текст от руки</title>
+<meta name="claude:search" content="Генератор рукописных конспектов: текст с простой разметкой превращается в исписанные ручкой страницы тетради и их фото с тенями, бликами и столом. Формулы, таблицы, графики, схемы, поля, маркер, свой почерк. Русский, украинский, английский. Выгрузка в JPG, PNG, PDF, ZIP, SVG и G-code. Синее поле, белая панель с вкладками, тетрадный лист. Text to handwriting, handwritten notes generator, Cyrillic cursive.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--field:light-dark(#2b47a8,#16245c);--panel:light-dark(#fff,#1b2133);--ink:light-dark(#141a2e,#e9ecf6);--dim:light-dark(#565f7a,#a4adc6);--line:light-dark(#d3d9ea,#343d59);--soft:light-dark(#eef1fa,#262e47);--acc:#e0483e;--key:light-dark(#2b47a8,#8fa5f5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--field);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}[hidden]{display:none!important}
+.btn{min-height:44px;padding:7px 14px;border:0;border-radius:8px;background:var(--soft);cursor:pointer;font-weight:500}
+.btn:hover{filter:brightness(.96)}.btn:active,.seg button:active,.tools button:active{transform:scale(.97);filter:brightness(.88)}.btn.main{background:#2b47a8;color:#fff}.btn:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);min-height:100vh}
+.panel{background:var(--panel);padding:22px 24px 32px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:700}h2{font-size:18px;line-height:1.2;margin:6px 0 0}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--soft);border-radius:10px;padding:4px;position:sticky;top:8px;z-index:3}
+.tabs button{min-height:44px;border:0;border-radius:7px;background:transparent;cursor:pointer;font-weight:500}.tabs button[aria-selected=true]{background:var(--panel);box-shadow:0 1px 4px rgb(0 0 0/.18)}
+.tab{display:grid;gap:16px;align-content:start}
+.docs{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+select,.txt{width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:16px}
+.tools{display:flex;flex-wrap:wrap;gap:5px}.tools button{min-height:40px;min-width:40px;padding:4px 10px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer;font-size:14px}.tools button:hover{background:var(--soft)}
+textarea{width:100%;height:min(52vh,520px);resize:vertical;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--soft);line-height:1.45;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hint{margin:0;color:var(--dim);font-size:14px}
+details summary{cursor:pointer;font-weight:500;min-height:32px}details table{border-collapse:collapse;width:100%;font-size:14px}details td{padding:5px 8px 5px 0;border-top:1px solid var(--line);vertical-align:top}details code{white-space:pre-wrap;font-size:13px}
+.drop{outline:3px dashed var(--key);outline-offset:-6px}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.panel{padding:16px 14px 28px;order:2}textarea{height:260px}h1{font-size:26px}.tabs{top:auto;position:static}}
+</style>
+<div class="app">
+<section class="panel" id="panel" aria-label="Текст и настройки">
+  <h1>Текст от руки</h1>
+  <div class="tabs" role="tablist" aria-label="Разделы">
+    <button role="tab" id="t-text" aria-controls="p-text" aria-selected="true">Текст</button><button role="tab" id="t-hand" aria-controls="p-hand" aria-selected="false">Почерк</button><button role="tab" id="t-page" aria-controls="p-page" aria-selected="false">Лист</button><button role="tab" id="t-shot" aria-controls="p-shot" aria-selected="false">Снимок</button>
+  </div>
+  <div class="tab" role="tabpanel" id="p-text" aria-labelledby="t-text">
+    <div class="docs"><select id="doc" aria-label="Конспект"></select><button class="btn" id="docNew">Новый</button><button class="btn" id="docMenu" aria-expanded="false" aria-label="Действия с конспектом">⋯</button></div>
+    <div class="two" id="docActs" hidden><input class="txt" id="docName" aria-label="Название конспекта" maxlength="80"><button class="btn" id="docDel">Удалить конспект</button></div>
+    <div class="tools" id="tools" role="toolbar" aria-label="Разметка"></div>
+    <label for="text" style="position:absolute;clip-path:inset(50%)">Текст конспекта</label>
+    <textarea id="text" spellcheck="false"></textarea>
+    <div class="two"><button class="btn" id="open">Открыть файл</button><select id="sample" aria-label="Готовые примеры"><option value="">Готовый пример…</option></select></div>
+    <input type="file" id="file" accept=".txt,.md,.markdown,.docx,.json" hidden>
+    <p class="hint">Подойдут .txt, .md, .docx и файл проекта. Их можно перетащить прямо сюда.</p>
+    <details><summary>Как размечать</summary><table id="cheat"></table></details>
+  </div>
+  <div class="tab" role="tabpanel" id="p-hand" aria-labelledby="t-hand" hidden></div>
+  <div class="tab" role="tabpanel" id="p-page" aria-labelledby="t-page" hidden></div>
+  <div class="tab" role="tabpanel" id="p-shot" aria-labelledby="t-shot" hidden></div>
+</section>
+<style>
+.num{display:flex;align-items:center;gap:10px;font-size:15px}.num input{width:118px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:16px}.num label{white-space:nowrap;flex:none}
+.row{display:grid;gap:6px}.row>span{font-size:14px;color:var(--dim)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-size:15px}
+.seg.q button{flex-basis:40%}.seg.t button{flex-basis:30%}.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.sls{display:grid;gap:2px}.sl{display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr) 52px;align-items:center;gap:10px;font-size:15px;min-height:38px}.sl output{text-align:right;color:var(--dim);font-size:14px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;accent-color:var(--key);margin:0}
+.ck{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;cursor:pointer}.ck input{width:20px;height:20px;accent-color:var(--key);flex:none}
+.desk{padding:22px 28px 32px;display:flex;flex-direction:column;gap:14px;align-items:center;background:var(--field)}
+.bar{width:100%;max-width:980px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:#fff}
+.bar .btn{background:rgb(255 255 255/.16);color:#fff}.bar .btn.main{background:#fff;color:#1d3078}.bar .sp{flex:1}.pg{display:flex;align-items:center;gap:8px;white-space:nowrap}.pg .btn{width:44px;padding:0;font-size:20px}
+.wrap{width:100%;max-width:980px;overflow:auto;border-radius:2px;position:relative}
+.wrap.zoom{max-width:none;max-height:86vh}
+.wrap::before{content:'';position:sticky;display:block;left:0;top:0;width:100%;height:3px;margin-bottom:-3px;z-index:1;opacity:0;background:linear-gradient(90deg,transparent,var(--acc),transparent) 0 0/40% 100% no-repeat}.wrap.busy::before{opacity:1;transition:opacity .1s .15s;animation:run 1s linear infinite}@keyframes run{from{background-position:-60% 0}to{background-position:160% 0}}
+canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 14px 34px rgb(0 0 0/.35);cursor:zoom-in}
+.wrap.zoom canvas{max-width:none;cursor:zoom-out}.wrap.clear canvas{background:repeating-conic-gradient(#e3e6ee 0 25%,#fff 0 50%) 0 0/22px 22px}
+#msg{min-height:22px;font-size:14px;color:#dfe5fb;width:100%;max-width:980px}
+.save{position:relative}.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(330px,88vw);background:var(--panel);color:var(--ink);border-radius:10px;box-shadow:0 14px 40px rgb(0 0 0/.4);padding:6px;display:grid}.menu button{display:grid;text-align:left;padding:9px 12px;border:0;border-radius:7px;background:transparent;cursor:pointer}.menu button:hover{background:var(--soft)}.menu small{color:var(--dim);font-size:13px}
+@media(min-width:901px){.desk{position:sticky;top:0;align-self:start;min-height:100vh}.wrap:not(.zoom),#msg{max-width:max(400px,min(980px,calc((100vh - 150px)*.76)))}.wrap.land:not(.zoom){max-width:min(1200px,calc((100vh - 150px)*1.33))}}
+@media(max-width:900px){.desk{padding:10px 12px 8px;order:1;position:sticky;top:0;z-index:4;gap:8px}.wrap:not(.zoom){max-width:calc(43vh*.75)}.wrap.land:not(.zoom){max-width:calc(43vh*1.33)}.bar .sp{display:none}.bar{gap:6px}.bar .btn{padding:6px 10px;flex:1 1 auto;font-size:15px}.bar .w{display:none}.bar .c{display:inline-block}.bar .c::first-letter{text-transform:uppercase}.pg{flex:1 1 55%;order:-2}.pg .btn{flex:none}.save{flex:1 1 30%;order:-1}.save>.btn{width:100%}#undo{flex:0 0 44px}#msg{text-align:center;font-size:13px}.menu{right:0}}
+</style>
+<section class="desk" aria-label="Лист">
+  <div class="bar">
+    <div class="pg"><button class="btn" id="prev" aria-label="Предыдущая страница">‹</button><span id="pn">Стр. 1 из 1</span><button class="btn" id="next" aria-label="Следующая страница">›</button></div>
+    <span class="sp"></span>
+    <button class="btn" id="undo" aria-label="Вернуть прошлый вариант" title="Вернуть прошлый вариант" disabled>↶</button><button class="btn" id="newWriter" aria-label="Другой почерк"><span class="w">Другой&nbsp;</span><span class="c">почерк</span></button><button class="btn" id="newTake">Переписать</button><button class="btn" id="newShot" aria-label="Другой снимок"><span class="w">Другой&nbsp;</span><span class="c">снимок</span></button>
+    <div class="save"><button class="btn main" id="save" aria-haspopup="true" aria-expanded="false">Скачать</button><div class="menu" id="menu" hidden></div></div>
+  </div>
+  <div class="wrap" id="wrap"><canvas id="cv" width="900" height="1200" role="img" aria-label="Лист с рукописным текстом"></canvas></div>
+  <div id="msg" role="status">Готовлю…</div>
+</section>
+</div>
+<style>
+dialog{border:0;border-radius:14px;padding:0;width:min(760px,96vw);max-height:94vh;background:var(--panel);color:var(--ink);box-shadow:0 30px 80px rgb(0 0 0/.5)}dialog::backdrop{background:rgb(10 14 36/.6)}
+.own{padding:18px 20px 20px;display:grid;gap:14px}.own header{display:flex;align-items:center;gap:12px}.own header h2{flex:1;margin:0;font-size:22px}
+.draw{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px}.pad{width:100%;aspect-ratio:3/4;touch-action:none;background:#fdfcf7;border:1px solid var(--line);border-radius:10px;cursor:crosshair}
+.big{font-size:52px;line-height:1;font-weight:700}.lets{display:flex;flex-wrap:wrap;gap:4px;max-height:236px;overflow:auto}.lets button{position:relative;width:38px;height:40px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer;font-size:17px;padding:0}.lets button[aria-pressed=true]{outline:3px solid var(--key)}.lets button.ok{background:var(--soft);border-color:var(--key)}.lets i{position:absolute;right:3px;bottom:1px;font-size:11px;font-style:normal;font-weight:500;line-height:1.2;color:var(--key)}
+@media(max-width:640px){.draw{grid-template-columns:1fr}.pad{max-width:270px;margin:auto}.lets{max-height:132px}}
+</style>
+<dialog id="own" aria-labelledby="ownT"><div class="own">
+  <header><h2 id="ownT">Мой почерк</h2><button class="btn" id="ownX">Готово</button></header>
+  <p class="hint">Пишите букву между линиями пальцем, стилусом или мышью, как обычно пишете в тетради. Чем больше вариантов одной буквы, тем живее текст: хорошо 3, можно до 5. Незаписанные буквы программа возьмёт из обычного почерка.</p>
+  <div class="draw"><canvas class="pad" id="pad" width="600" height="800" aria-label="Поле для письма"></canvas>
+    <div style="display:grid;gap:12px;align-content:start"><div class="num"><span class="big" id="ownC">а</span><span class="hint" id="ownN"></span></div>
+      <div class="two"><button class="btn main" id="ownOk">Записать вариант</button><button class="btn" id="ownClr">Стереть</button><button class="btn" id="ownNext">Следующая буква</button><button class="btn" id="ownDel">Удалить варианты</button></div>
+      <div class="seg" id="ownSet"></div><div class="lets" id="ownL"></div></div></div>
+  <div class="two"><button class="btn" id="ownSave">Сохранить почерк в файл</button><button class="btn" id="ownLoad">Загрузить почерк</button></div>
+  <p class="hint" id="ownMsg" role="status">Почерк хранится только в этом браузере.</p>
+</div></dialog>
+
+<script id="engine">
+/*CORE*/
+</script>
+<script id="workerTail" type="text/plain">
+onmessage=e=>{const m=e.data;try{const[r,x]=run(m);postMessage({id:m.id,...r},x);if(m.want==='ink'&&!m.all){const q=extras(m,r.view),y=[q.DB,q.DP].filter(Boolean).map(a=>a.D.buffer);if(m.st.look==='photo')postMessage({extra:m.id,...q},y)}}catch(x){postMessage({id:m.id,err:String(x&&x.message||x)})}};
+</script>
+<script>
+/*GPU*/
+</script>
+<script>
+{
+/*UI*/
+}
+</script>
+</body>
+</html>

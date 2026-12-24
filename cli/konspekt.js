@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+// Конспект от руки из командной строки. Пакеты не нужны, хватает Node 18+.
+const fs = require('fs'), path = require('path'), os = require('os'), zlib = require('zlib'), { Worker, isMainThread, parentPort, workerData } = require('worker_threads'), { load } = require('../tools/files.js'), { jpeg } = require('./jpeg.js');
+const E = load(['run', 'DEF', 'PRESETS', 'PAPERS', 'PENS', 'INKS', 'MARKS', 'DESKS', 'natural', 'LAYOUT_KEYS', 'viewOf', 'pdfOf', 'zipStore', 'pngOf', 'unzip', 'docxToMarkup']);
+const HELP = `Конспект от руки
+
+  node cli/konspekt.js конспект.md -o итог.pdf [параметры]
+
+Вход:   .txt .md .docx или файл проекта .json, сохранённый на странице
+Выход:  .pdf .jpg .png .svg .gcode .zip (внутри zip — jpg или png, см. --zip)
+        если листов несколько, к имени .jpg .png .svg .gcode добавится номер
+
+  -o, --out ФАЙЛ        куда писать (по умолчанию рядом, .pdf)
+  --look ВИД            photo — фото, scan — скан, clear — чернила без фона
+  --paper БУМАГА        ${Object.keys(E.PAPERS).join(' ')}
+  --pen РУЧКА           ${Object.keys(E.PENS).join(' ')}
+  --ink ЦВЕТ            ${Object.keys(E.INKS).join(' ')}
+  --scene КАДР          any sheet note spread close
+  --light СВЕТ          any window lamp ceil sun flash
+  --desk СТОЛ           any ${Object.keys(E.DESKS).join(' ')}
+  --writer N            номер почерка        --take N   другой дубль того же текста
+  --shot N              номер снимка         --preset "${Object.keys(E.PRESETS).join('" | "')}"
+  --hand ПОЧЕРК         cursive print mine   --profile ФАЙЛ   свой почерк, записанный на странице
+  --set ключ=значение   любая другая настройка: size mess speed wave space nib errors tired abbr
+                        wear bend crump shade tilt cam sides nums ruler indent dense objects accent mark
+  --pages 1,3-5         только эти листы     --dpi 300        точность скана
+  --size 2250           короткая сторона фото в точках         --zip jpg|png
+`;
+function fail(s) { console.error('Ошибка: ' + s); process.exit(1); }
+
+function parse(argv) {
+  const o = { set: {}, src: null }, KEYS = { '-o': 'out', '--out': 'out', '--pages': 'pages', '--dpi': 'dpi', '--size': 'px', '--zip': 'zip', '--profile': 'profile', '--preset': 'preset' };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i], val = () => { if (i + 1 >= argv.length) fail(`после ${a} нужно значение`); return argv[++i]; };
+    if (a === '-h' || a === '--help') { console.log(HELP); process.exit(0); } else if (KEYS[a]) o[KEYS[a]] = val();
+    else if (a === '--set') { const m = /^([a-z]+)=(.*)$/i.exec(val()); if (!m) fail('--set ждёт вид ключ=значение'); o.set[m[1]] = m[2]; } else if (/^--[a-z]+$/.test(a) && a.slice(2) in E.DEF) o.set[a.slice(2)] = val();
+    else if (a[0] === '-' && a.length > 1) fail(`не знаю параметр ${a}. Список: --help`); else if (o.src) fail(`лишний аргумент ${a}`); else o.src = a;
+  }
+  return o;
+}
+function typed(set, base) {
+  const LIST = { paper: E.PAPERS, pen: E.PENS, ink: E.INKS, mark: E.MARKS, look: { photo: 1, scan: 1, clear: 1 }, scene: { any: 1, sheet: 1, note: 1, spread: 1, close: 1 }, light: { any: 1, window: 1, lamp: 1, ceil: 1, sun: 1, flash: 1 }, desk: { any: 1, ...E.DESKS }, hand: { cursive: 1, print: 1, mine: 1 }, accent: { none: 1, ...E.INKS } }, r = { ...base };
+  for (const k in set) { if (!(k in E.DEF)) fail(`нет настройки «${k}»`); const v = set[k], t = typeof E.DEF[k]; if (typeof v === t) r[k] = v; else if (t === 'number') { r[k] = Number(String(v).replace(',', '.')); if (!Number.isFinite(r[k])) fail(`${k}: нужно число, а не «${v}»`); } else if (t === 'boolean') r[k] = /^(1|true|yes|да|on)$/i.test(v); else r[k] = v; if (LIST[k] && !(r[k] in LIST[k])) fail(`${k}: «${r[k]}» нет, можно: ${Object.keys(LIST[k]).join(' ')}`); }
+  return r;
+}
+async function input(file) {
+  if (!fs.existsSync(file)) fail('нет файла ' + file); const b = fs.readFileSync(file), u8 = new Uint8Array(b.buffer, b.byteOffset, b.length);
+  if (b[0] === 0x50 && b[1] === 0x4b) return { text: E.docxToMarkup(await E.unzip(u8, z => zlib.inflateRawSync(z), n => /^word\/(document|numbering|styles)\.xml$/.test(n))) };
+  let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { t = new TextDecoder('windows-1251').decode(b); }
+  if (/\.json$/i.test(file)) { const j = JSON.parse(t); if (j.app !== 'konspekt') fail('это не файл проекта'); return j; } return { text: t };
+}
+const range = (s, n) => { if (!s) return Array.from({ length: n }, (_, i) => i); const o = []; for (const p of s.split(',')) { const m = /^(\d+)(?:-(\d+))?$/.exec(p.trim()); if (!m) fail('--pages: пример 1,3-5'); for (let i = +m[1]; i <= +(m[2] || m[1]); i++) if (i >= 1 && i <= n) o.push(i - 1); } if (!o.length) fail(`таких листов нет, всего ${n}`); return o; };
+// один лист: расчёт и упаковка
+function make(job, view) {
+  const [r] = E.run({ ...job.m, view }), px = r.buf && new Uint8ClampedArray(r.buf); if (r.text !== undefined) return { data: Buffer.from(r.text) }; const f = job.fmt, dpi = job.m.st.look === 'photo' ? Math.round(r.w / r.mm[0] * 25.4) : job.m.dpi;
+  if (f === 'png') return { data: E.pngOf(px, r.w, r.h, dpi, b => zlib.deflateSync(b, { level: 6 }), job.m.st.look === 'clear') };
+  if (job.m.st.look === 'clear') for (let i = 0; i < px.length; i += 4) { const a = px[i + 3] / 255; for (let c = 0; c < 3; c++) px[i + c] = px[i + c] * a + 255 * (1 - a); } return { data: jpeg(px, r.w, r.h, 92, dpi), w: r.w, h: r.h, mm: r.mm };
+}
+async function main() {
+  const o = parse(process.argv.slice(2)); if (!o.src) { console.log(HELP); return; } const src = await input(o.src); let set = typed(src.set || {}, E.DEF); if (o.preset) { if (!E.PRESETS[o.preset]) fail('нет такого набора: ' + o.preset); set = { ...set, ...E.PRESETS[o.preset] }; }
+  if ('writer' in o.set) Object.assign(set, E.natural(+o.set.writer || 1)); set = typed(o.set, set); const profile = o.profile ? JSON.parse(fs.readFileSync(o.profile, 'utf8')) : src.profile || null; if (set.hand === 'mine' && !profile) fail('для --hand mine нужен --profile');
+  const out = o.out || o.src.replace(/\.[^.]+$/, '') + '.pdf', ext = path.extname(out).slice(1).toLowerCase(), kind = { pdf: 'jpg', jpg: 'jpg', jpeg: 'jpg', png: 'png', svg: 'svg', gcode: 'gcode', zip: o.zip || (set.look === 'photo' ? 'jpg' : 'png') }[ext]; if (!kind || !['jpg', 'png', 'svg', 'gcode'].includes(kind)) fail('не знаю формат .' + ext);
+  const vec = kind === 'svg' || kind === 'gcode', st = { ...set }; if (vec) st.look = 'scan'; const m = { text: src.text.trim() ? src.text : ' ', st, w: { seed: set.writer, slant: set.slant, join: set.join, hand: set.hand, profile: set.hand === 'mine' ? profile : null }, want: vec ? kind : 'image', dpi: +o.dpi || 300, size: +o.px || 2250 };
+  if (!(m.dpi >= 30 && m.dpi <= 1200)) fail('--dpi от 30 до 1200'); if (!(m.size >= 200 && m.size <= 6000)) fail('--size от 200 до 6000');
+  const n = E.run({ ...m, want: 'info', view: 0 })[0].view.count, L = range(o.pages, n), job = { m, fmt: kind }, res = new Array(L.length), t0 = Date.now(); let next = 0, done = 0;
+  const tick = () => { done++; if (process.stderr.isTTY) process.stderr.write(`\rлист ${done} из ${L.length}  `); }, T = vec ? 1 : Math.min(L.length, Math.max(1, os.cpus().length), 8);
+  if (T === 1) L.forEach((v, i) => { res[i] = make(job, v); tick(); });
+  else await Promise.all(Array.from({ length: T }, () => new Promise((ok, bad) => { const w = new Worker(__filename, { workerData: job }), give = () => { if (next >= L.length) { w.terminate(); ok(); } else w.postMessage([next, L[next++]]); }; w.on('message', ([i, r]) => { res[i] = r; tick(); give(); }); w.on('error', bad); give(); })));
+  if (process.stderr.isTTY) process.stderr.write('\r'); const two = i => String(i + 1).padStart(2, '0'), made = []; const write = (f, d) => { fs.writeFileSync(f, d); made.push(f); };
+  if (ext === 'pdf') write(out, E.pdfOf(res)); else if (ext === 'zip') write(out, E.zipStore(res.map((r, i) => ({ name: `${two(L[i])}.${kind}`, data: r.data })))); else if (L.length === 1) write(out, res[0].data); else res.forEach((r, i) => write(out.replace(/(\.[^.]+)$/, `-${two(L[i])}$1`), r.data));
+  console.log(`${made.join('\n')}\nлистов: ${L.length}, ${((Date.now() - t0) / 1000).toFixed(1)} с`);
+}
+if (isMainThread) main().catch(e => fail(e.message || e)); else parentPort.on('message', ([i, v]) => parentPort.postMessage([i, make(workerData, v)]));
