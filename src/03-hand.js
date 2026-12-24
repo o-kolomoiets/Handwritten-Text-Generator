@@ -1,34 +1,21 @@
 /* ───────────── почерк ─────────────
-   «Человек» задаётся номером: наклон, ширина, слитность, любимые варианты букв
-   и устойчивые искажения каждой буквы. hand: cursive — письменный, print — полупечатный, mine — свой профиль. */
+   «Человек» задаётся номером и стилем. Стиль — семейство (STYLES): из каких частей сложены буквы.
+   Номер немного сдвигает эти части, выбирает любимые варианты букв и устойчивые привычки.
+   hand: cursive — письменный, print — полупечатный, mine — свой профиль. */
+const STYLE_IDS = Object.keys(STYLES), _sets = new Map();
+const styleOf = (seed, name) => STYLES[name] ? name : STYLE_IDS[Math.floor(rng(hash('style' + seed))() * STYLE_IDS.length)];
 function makeWriter(seed, o = {}) {
-  const r = rng(hash('w' + seed));
-  const W = {
-    seed,
-    slant: Math.max(-6, 15 + r.n(8)), wide: 1.06 + r.n(.10), gap: 1.02 + r.n(.12), join: r.p(.14) ? .35 : Math.min(.98, .9 + r.n(.06)),
-    asc: .92 + r.n(.10), desc: .84 + r.n(.11), cap: .84 + r.n(.05), soft: 1 + r.n(.18),
-    word: 1 + r.n(.12), round: r.n(.05), habit: {}, pick: {}, hand: 'cursive'
-  };
-  const learn = (T, pre, k0) => {
-    for (const c in T) {
-      const V = T[c];
-      // привычный вариант буквы у конкретного «человека», остальные мелькают изредка
-      let sum = 0; for (const v of V) sum += v.k;
-      let t = r() * sum, k = 0; while (k < V.length - 1 && (t -= V[k].k) > 0) k++;
-      W.pick[pre + c] = k;
-      // устойчивое искажение формы — «характер» буквы
-      W.habit[pre + c] = V.map(v => ({
-        b: v.b.map(s => s.map(q => { const k = (q[2] ? .55 : 1) * 4.2 * k0; return [r.n(k), r.n(k)]; })), p: v.p.map(() => [r.n(4), r.n(4)]), i: v.i.map(() => [r.n(3), r.n(3)]),
-        d: v.d.map(s => { const X = r.n(4), Y = r.n(5); return s.map(() => [X + r.n(3), Y + r.n(3)]); }),
-        sx: 1 + r.n(.06), sy: 1 + r.n(.035)
-      }));
-    }
-  };
-  learn(G, '', 1); learn(GP, 'p:', .85);
+  const r = rng(hash('w' + seed)), id = styleOf(seed, o.style), B = STYLES[id], v = (x, k) => x * (1 + r.n(k)), q = { ...B, ow: v(B.ow, .05), ex: v(B.ex, .025), aw: v(B.aw, .05), hk: v(B.hk, .07), gm: clamp01(B.gm + r.n(.10)), ab: clamp01(B.ab + r.n(.10)), lw: v(B.lw, .10), ld: v(B.ld, .06), la: v(B.la, .035), cap: v(B.cap, .04), seven: r.p(.3) };
+  const key = seed + id; let T = _sets.get(key); if (!T) { T = { G: Object.assign({}, SIGNS, script(q)), P: block(q) }; if (_sets.size > 24) _sets.delete(_sets.keys().next().value); _sets.set(key, T); }
+  const W = { seed, style: id, q, G: T.G, P: T.P, slant: B.slant + r.n(3), wide: v(B.wide, .025), gap: 1 + r.n(.05), join: clamp01(B.join + r.n(.04)), soft: v(B.soft, .08), word: 1 + r.n(.10), habit: {}, pick: {}, hand: 'cursive' };
+  for (const [T1, pre] of [[T.G, ''], [T.P, 'p:']]) for (const c in T1) { const V = T1[c], fav = pre ? undefined : B.pick[c.toLowerCase()];
+    // привычный вариант буквы; другие мелькают изредка
+    let sum = 0, k = 0; for (const x of V) sum += x.k; let t = r() * sum; while (k < V.length - 1 && (t -= V[k].k) > 0) k++; if (fav !== undefined && fav < V.length && r.p(.85)) k = fav; W.pick[pre + c] = k;
+    W.habit[pre + c] = { sx: 1 + r.n(.025), sy: 1 + r.n(.012), sh: r.n(.012), y: r.n(1) }; } // характер буквы: чуть шире, чуть выше, чуть прямее — но всегда одинаково
   // полупечатный почерк у каждого свой: часть букв человек всё равно пишет письменными
-  W.mix = {}; for (const c in GP) W.mix[c] = !r.p(.22);
+  W.mix = {}; for (const c in T.P) W.mix[c] = !r.p(.12);
   W.lists = r.pick(['–', '–', '•', '—']); W.rule = r.pick(['one', 'one', 'wave', 'two']); W.yo = !r.p(.3); // ё с точками или без
-  Object.assign(W, o); if (W.hand === 'print' && o.join === undefined) W.join = .3;
+  for (const k in o) if (o[k] !== undefined && k !== 'style') W[k] = o[k]; if (W.hand === 'print' && o.join === undefined) W.join = 0; if (W.hand === 'print' && o.slant === undefined) W.slant *= .45;
   return W;
 }
 
@@ -50,85 +37,67 @@ function glyphFromInk(c, ink) {
   const body = B.filter((s, i) => i === 0 || !small(s)), d = B.filter((s, i) => i > 0 && small(s)), last = body[body.length - 1], first = body[0], e = last[last.length - 1], f = first[0];
   const lower = c === c.toLowerCase(), end = !lower || last.length < 3 ? 'n' : e[1] < 46 && e[0] > (x1 - x0) * .55 ? 'l' : e[1] > 58 && e[0] > (x1 - x0) * .5 ? 'h' : 'n';
   const start = OVALS.includes(c) ? 'o' : f[1] < 34 || LOWS.includes(c) ? 'l' : f[1] > 72 ? 't' : 'm';
-  return { s: start, e: end, w: (x1 - x0) - (end === 'l' ? Math.min(12, (x1 - x0) * .15) : 0), b: body, d, p: [], i: [], k: 1, own: 1 };
+  return { s: start, e: end, o: end === 'l' && last.length > 1 ? [[e[0] + 14, Math.max(e[1] + 8, 20), 0]] : [], w: (x1 - x0) - (end === 'l' ? Math.min(12, (x1 - x0) * .15) : 0), b: body, d, p: [], i: [], k: 1, own: 1 };
 }
 function profileGlyphs(profile) { const o = {}; if (profile && profile.letters) for (const c in profile.letters) { const v = profile.letters[c].map(q => glyphFromInk(c, q)).filter(Boolean); if (v.length) o[c] = v; } return o; }
 
-const GAP = { ll: 34, lt: 50, lo: 36, lm: 34, hl: 24, ht: 38, ho: 28, hm: 34, nl: 28, nt: 28, no: 22, nm: 24 };
-const isL = c => /[\p{L}]/u.test(c);
+// расстояние от правого края буквы до следующей, в долях шага между палочками: выход + вход
+const GAP = { lt: 1.0, lo: .74, lm: .68, lk: .92, ll: .78, ct: .74, co: .46, cm: .46, ck: .72, cl: .56, ht: .66, ho: .42, hm: .46, hk: .62, hl: .50, nt: .60, no: .44, nm: .44, nk: .46, nl: .46 };
+const isL = c => /[\p{L}]/u.test(c), low = e => e === 'l' || e === 'c';
 // где взять форму буквы для этого человека
 function findGlyph(c, W, r, mess) {
   const own = W.own && W.own[c]; if (own) return { gl: own[Math.floor(r() * own.length)], H: null };
-  const pr = W.hand === 'print' && GP[c] && (W.mix[c] ? !r.p(.05) : r.p(.05)), T = pr ? GP : G, V = T[c]; if (!V) return null; const id = (pr ? 'p:' : '') + c;
-  let k = W.pick[id]; if (V.length > 1 && r.p(.06 + .10 * mess)) k = Math.floor(r() * V.length);
-  return { gl: V[k], H: W.habit[id][k] };
+  const pr = W.hand === 'print' && W.P[c] && W.mix[c], T = pr ? W.P : W.G, V = T[c]; if (!V) return null; const id = (pr ? 'p:' : '') + c;
+  let k = W.pick[id]; if (V.length > 1 && r.p(.02 + .10 * mess)) k = Math.floor(r() * V.length);
+  return { gl: V[k], H: W.habit[id] };
 }
-const ZERO = [0, 0];
 
 // Слово → штрихи (опорные точки) в единицах глифа, ещё без наклона.
-// o.join — соединять ли буквы, o.fix — номер буквы, которую «человек» сначала написал неверно
+// o.join — соединять ли буквы, o.fix — номер буквы, которую «человек» сначала написал неверно.
+// Живой почерк отличается от дрожащего тем, что буква меняется целиком и плавно: чуть шире, чуть выше, чуть прямее.
+// Поэтому точки почти не дёргаются по отдельности, случайность общая для всей буквы.
 function buildWord(word, W, r, st, o = {}) {
   const out = [], later = []; let cur = null, x = 0, prev = null, right = 0;
-  const chars = [...word], mess = st.mess, N = chars.length, joinK = o.join === false ? 0 : W.join;
-  let drift = 0; const size = 1 + r.n(.03 + .05 * mess);
-  const shrink = N > 5 ? r.u(0, .012) * (0.5 + mess) : 0;
+  const chars = [...word], mess = st.mess, m2 = mess * mess, N = chars.length, joinK = o.join === false ? 0 : W.join, aw = W.q.aw;
+  let drift = 0; const size = 1 + r.n(.012 + .035 * mess), shrink = N > 5 ? r.u(0, .010) * (.2 + mess) : 0;
   const flush = () => { if (cur && cur.length) out.push(cur); cur = null; };
   const place = (c, n, wrong) => {
     let F = findGlyph(c, W, r, mess), capAsLower = 1;
     if (!F) { const lo = c.toLowerCase(); F = lo !== c ? findGlyph(lo, W, r, mess) : null; capAsLower = 1.75; if (!F) { flush(); prev = { e: 'n', right: (prev ? prev.right : 0) + 40, letter: false }; right = prev.right; return; } }
-    const gl = F.gl, H = F.H, own = gl.own, up = c !== c.toLowerCase() && isL(c), dig = /[0-9]/.test(c);
-    const joined = !wrong && !!prev && prev.e !== 'n' && isL(c) && prev.letter && cur && r.p(prev.up ? joinK * .75 : joinK) && !(prev.e === 'h' && gl.s === 'l' && r.p(.88));
+    const gl = F.gl, H = F.H || { sx: 1, sy: 1, sh: 0, y: 0 }, own = gl.own, up = c !== c.toLowerCase() && isL(c), dig = /[0-9]/.test(c), sign = !dig && !isL(c);
+    const joined = !wrong && !!prev && prev.e !== 'n' && isL(c) && prev.letter && !!cur && !up && (joinK >= .995 || r.p(prev.up ? joinK * .85 : joinK));
     // место буквы
-    let gap = prev ? GAP[(prev.e === 'n' ? 'n' : prev.e) + gl.s] * W.gap : 0;
-    if (prev && !joined && prev.e !== 'n') gap *= .95;
-    if (prev && !isL(c)) gap = 20 + (dig ? 6 : 0);
-    if (prev && /[.,…:;!?]/.test(c)) gap = prev.e === 'l' ? 32 : 18;
-    gap *= 1 + r.n(.10 + .16 * mess); if (prev) gap += r.n(1.5 + 2.5 * mess);
-    x = prev ? prev.right + gap : 0;
-    drift = drift * .7 + r.n(1.6 + 4.2 * mess);
-    const J = (1.5 + 3.4 * mess) * (own ? .6 : 1);           // разброс опорных точек
-    const wide = own ? 1 : W.wide, sx = wide * (H ? H.sx : 1) * (1 + r.n(.05 + .07 * mess)) * capAsLower * (up && !own ? W.cap : 1);
-    const sy = (H ? H.sy : 1) * (1 + r.n(.03 + .055 * mess)) * capAsLower * (up && !own ? W.cap : 1) * (dig && !own ? .92 : 1) * size * (1 - shrink * n);
-    const sh = r.n(.03 + .05 * mess), rot = r.n(.012 + .025 * mess);
-    const m1 = r.n(J * 1.1), m2 = r.n(J * 1.1), f1 = r.u(0, 6.28), f2 = r.u(0, 6.28); // плавное коробление
+    let gap = prev ? GAP[prev.e + gl.s] * aw * W.gap : 0; if (prev && !joined && low(prev.e)) gap *= .92;
+    if (prev && !isL(c)) gap = 20 + (dig ? 6 : 0); if (prev && /[.,…:;!?]/.test(c)) gap = low(prev.e) && !prev.loop ? W.q.hk + 24 : 20; if (prev && !prev.letter && isL(c)) gap = Math.max(gap, 22);
+    gap *= 1 + r.n(.035 + .15 * mess); if (prev) gap += r.n(.6 + 3 * m2);
+    x = prev ? prev.right + gap : 0; drift = drift * .7 + r.n(.5 + 4 * mess * (.35 + .65 * mess));
+    const J = (.35 + 1.1 * mess + 2.2 * m2) * (own ? .6 : 1), jp = (.10 + 1.0 * m2) * (own ? .6 : 1), wide = own || sign ? 1 : W.wide;
+    const sx = wide * H.sx * (1 + r.n(.014 + .06 * mess)) * capAsLower, sy = H.sy * (1 + r.n(.010 + .045 * mess)) * capAsLower * (dig && !own ? .94 : 1) * size * (1 - shrink * n);
+    const sh = H.sh + r.n(.010 + .045 * mess), rot = r.n(.003 + .022 * mess), m1 = r.n(J), mb = r.n(J), f1 = r.u(0, 6.28), f2 = r.u(0, 6.28); // плавное коробление всей буквы
     let ax = 0, ay = 0;
-    const T = (q, h) => {
-      ax = ax * .72 + r.n(J * .58); ay = ay * .72 + r.n(J * .58);
-      let X = (q[0] + h[0]) * sx, Y = q[1] + h[1];
-      if (!own) Y = Y > 100 ? 100 + (Y - 100) * (up ? 1 : W.asc) : Y < 0 ? Y * W.desc : Y; Y *= sy;
-      X += m1 * Math.sin(Y * .028 + f1); Y += m2 * Math.sin(X * .03 + f2) * .7;
-      X += sh * Y; Y += rot * X;
-      return [x + X + ax, Y + drift + ay, q[2]];
+    const T = q => {
+      ax = ax * .8 + r.n(jp); ay = ay * .8 + r.n(jp); let X = q[0] * sx, Y = q[1] * sy + (sign ? 0 : H.y);
+      X += m1 * Math.sin(Y * .028 + f1); Y += mb * Math.sin(X * .03 + f2) * .7; X += sh * Y; Y += rot * X; return [x + X + ax, Y + drift + ay, q[2]];
     };
-    const body = gl.b.map((s, i) => s.map((q, j) => T(q, H ? H.b[i][j] : ZERO)));
-    if (joined) {
-      const pin = gl.i.map((q, j) => T(q, H.i[j]));
-      if (prev.e === 'h' && gl.s === 'o') pin.shift();
-      cur.push(...pin, ...body[0]);
-    } else {
-      if (cur && prev && prev.e === 'l' && prev.letter) tail(cur, r, /[.,…:;!?]/.test(c) ? .35 : 1);
-      flush(); cur = [...gl.p.map((q, j) => T(q, H ? H.p[j] : ZERO)), ...body[0]];
-    }
+    const body = gl.b.map(s => s.map(T));
+    if (joined) { const pin = gl.i ? gl.i.map(T) : []; if (prev.e === 'h' && gl.s === 'o') pin.shift(); let B0 = body[0]; if (prev.loop && gl.s === 'l') { pin.length = 0; B0 = B0.slice(1); } // из петли сразу вверх
+      const x1 = (pin[0] || B0[0])[0] - 4; for (const q of prev.out || []) if (q[0] < x1) cur.push(q); cur.push(...pin, ...B0); }
+    else { if (cur && prev && low(prev.e) && prev.letter && prev.out) tail(cur, prev.out, r, /[.,…:;!?]/.test(c) ? .3 : .8); flush(); cur = [...(gl.p || []).map(T), ...body[0]]; }
     for (let i = 1; i < body.length; i++) { flush(); cur = body[i]; }
-    if (W.yo || (c !== 'ё' && c !== 'Ё')) for (let i = 0; i < gl.d.length; i++) later.push(gl.d[i].map((q, j) => T(q, H ? H.d[i][j] : ZERO)));
+    if (W.yo || (c !== 'ё' && c !== 'Ё')) for (const d of gl.d) later.push(d.map(T));
     if (wrong) { flush(); return; }                          // поверх этой буквы сейчас ляжет правильная
-    right = x + gl.w * sx;
-    prev = { e: gl.e, right, letter: isL(c), up };
-    if (!prev.letter) flush();
+    right = x + gl.w * sx; prev = { e: gl.e, right, letter: isL(c), up, loop: gl.loop, out: gl.o && gl.o.length ? gl.o.map(T) : null }; if (!prev.letter) flush();
   };
   chars.forEach((c, n) => {
     if (o.fix === n) { const p = prev, x0 = x; const w = r.pick([...'аеиоунсткв'].filter(q => q !== c)); place(w, n, true); prev = p; x = x0; if (prev) prev = { ...prev, e: 'n' }; }
     place(c, n, false);
   });
-  if (cur && prev && prev.e === 'l' && prev.letter) tail(cur, r, 1);
+  if (cur && prev && low(prev.e) && prev.letter && prev.out) tail(cur, prev.out, r, 1);
   flush();
-  return { strokes: [...out, ...later], width: right + (prev && prev.e === 'l' && prev.letter ? 20 : 6) };
+  return { strokes: [...out, ...later], width: right + (prev && low(prev.e) && prev.letter ? 24 : 6) };
 }
-function tail(cur, r, k) {
-  const q = cur[cur.length - 1]; if (r.p(.12)) return;
-  const L = (r.u(10, 26) + (r.p(.12) ? r.u(8, 26) : 0)) * k;
-  cur.push([q[0] + L, q[1] + L * r.u(.5, 1.15), 0]);
-}
+// последний хвостик слова: продолжение выхода, у каждого слова своей длины
+function tail(cur, out, r, k) { const q = cur[cur.length - 1], e = out[out.length - 1], t = r.u(.35, 1.1) * k; cur.push([q[0] + (e[0] - q[0]) * t, q[1] + (e[1] - q[1]) * t, 0]); }
 
 /* ───────────── опорные точки → движение пера ───────────── */
 function trajectory(K, W, r, st) {
@@ -156,10 +125,10 @@ function trajectory(K, W, r, st) {
   }
   PX.push(K[n - 1][0]); PY.push(K[n - 1][1]);
   // инерция руки: чем быстрее пишем, тем сильнее срезаются углы и петли
-  const sig = st.line ? st.line : Math.max(1, (4.2 + 5.2 * st.speed) * W.soft * r.u(.8, 1.2) / S);
+  const sig = st.line ? st.line : Math.max(.8, (2.2 + 4.2 * st.speed) * W.soft * r.u(.88, 1.12) / S);
   const X = smooth(PX, sig), Y = smooth(PY, sig), m = X.length;
   // мелкая дрожь
-  let tx = 0, ty = 0; const tr = .10 + .16 * st.mess;
+  let tx = 0, ty = 0; const tr = .03 + .16 * st.mess * st.mess;
   for (let i = 0; i < m; i++) { tx = tx * .93 + r.n(tr); ty = ty * .93 + r.n(tr); X[i] += tx; Y[i] += ty; }
   // скорость из кривизны (закон 2/3) и нажим
   const V = new Float64Array(m), dir = new Float64Array(m);

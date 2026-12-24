@@ -4,7 +4,7 @@ const KEY = 'konspekt3', HKEY = 'konspekt3-hand', pc = v => Math.round(v * 100) 
 /* ── что можно настроить: [ключ, название, раздел, варианты] ── */
 const COLORS = { blue: 'Синие', navy: 'Тёмно-синие', black: 'Чёрные', violet: 'Фиолетовые' };
 const SEG = [
-  ['hand', 'Склад письма', 'hand', { cursive: 'Письменный', print: 'Полупечатный', mine: 'Мой' }],
+  ['style', 'Стиль', 'hand', { any: 'Любой', ...Object.fromEntries(Object.entries(STYLES).map(([k, v]) => [k, v.name])) }], ['hand', 'Склад письма', 'hand', { cursive: 'Письменный', print: 'Полупечатный', mine: 'Мой' }],
   ['paper', 'Бумага', 'page', { grid: 'Тетрадь, клетка', gridm: 'Клетка с полями', line: 'Тетрадь, линейка', a4grid: 'А4, клетка', a4line: 'А4, линейка', dot: 'А5, точка', a4: 'А4, чистый' }],
   ['pen', 'Чем писать', 'page', { ball: 'Шариковая', gel: 'Гелевая', fountain: 'Перьевая', pencil: 'Карандаш' }], ['ink', 'Чернила', 'page', COLORS],
   ['accent', 'Заголовки и рамки', 'page', { none: 'Как текст', red: 'Красным', green: 'Зелёным', violet: 'Фиолетовым' }], ['mark', 'Маркер', 'page', { yellow: 'Жёлтый', green: 'Зелёный', pink: 'Розовый', orange: 'Оранжевый', blue: 'Голубой' }],
@@ -35,13 +35,13 @@ const local = m => { try { return { id: m.id, ...run({ ...m, all: true })[0] }; 
 const INKK = [...new Set([...LAYOUT_KEYS, 'pen', 'nib', 'wear'])], SHOTK = ['look', 'shot', 'scene', 'light', 'desk', 'bend', 'crump', 'shade', 'tilt', 'cam', 'objects'];
 function stOf(x) { const st = {}; for (const k of [...INKK, ...SHOTK]) st[k] = S[k]; return { ...st, ...x }; }
 const isMine = () => S.hand === 'mine' && !!mine && Object.keys(mine.letters).length > 0, isPhoto = () => S.look === 'photo', isSpread = () => isPhoto() && S.scene === 'spread' && !!PAPERS[S.paper].book, pairs = () => isSpread() && S.sides, viewIx = () => pairs() ? Math.ceil(S.page / 2) : S.page;
-const writerOf = () => ({ seed: S.writer, slant: S.slant, join: S.join, hand: S.hand === 'mine' && !isMine() ? 'cursive' : S.hand, profile: isMine() ? mine : null });
+const styleArg = () => S.style === 'any' ? undefined : S.style, writerOf = () => ({ seed: S.writer, style: styleArg(), slant: S.slant, join: S.join, hand: S.hand === 'mine' && !isMine() ? 'cursive' : S.hand, profile: isMine() ? mine : null });
 function ask(o) { const m = { id: ++seq, text: S.text.trim() ? S.text : ' ', st: stOf(), w: writerOf(), view: viewIx(), ...o }; return new Promise(res => { if (!W) { setTimeout(() => res(local(m)), 10); return; } wait.set(m.id, r => res(r.retry ? local(m) : r)); W.postMessage(m); }); }
 
 /* ── показ: видеокарта рисует снимок, чернила приходят из фонового потока ── */
 let mode = 'boot', early = null, gpu = null, cv = $('cv'), raf = 0, zoomAt = null, exporting = false, ink = null, inkId = 0, inkBusy = false, painted = '', painting = false, again = false, cost = 0, idle = 0, noteT = -1e9;
 const say = t => { $('msg').textContent = t; }, note = t => { say(t); noteT = performance.now(); };
-const inkKey = () => JSON.stringify([S.text, S.writer, S.slant, S.join, S.hand, isMine() ? mine.id + '.' + mine.rev : '', isPhoto(), isSpread(), viewIx(), ...INKK.map(k => S[k])]), needDpi = () => zoom ? 300 : isSpread() ? 170 : 200;
+const inkKey = () => JSON.stringify([S.text, S.writer, S.style, S.slant, S.join, S.hand, isMine() ? mine.id + '.' + mine.rev : '', isPhoto(), isSpread(), viewIx(), ...INKK.map(k => S[k])]), needDpi = () => zoom ? 300 : isSpread() ? 170 : 200;
 function upInk(r, k, dpi) { gpu.ink('D', r.D); gpu.ink('DB', null); gpu.ink('DP', null); ink = { key: k, paper: r.paper, spread: r.view.spread, flip: r.view.flip, leaf: r.view.v, low: r.low, dpi, n: (ink?.n || 0) + 1 }; upExtras(r); }
 function upExtras(r) { for (const k of ['DB', 'DP']) if (k in r) gpu.ink(k, r[k]); if (ink) ink.n++; }
 function request() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -104,11 +104,12 @@ function sync() {
   $('doc').innerHTML = docs.map((d, i) => `<option value="${i}"${i === cur ? ' selected' : ''}>${esc(d.name)}</option>`).join(''); $('docName').value = docs[cur]?.name || ''; $('docDel').disabled = docs.length < 2; menuH();
 }
 const hist = []; function remember() { hist.push({ writer: S.writer, slant: S.slant, join: S.join, take: S.take, shot: S.shot }); if (hist.length > 60) hist.shift(); }
-$('panel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) { S[b.dataset.k] = b.dataset.v; sync(); change(); if (b.dataset.v === 'mine' && !isMine()) openOwn(); } else if (b.dataset.p) { Object.assign(S, PRESETS[b.dataset.p]); sync(); change(); } });
+$('panel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) { S[b.dataset.k] = b.dataset.v; if (b.dataset.k === 'style' || b.dataset.k === 'hand') Object.assign(S, bend()); sync(); change(); if (b.dataset.v === 'mine' && !isMine()) openOwn(); } else if (b.dataset.p) { Object.assign(S, PRESETS[b.dataset.p]); sync(); change(); } });
 $('panel').addEventListener('input', e => { const t = e.target; if (t.dataset.k) S[t.dataset.k] = +t.value; else if (t.dataset.c) S[t.dataset.c] = t.checked; else return; sync(); change(); });
 $('text').oninput = e => { S.text = e.target.value; change(); };
 const rnd = n => 1 + Math.floor(Math.random() * n);
-function setWriter(n) { remember(); S.writer = Math.max(1, Math.min(999999, Math.round(n) || 1)); Object.assign(S, natural(S.writer)); sync(); change(); }
+const bend = () => { const q = natural(S.writer, styleArg()); if (S.hand === 'print') q.slant = Math.round(q.slant * .45); return q; }; // наклон и слитность этого человека
+function setWriter(n) { remember(); S.writer = Math.max(1, Math.min(999999, Math.round(n) || 1)); Object.assign(S, bend()); sync(); change(); }
 $('newWriter').onclick = () => setWriter(rnd(99999)); $('writer').onchange = e => setWriter(+e.target.value);
 $('newTake').onclick = () => { remember(); S.take = rnd(1e6); sync(); change(); }; $('newShot').onclick = () => { remember(); S.shot = rnd(1e6); sync(); change(); }; $('undo').onclick = () => { const h = hist.pop(); if (h) { Object.assign(S, h); sync(); change(); } };
 const step = d => { S.page = Math.max(0, pairs() ? (viewIx() + d) * 2 : S.page + d); if (pairs() && S.page >= pages) S.page = pages - 1; change(); }; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);

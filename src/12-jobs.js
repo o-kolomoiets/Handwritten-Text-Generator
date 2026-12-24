@@ -4,8 +4,8 @@ let _key = '', _L = null, _W = null, _pk = '', _own = null;
 const LAYOUT_KEYS = ['paper', 'size', 'mess', 'speed', 'wave', 'space', 'errors', 'take', 'indent', 'dense', 'sides', 'tired', 'abbr', 'ink', 'mark', 'accent', 'ruler', 'nums'];
 function pageSet(m) {
   const s = m.st, pk = m.w.profile ? String(m.w.profile.id || 1) + (m.w.profile.rev || 0) : ''; if (pk !== _pk) { _own = m.w.profile ? profileGlyphs(m.w.profile) : null; _pk = pk; }
-  const k = JSON.stringify([m.text, m.w.seed, m.w.slant, m.w.join, m.w.hand, pk, LAYOUT_KEYS.map(q => s[q])]);
-  if (k !== _key) { const o = {}; for (const q of ['slant', 'join', 'hand']) if (m.w[q] !== undefined) o[q] = m.w[q]; if (m.w.hand === 'mine' && _own) { o.own = _own; o.slant = 0; } _W = makeWriter(m.w.seed, o); _L = layout(m.text, _W, s); _key = k; }
+  const k = JSON.stringify([m.text, m.w.seed, m.w.style, m.w.slant, m.w.join, m.w.hand, pk, LAYOUT_KEYS.map(q => s[q])]);
+  if (k !== _key) { const o = {}; for (const q of ['style', 'slant', 'join', 'hand']) if (m.w[q] !== undefined) o[q] = m.w[q]; if (m.w.hand === 'mine' && _own) { o.own = _own; o.slant = 0; } _W = makeWriter(m.w.seed, o); _L = layout(m.text, _W, s); _key = k; }
   return _L;
 }
 function inkOf(m, i, dpi) { const L = _L, p = L.pages[i]; if (!p) return null; const s = dpi / 25.4, w = Math.round(L.paper.w * s), h = Math.round(L.paper.h * s); return { D: inkLayer(strokesOf(p, _W, m.st), p, m.st, s, w, h), w, h, s }; }
