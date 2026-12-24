@@ -18,4 +18,4 @@ function run(m) {
   const R = st.look === 'photo' ? renderPhoto(i => i >= 0 ? { strokes: S(i), page: L.pages[i] } : null, V, st, m.size, out.low) : render(S(V.main), P, st, m.dpi); return [{ ...out, w: R.w, h: R.h, buf: R.img.buffer, mm: R.mm || [L.paper.w, L.paper.h] }, [R.img.buffer]];
 }
 // соседние страницы: просвечивают с оборота и видны через корешок
-function extras(m, V) { if (m.st.look !== 'photo') return {}; const sc = resolveShot(m.st).scene, o = { DB: V.back >= 0 ? inkOf(m, V.back, 132) : null }; if (!V.spread) o.DP = sc === 'note' && V.left >= 0 ? inkOf(m, V.left, 132) : null; return o; }
+function extras(m, V) { if (m.st.look !== 'photo') return {}; const o = { DB: V.back >= 0 ? inkOf(m, V.back, 132) : null }; if (!V.spread) o.DP = V.left >= 0 ? inkOf(m, V.left, 132) : null; return o; }

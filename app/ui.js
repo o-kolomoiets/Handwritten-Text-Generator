@@ -1,0 +1,221 @@
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const KEY = 'konspekt3', HKEY = 'konspekt3-hand', pc = v => Math.round(v * 100) + '%';
+
+/* ── что можно настроить: [ключ, название, раздел, варианты] ── */
+const COLORS = { blue: 'Синие', navy: 'Тёмно-синие', black: 'Чёрные', violet: 'Фиолетовые' };
+const SEG = [
+  ['hand', 'Склад письма', 'hand', { cursive: 'Письменный', print: 'Полупечатный', mine: 'Мой' }],
+  ['paper', 'Бумага', 'page', { grid: 'Тетрадь, клетка', gridm: 'Клетка с полями', line: 'Тетрадь, линейка', a4grid: 'А4, клетка', a4line: 'А4, линейка', dot: 'А5, точка', a4: 'А4, чистый' }],
+  ['pen', 'Чем писать', 'page', { ball: 'Шариковая', gel: 'Гелевая', fountain: 'Перьевая', pencil: 'Карандаш' }], ['ink', 'Чернила', 'page', COLORS],
+  ['accent', 'Заголовки и рамки', 'page', { none: 'Как текст', red: 'Красным', green: 'Зелёным', violet: 'Фиолетовым' }], ['mark', 'Маркер', 'page', { yellow: 'Жёлтый', green: 'Зелёный', pink: 'Розовый', orange: 'Оранжевый', blue: 'Голубой' }],
+  ['look', 'Что получить', 'shot', { photo: 'Фото', scan: 'Скан', clear: 'Без фона' }],
+  ['scene', 'Что в кадре', 'photo', { any: 'Случайно', sheet: 'Лист на столе', note: 'Тетрадь', spread: 'Разворот', close: 'Вплотную' }], ['light', 'Свет', 'photo', { any: 'Случайно', window: 'Окно', lamp: 'Лампа', ceil: 'Потолок', sun: 'Солнце', flash: 'Вспышка' }], ['desk', 'Стол', 'photo', { any: 'Случайно', oak: 'Дуб', walnut: 'Орех', white: 'Белый', dark: 'Тёмный' }]
+];
+const SL = [
+  ['size', 'Высота букв', 1.8, 4, .1, v => v.toFixed(1).replace('.', ',') + ' мм', 'hand'], ['slant', 'Наклон', -10, 35, 1, v => Math.round(v) + '°', 'hand'], ['join', 'Слитность', 0, 1, .05, pc, 'hand'], ['mess', 'Небрежность', 0, 1, .05, pc, 'hand'], ['speed', 'Скорость руки', 0, 1, .05, pc, 'hand'], ['wave', 'Кривизна строк', 0, 1, .05, pc, 'hand'], ['space', 'Пробелы', .6, 1.6, .05, pc, 'hand'], ['nib', 'Толщина линии', .6, 1.6, .05, pc, 'hand'], ['errors', 'Помарки', 0, 1, .05, pc, 'hand'], ['tired', 'Усталость к концу', 0, 1, .05, pc, 'hand'], ['abbr', 'Сокращать слова', 0, 1, .05, pc, 'hand'],
+  ['wear', 'Потёртость и пятна', 0, 1, .05, pc, 'page'],
+  ['bend', 'Изгибы листа', 0, 1, .05, pc, 'photo'], ['crump', 'Помятость', 0, 1, .05, pc, 'photo'], ['shade', 'Тени от рук и окна', 0, 1, .05, pc, 'photo'], ['tilt', 'Угол съёмки', 0, 1, .05, pc, 'photo'], ['cam', 'Шум и размытие', 0, 1, .05, pc, 'photo']
+];
+const CK = [['sides', 'Писать на обеих сторонах листа', 'page'], ['nums', 'Номера страниц', 'page'], ['ruler', 'Таблицы и рамки по линейке', 'page'], ['indent', 'Красная строка', 'page'], ['dense', 'Плотно: писать на каждой линии', 'page'], ['objects', 'Ручка или карандаш рядом', 'photo']];
+const PRESETS = {
+  'Отличник': { mess: .12, speed: .2, wave: .12, errors: 0, tired: 0, abbr: 0, ruler: true, wear: .1 }, 'Обычный студент': { mess: .42, speed: .45, wave: .4, errors: .15, tired: .2, abbr: .15, ruler: false, wear: .35 },
+  'Успеть за лектором': { mess: .6, speed: .72, wave: .55, errors: .35, tired: .45, abbr: .7, ruler: false, wear: .45 }, 'Последняя пара': { mess: .88, speed: .95, wave: .8, errors: .5, tired: .8, abbr: .9, ruler: false, wear: .7 }
+};
+const DEF = { writer: 54, take: 4, page: 0, hand: 'cursive', paper: 'gridm', pen: 'ball', ink: 'blue', accent: 'none', mark: 'yellow', look: 'photo', size: 2.6, slant: 15, join: .9, space: 1, nib: 1, ...PRESETS['Обычный студент'], sides: true, nums: true, indent: true, dense: false, objects: true, shot: 101, scene: 'any', light: 'any', desk: 'any', bend: .5, crump: .3, shade: .6, tilt: .4, cam: .35 };
+const natural = n => { const w = makeWriter(n); return { slant: Math.round(w.slant), join: Math.round(w.join * 20) / 20 }; };
+Object.assign(DEF, natural(DEF.writer));
+
+/* ── конспекты: у каждого свой текст и свои настройки ── */
+let docs = [], cur = 0, S = { ...DEF, text: '' }, mine = null, pages = 1, zoom = false, saveT = 0;
+const clean = o => { const r = {}; for (const k in DEF) r[k] = o && typeof o[k] === typeof DEF[k] ? o[k] : DEF[k]; for (const [k, , , v] of SEG) if (!(r[k] in v)) r[k] = DEF[k]; for (const [k, , a, b] of SL) r[k] = Math.max(a, Math.min(b, r[k])); r.page = Math.max(0, Math.floor(r.page) || 0); return r; };
+const newId = () => Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+function stash() { const { text, ...set } = S; docs[cur] = { ...docs[cur], text, set }; }
+function persist() { stash(); try { localStorage.setItem(KEY, JSON.stringify({ docs, cur })); } catch (e) { say('Браузер не дал сохранить конспект: место закончилось. Скачайте проект файлом.'); noteT = performance.now(); } }
+function use(i) { cur = i; const d = docs[i]; S = { ...clean(d.set), text: d.text }; hist.length = 0; sync(); change(); }
+function addDoc(name, text, set) { stash(); docs.push({ id: newId(), name: uniq(name), text, set: clean(set || { ...S, page: 0 }) }); zoom = false; use(docs.length - 1); }
+const uniq = n => { n = String(n).trim().slice(0, 80) || 'Без названия'; let k = n, i = 2; while (docs.some(d => d.name === k)) k = n + ' ' + i++; return k; };
+
+/* ── фоновый поток раскладывает текст и пишет чернила; если он недоступен, считаем здесь ── */
+let W = null, seq = 0; const wait = new Map(), src = ['engine', 'workerTail'].map(i => $(i).textContent).join('\n');
+function mk() { try { const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); w.onmessage = e => { const d = e.data; if (d.extra) { if (d.extra === inkId && gpu && !exporting) { upExtras(d); request(); } return; } const f = wait.get(d.id); wait.delete(d.id); f && f(d); }; w.onerror = () => { W = null; const q = [...wait]; wait.clear(); for (const [, f] of q) f({ retry: true }); }; return w; } catch (e) { return null; } }
+W = mk();
+const local = m => { try { return { id: m.id, ...run({ ...m, all: true })[0] }; } catch (e) { return { err: e.message }; } };
+const INKK = [...new Set([...LAYOUT_KEYS, 'pen', 'nib', 'wear'])], SHOTK = ['look', 'shot', 'scene', 'light', 'desk', 'bend', 'crump', 'shade', 'tilt', 'cam', 'objects'];
+function stOf(x) { const st = {}; for (const k of [...INKK, ...SHOTK]) st[k] = S[k]; return { ...st, ...x }; }
+const isMine = () => S.hand === 'mine' && !!mine && Object.keys(mine.letters).length > 0, isPhoto = () => S.look === 'photo', isSpread = () => isPhoto() && S.scene === 'spread' && !!PAPERS[S.paper].book, pairs = () => isSpread() && S.sides, viewIx = () => pairs() ? Math.ceil(S.page / 2) : S.page;
+const writerOf = () => ({ seed: S.writer, slant: S.slant, join: S.join, hand: S.hand === 'mine' && !isMine() ? 'cursive' : S.hand, profile: isMine() ? mine : null });
+function ask(o) { const m = { id: ++seq, text: S.text.trim() ? S.text : ' ', st: stOf(), w: writerOf(), view: viewIx(), ...o }; return new Promise(res => { if (!W) { setTimeout(() => res(local(m)), 10); return; } wait.set(m.id, r => res(r.retry ? local(m) : r)); W.postMessage(m); }); }
+
+/* ── показ: видеокарта рисует снимок, чернила приходят из фонового потока ── */
+let mode = 'boot', early = null, gpu = null, cv = $('cv'), raf = 0, zoomAt = null, exporting = false, ink = null, inkId = 0, inkBusy = false, painted = '', painting = false, again = false, cost = 0, idle = 0, noteT = -1e9;
+const say = t => { $('msg').textContent = t; }, note = t => { say(t); noteT = performance.now(); };
+const inkKey = () => JSON.stringify([S.text, S.writer, S.slant, S.join, S.hand, isMine() ? mine.id + '.' + mine.rev : '', isPhoto(), isSpread(), viewIx(), ...INKK.map(k => S[k])]), needDpi = () => zoom ? 300 : isSpread() ? 170 : 200;
+function upInk(r, k, dpi) { gpu.ink('D', r.D); gpu.ink('DB', null); gpu.ink('DP', null); ink = { key: k, paper: r.paper, spread: r.view.spread, flip: r.view.flip, low: r.low, dpi, n: (ink?.n || 0) + 1 }; if (r.DP || r.DB) upExtras(r); }
+function upExtras(r) { gpu.ink('DB', r.DB); gpu.ink('DP', r.DP); if (ink) ink.n++; }
+function request() { if (!raf) raf = requestAnimationFrame(frame); }
+function frame() { raf = 0; if (exporting) return; if (mode === 'cpu') return void cpuDraw(); if (mode === 'boot') { if (!early) getInk(); return; } if (ink?.key !== inkKey() || ink.dpi < needDpi()) getInk(); if (ink && ink.paper === S.paper && ink.spread === isSpread()) paint(false); }
+const seen = r => { pages = r.pages; S.page = Math.min(S.page, pages - 1); };
+// чернила: в работе всегда один запрос, готовый результат показываем обязательно, затем берём самый свежий
+async function getInk() {
+  if (inkBusy) return; inkBusy = true; $('wrap').classList.add('busy'); const dpi = needDpi(), key = inkKey(), p = ask({ want: 'ink', dpi, all: mode === 'boot' }); inkId = seq; const r = await p; inkBusy = false;
+  if (r.err) { say('Не получилось написать: ' + r.err); $('wrap').classList.remove('busy'); return; }
+  const put = () => { const same = key === inkKey(); if (same) seen(r); upInk(r, same ? inkKey() : key, dpi); info(); request(); };
+  if (mode === 'boot') { early = put; return; } if (exporting || !gpu) return; put(); if (ink.key === inkKey()) $('wrap').classList.remove('busy');
+}
+const boxW = () => cv.parentNode.clientWidth * Math.min(3, devicePixelRatio || 1), AR = () => isSpread() ? 4 / 3 : 1;
+function width() { return zoom ? (isSpread() ? 1700 : 2000) : Math.round(Math.max(isSpread() ? 560 : 700, Math.min(1600, boxW() / AR()))); } // короткая сторона снимка
+function scanS() { return zoom ? 300 / 25.4 : Math.max(4.3, Math.min(300 / 25.4, boxW() / PAPERS[S.paper].w)); }
+function toSpot() { if (!zoomAt) return; const b = $('wrap'); b.scrollLeft = zoomAt[0] * cv.offsetWidth - b.clientWidth / 2; b.scrollTop = zoomAt[1] * cv.offsetHeight - b.clientHeight / 2; zoomAt = null; }
+// кадр: пока видеокарта занята, копим один следующий; на слабой карте сначала быстрый черновик, через мгновение чистовик
+async function paint(fine) {
+  if (exporting || !gpu || !ink) return; const ph = isPhoto(), full = ph ? width() : 0; let w = full; if (ph && !fine && cost > 0) { const t = cost * full * full * 4 / 3; if (t > 70) w = Math.max(380, Math.round(full * Math.sqrt(70 / t))); }
+  const k = JSON.stringify([ink.n, w, zoom, ph ? 0 : scanS(), ...SHOTK.map(k => S[k]), S.pen, S.ink, S.wear]); if (k === painted) return;
+  if (painting) { again = true; return; } painting = true; painted = k; clearTimeout(idle);
+  try {
+    const st = stOf(), R = ph ? gpu.photo(st, w, { flip: ink.flip, low: ink.low, quick: w < full }) : gpu.scan(st, scanS(), { verso: ink.flip }); cv.style.width = zoom ? (ph ? full * AR() : R.w) + 'px' : ''; $('wrap').classList.toggle('land', isSpread());
+    const ms = await gpu.done1(); if (ph && w > 300) { const q = ms / (w * w * 4 / 3); cost = cost ? cost * .6 + q * .4 : q; } toSpot(); if (w < full) idle = setTimeout(() => paint(true), 160);
+  } catch (e) { console.error(e); painting = false; toCPU(); return; }
+  painting = false; if (again) { again = false; request(); }
+}
+const SKIP = new Set([...'\\{}^_&#|`$~[]']), missing = () => [...new Set([...S.text].filter(c => !/\s/.test(c) && !SKIP.has(c) && !G[c] && !G[c.toLowerCase()] && !(isMine() && mine.letters[c])))];
+function info() {
+  const two = pairs(), a = two ? Math.ceil(S.page / 2) * 2 : S.page + 1, lab = two ? (a === 0 ? 'Стр. 1' : a >= pages ? 'Стр. ' + a : `Стр. ${a} и ${a + 1}`) : 'Стр. ' + (S.page + 1); $('pn').textContent = lab + ' из ' + pages;
+  $('prev').disabled = viewIx() < 1; $('next').disabled = viewIx() >= (two ? Math.floor(pages / 2) : pages - 1);
+  if (performance.now() - noteT < 5000) return; let t = zoom ? 'Крупный план. Нажмите на лист, чтобы вернуться.' : 'Нажмите на лист, чтобы рассмотреть вблизи.'; const no = missing(); if (no.length) t += ' Эти символы писать не умею, пропустил: ' + no.slice(0, 12).join(' '); if (mode === 'cpu') t += ' Видеокарта браузеру недоступна, поэтому рисую медленнее.'; say(t);
+}
+
+/* запасной путь: всё рисует процессор */
+let cpuOn = false, cpuDirty = false;
+async function cpuDraw() {
+  if (cpuOn) { cpuDirty = true; return; } cpuOn = true; $('wrap').classList.add('busy');
+  do { cpuDirty = false; const f = isSpread() ? .75 : 1; for (const q of isPhoto() ? [360 * f, zoom ? 1600 * f : Math.min(900 * f, width())] : [zoom ? 300 : 150]) {
+    const r = await ask({ want: 'image', dpi: q, size: Math.round(q) }); if (exporting) break; if (r.err) { say('Не получилось нарисовать: ' + r.err); break; } seen(r); cv.width = r.w; cv.height = r.h; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.buf), r.w, r.h), 0, 0); $('wrap').classList.toggle('land', r.w > r.h); cv.style.width = zoom ? (isPhoto() ? 1600 : r.w) + 'px' : ''; info(); if (cpuDirty) break; } } while (cpuDirty && !exporting);
+  toSpot(); cpuOn = false; if (!exporting) $('wrap').classList.remove('busy');
+}
+function toCPU() { gpu = null; mode = 'cpu'; const c = cv.cloneNode(); cv.replaceWith(c); cv = c; bindCv(); request(); }
+async function boot() { mode = 'boot'; early = null; say('Готовлю видеокарту…'); request(); try { const g = new GpuPhoto(cv); await g.ready(); gpu = g; mode = 'gpu'; ink = null; painted = ''; if (early) { early(); early = null; } } catch (e) { console.warn(e); toCPU(); return; } request(); }
+function change() { noteT = -1e9; if (mode !== 'boot') info(); $('wrap').classList.toggle('clear', S.look === 'clear'); $('wrap').classList.toggle('zoom', zoom); clearTimeout(saveT); saveT = setTimeout(persist, 400); request(); }
+addEventListener('resize', request); addEventListener('pagehide', () => { clearTimeout(saveT); persist(); });
+
+/* ── панель ── */
+const segH = ([k, n, , o]) => { const c = Object.keys(o).length; return `<div class="row"><span id="l-${k}">${n}</span><div class="seg${c === 4 || (c > 6) ? ' q' : c > 4 ? ' t' : ''}" role="group" aria-labelledby="l-${k}">${Object.entries(o).map(([v, t]) => `<button type="button" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div></div>`; };
+const slH = ([k, n, a, b, s]) => `<label class="sl" id="r-${k}" for="s-${k}"><span>${n}</span><input type="range" id="s-${k}" data-k="${k}" min="${a}" max="${b}" step="${s}"><output id="o-${k}" for="s-${k}"></output></label>`;
+const group = g => SEG.filter(x => x[2] === g).map(segH).join('') + (SL.some(x => x[6] === g) ? `<div class="sls">${SL.filter(x => x[6] === g).map(slH).join('')}</div>` : '') + (CK.some(x => x[2] === g) ? `<div>${CK.filter(x => x[2] === g).map(([k, n]) => `<label class="ck"><input type="checkbox" data-c="${k}">${n}</label>`).join('')}</div>` : '');
+$('p-hand').innerHTML = `<div class="row"><span id="l-pre">Кто пишет</span><div class="seg q" role="group" aria-labelledby="l-pre">${Object.keys(PRESETS).map(n => `<button type="button" data-p="${n}">${n}</button>`).join('')}</div></div><div class="num" id="r-writer"><label for="writer">Почерк №</label><input type="number" id="writer" min="1" max="999999" inputmode="numeric"><span class="hint">один номер — один человек</span></div>` + group('hand').replace('<div class="sls">', '<button class="btn" id="ownOpen">Записать мой почерк</button><div class="sls">');
+$('p-page').innerHTML = group('page'); $('p-shot').innerHTML = group('shot') + `<div id="g-photo" class="tab">${group('photo')}</div><p class="hint" id="noPhoto">Скан и чернила без фона не зависят от света и стола. «Без фона» удобно накладывать на свою фотографию или бланк.</p>`;
+function sync() {
+  if ($('text').value !== S.text) $('text').value = S.text; $('writer').value = S.writer;
+  for (const b of document.querySelectorAll('.panel [data-k][data-v]')) b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v); for (const b of document.querySelectorAll('[data-c]')) b.checked = S[b.dataset.c]; for (const b of document.querySelectorAll('[data-p]')) b.setAttribute('aria-pressed', Object.entries(PRESETS[b.dataset.p]).every(([k, v]) => S[k] === v));
+  for (const [k, , , , , f] of SL) { $('s-' + k).value = S[k]; $('o-' + k).textContent = f(+S[k]); }
+  const f = isPhoto(); $('g-photo').hidden = !f; $('noPhoto').hidden = f; $('newShot').hidden = !f; $('newWriter').hidden = $('r-writer').hidden = $('r-slant').hidden = isMine(); $('ownOpen').textContent = mine && Object.keys(mine.letters).length ? 'Дописать мой почерк' : 'Записать мой почерк'; $('undo').disabled = !hist.length;
+  for (const b of document.querySelectorAll('[data-k=scene]')) b.hidden = !PAPERS[S.paper].book && (b.dataset.v === 'note' || b.dataset.v === 'spread');
+  $('doc').innerHTML = docs.map((d, i) => `<option value="${i}"${i === cur ? ' selected' : ''}>${esc(d.name)}</option>`).join(''); $('docName').value = docs[cur]?.name || ''; $('docDel').disabled = docs.length < 2; menuH();
+}
+const hist = []; function remember() { hist.push({ writer: S.writer, slant: S.slant, join: S.join, take: S.take, shot: S.shot }); if (hist.length > 60) hist.shift(); }
+$('panel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) { S[b.dataset.k] = b.dataset.v; sync(); change(); if (b.dataset.v === 'mine' && !isMine()) openOwn(); } else if (b.dataset.p) { Object.assign(S, PRESETS[b.dataset.p]); sync(); change(); } });
+$('panel').addEventListener('input', e => { const t = e.target; if (t.dataset.k) S[t.dataset.k] = +t.value; else if (t.dataset.c) S[t.dataset.c] = t.checked; else return; sync(); change(); });
+$('text').oninput = e => { S.text = e.target.value; change(); };
+const rnd = n => 1 + Math.floor(Math.random() * n);
+function setWriter(n) { remember(); S.writer = Math.max(1, Math.min(999999, Math.round(n) || 1)); Object.assign(S, natural(S.writer)); sync(); change(); }
+$('newWriter').onclick = () => setWriter(rnd(99999)); $('writer').onchange = e => setWriter(+e.target.value);
+$('newTake').onclick = () => { remember(); S.take = rnd(1e6); sync(); change(); }; $('newShot').onclick = () => { remember(); S.shot = rnd(1e6); sync(); change(); }; $('undo').onclick = () => { const h = hist.pop(); if (h) { Object.assign(S, h); sync(); change(); } };
+const step = d => { S.page = Math.max(0, pairs() ? (viewIx() + d) * 2 : S.page + d); if (pairs() && S.page >= pages) S.page = pages - 1; change(); }; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+const tabs = [...document.querySelectorAll('[role=tab]')]; function tab(b, focus) { for (const t of tabs) { const on = t === b; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $(t.getAttribute('aria-controls')).hidden = !on; } if (focus) b.focus(); }
+for (const t of tabs) { t.onclick = () => tab(t); t.onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) tab(tabs[(tabs.indexOf(t) + d + 4) % 4], true); }; } tab(tabs[0]);
+function bindCv() { cv.onclick = e => { const b = cv.getBoundingClientRect(); zoom = !zoom; zoomAt = zoom ? [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height] : null; change(); }; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gpu = null; mode = 'boot'; }); cv.addEventListener('webglcontextrestored', () => boot()); }
+bindCv();
+
+/* ── редактор: кнопки разметки ── */
+const TX = $('text');
+function insert(s, a, b) { // через execCommand, чтобы работала отмена Ctrl+Z
+  TX.focus(); const p = TX.selectionStart; let ok = false; try { ok = document.execCommand('insertText', false, s); } catch (e) {} if (!ok) TX.setRangeText(s, TX.selectionStart, TX.selectionEnd, 'end'); if (a !== undefined) TX.setSelectionRange(p + a, p + (b ?? a)); S.text = TX.value; change();
+}
+const wrapS = (l, r, ph) => () => { const s = TX.value.slice(TX.selectionStart, TX.selectionEnd), t = s || ph; insert(l + t + r, l.length, l.length + t.length); };
+const lines = f => () => { const v = TX.value; let a = TX.selectionStart, b = TX.selectionEnd; a = v.lastIndexOf('\n', a - 1) + 1; b = v.indexOf('\n', Math.max(a, b - 1)); if (b < 0) b = v.length; TX.setSelectionRange(a, b); const s = f(v.slice(a, b)); insert(s, 0, s.length); };
+const blockS = s => () => { const v = TX.value, a = TX.selectionEnd; TX.setSelectionRange(a, a); const pre = a && v[a - 1] !== '\n' ? '\n\n' : a > 1 && v[a - 2] !== '\n' ? '\n' : ''; insert(pre + s + '\n'); };
+const TOOLS = [['Заголовок', lines(s => /^# /.test(s) ? s.replace(/^#+ /, '## ') : /^## /.test(s) ? s.replace(/^#+ /, '') : '# ' + (s || 'Тема')), 'Ещё одно нажатие делает подзаголовок'], ['<b>Ж</b>', wrapS('**', '**', 'важное'), 'Обвести, сделать жирнее'], ['<u>Ч</u>', wrapS('__', '__', 'подчеркнуть'), 'Подчеркнуть'], ['<mark>Маркер</mark>', wrapS('==', '==', 'выделить'), 'Выделить маркером'], ['<s>Зач</s>', wrapS('~~', '~~', 'лишнее'), 'Зачеркнуть'], ['<span style="color:#d2392f">Красным</span>', wrapS('{красным: ', '}', 'внимание'), 'Другой ручкой: красным, зелёным, синим, чёрным, карандашом'],
+  ['Список', lines(s => (s || 'пункт').split('\n').map(l => /^\s*- /.test(l) ? l.replace(/- /, '') : '- ' + l).join('\n')), 'Список'], ['Рамка', lines(s => '::: рамка\n' + (s || 'Определение') + '\n:::'), 'Обвести рамкой'], ['На полях', wrapS('[[', ']]', 'пометка'), 'Пометка на полях'], ['Вставка', wrapS('{+', '+}', 'слово'), 'Пропущенное слово, вписанное сверху'], ['Формула', wrapS('$', '$', '\\frac{a}{b}'), 'Формула в строке'],
+  ['Таблица', blockS('| Слово | Значение |\n|---|---|\n| один | первое |\n| два | второе |'), 'Таблица'], ['График', blockS('```график\ny = x^2 - 2\nx: -3..3\nподпись: парабола\n```'), 'График функции'], ['Схема', blockS('```схема\nПричина -> Событие\nСобытие -> Следствие: потом\n```'), 'Блоки и стрелки'], ['Рисунок', blockS('```рисунок\nкруг 30,20 14\nстрелка 60,20 45,20\nтекст 62,21 подпись\n```'), 'Рисунок карандашом, размеры в миллиметрах'], ['Новая страница', blockS('==='), 'Начать с новой страницы']];
+$('tools').innerHTML = TOOLS.map(([n, , t], i) => `<button type="button" data-t="${i}" title="${t}">${n}</button>`).join(''); $('tools').onclick = e => { const b = e.target.closest('[data-t]'); if (b) TOOLS[b.dataset.t][1](); };
+$('cheat').innerHTML = [['# Тема\n## Подтема', 'заголовки'], ['>> 25 декабря\n>< по центру', 'справа, по центру'], ['**жирно** __черта__\n==маркер== ~~нет~~', 'выделение'], ['{красным: текст}\n{карандашом: текст}', 'другой ручкой'], ['- пункт\n  1) вложенный', 'списки, вложенность двумя пробелами'], ['> мысль', 'черта слева'], ['[[пометка]]', 'на полях'], ['не {+очень+} просто', 'слово вписано сверху'], ['$x^2$ и $$\\int_a^b f(x)dx$$', 'формулы LaTeX, вторая на своей строке'], ['A -> B: да\nA -> (овал)\nA -> <ромб>', 'внутри блока «схема»'], ['линия 0,0 40,0\nпрямоугольник 5,5 20 10\nдуга 20,20 9 0 90\nштриховка 5,5 20 10', 'внутри блока «рисунок», мм'], ['---', 'черта через лист'], ['===', 'новая страница']].map(([a, b]) => `<tr><td><code>${esc(a)}</code></td><td>${b}</td></tr>`).join('');
+
+/* ── конспекты и файлы ── */
+$('doc').onchange = e => { stash(); zoom = false; use(+e.target.value); }; $('docNew').onclick = () => { addDoc('Новый конспект', ''); tab(tabs[0]); TX.focus(); };
+$('docMenu').onclick = e => { const h = !$('docActs').hidden; $('docActs').hidden = h; e.currentTarget.setAttribute('aria-expanded', !h); }; $('docName').onchange = e => { const v = e.target.value.trim(); if (v && v !== docs[cur].name) { docs[cur].name = ''; docs[cur].name = uniq(v); } sync(); change(); };
+let delT = 0; $('docDel').onclick = e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Точно удалить?'; delT = setTimeout(() => { delete b.dataset.sure; b.textContent = 'Удалить конспект'; }, 3500); return; } clearTimeout(delT); delete b.dataset.sure; b.textContent = 'Удалить конспект'; docs.splice(cur, 1); use(Math.max(0, cur - 1)); };
+$('sample').innerHTML += Object.keys(SAMPLES).map(n => `<option>${n}</option>`).join(''); $('sample').onchange = e => { const n = e.target.value; e.target.value = ''; if (!n) return; const i = docs.findIndex(d => d.name === n && d.text === SAMPLES[n]); if (i >= 0) { stash(); use(i); } else addDoc(n, SAMPLES[n]); };
+const inflate = async u8 => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+async function openFile(f) {
+  try {
+    const u8 = new Uint8Array(await f.arrayBuffer()), base = f.name.replace(/\.[^.]+$/, '');
+    if (u8[0] === 0x50 && u8[1] === 0x4b) { addDoc(base, docxToMarkup(await unzip(u8, inflate, n => /^word\/(document|numbering|styles)\.xml$/.test(n)))); note('Открыл: ' + f.name); return; }
+    if (u8[0] === 0xD0 && u8[1] === 0xCF) throw Error('это старый формат .doc, сохраните его в Word как .docx');
+    let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch (e) { t = new TextDecoder('windows-1251').decode(u8); }
+    if (/\.json$/i.test(f.name)) { const j = JSON.parse(t); if (j.app === 'konspekt' && typeof j.text === 'string') { let had = ''; if (j.profile) { const p = checkProfile(j.profile); if (p && !(mine && Object.keys(mine.letters).length)) { mine = p; saveMine(); } else had = ' Ваш записанный почерк оставил прежним.'; } addDoc(j.name || base, j.text, j.set); note('Открыл проект: ' + (j.name || base) + '.' + had); return; } if (j.letters) { loadProfile(j); return; } throw Error('это не файл проекта'); }
+    addDoc(base, t); note('Открыл: ' + f.name);
+  } catch (e) { note('Не получилось открыть: ' + (e.message || e)); }
+}
+$('open').onclick = () => { $('file').onchange = async e => { for (const f of e.target.files) await openFile(f); e.target.value = ''; }; $('file').click(); };
+addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('panel').classList.add('drop'); } }); addEventListener('dragleave', e => { if (!e.relatedTarget) $('panel').classList.remove('drop'); }); addEventListener('drop', async e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); $('panel').classList.remove('drop'); for (const f of e.dataTransfer.files) await openFile(f); });
+
+/* ── свой почерк: буквы пишутся здесь же, фотографии чужих листов не принимаются ── */
+const SETS = { 'Строчные': 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя', 'Заглавные': 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЭЮЯ', 'Цифры и знаки': '0123456789.,:;!?()-–+=«»', 'Українські': 'іїєґІЇЄҐ', 'English': 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ' };
+const PAD = { x: 120, base: 540, k: 2 }, pad = $('pad'), px = pad.getContext('2d'); let oSet = 'Строчные', oC = 'а', oInk = [], oS = null;
+function checkProfile(p) { // чужой файл проверяем до последнего числа
+  if (!p || typeof p.letters !== 'object') return null; const L = {}; let n = 0; for (const c in p.letters) { if ([...c].length !== 1 || !Array.isArray(p.letters[c])) continue; const v = p.letters[c].filter(q => Array.isArray(q) && q.length && q.length < 12 && q.every(s => Array.isArray(s) && s.length > 1 && s.length < 4000 && s.every(z => Number.isFinite(z) && Math.abs(z) < 2000))).slice(0, 5); if (v.length) { L[c] = v; n++; } } return n ? { id: String(p.id || newId()).slice(0, 40), rev: +p.rev || 1, letters: L } : null; }
+function saveMine() { try { localStorage.setItem(HKEY, JSON.stringify(mine)); } catch (e) { $('ownMsg').textContent = 'Браузер не дал сохранить почерк. Скачайте его файлом.'; } }
+function loadProfile(j) { const p = checkProfile(j); if (!p) { note('В этом файле нет почерка.'); $('ownMsg').textContent = 'В этом файле нет почерка.'; return; } mine = p; saveMine(); S.hand = 'mine'; sync(); change(); note('Почерк загружен, букв: ' + Object.keys(p.letters).length); $('ownMsg').textContent = 'Почерк загружен, букв: ' + Object.keys(p.letters).length; ownH(); }
+function padDraw() {
+  px.clearRect(0, 0, 600, 800); px.lineWidth = 2; const l = (y, c, d) => { px.strokeStyle = c; px.setLineDash(d); px.beginPath(); px.moveTo(20, y); px.lineTo(580, y); px.stroke(); };
+  px.fillStyle = 'rgba(70,110,220,.08)'; px.fillRect(20, PAD.base - 100 * PAD.k, 560, 100 * PAD.k); l(PAD.base, '#5a7ce0', []); l(PAD.base - 100 * PAD.k, '#5a7ce0', []); l(PAD.base - 190 * PAD.k, '#b9c6ee', [8, 8]); l(PAD.base + 85 * PAD.k, '#b9c6ee', [8, 8]);
+  px.setLineDash([]); px.strokeStyle = '#1c2f86'; px.fillStyle = '#1c2f86'; px.lineWidth = 10; px.lineCap = px.lineJoin = 'round'; for (const s of oInk) { px.beginPath(); px.moveTo(s[0], s[1]); if (s.length < 5) px.lineTo(s[0] + .5, s[1]); for (let i = 2; i < s.length; i += 2) px.lineTo(s[i], s[i + 1]); px.stroke(); }
+}
+function ownH() {
+  const V = mine?.letters || {}; $('ownC').textContent = oC; const n = V[oC]?.length || 0; $('ownN').textContent = n ? `записано вариантов: ${n} из 5` : 'ещё не записана'; $('ownDel').disabled = !n; $('ownSet').innerHTML = Object.keys(SETS).map(k => `<button type="button" aria-pressed="${k === oSet}">${k}</button>`).join('');
+  $('ownL').innerHTML = [...SETS[oSet]].map(c => `<button type="button" class="${V[c] ? 'ok' : ''}" aria-pressed="${c === oC}" data-l="${esc(c)}" aria-label="${esc(c)}, вариантов ${V[c]?.length || 0}">${esc(c)}${V[c] ? `<i>${V[c].length}</i>` : ''}</button>`).join('');
+}
+const pickL = c => { oC = c; oInk = []; padDraw(); ownH(); }, nextL = () => { const a = [...SETS[oSet]], i = a.indexOf(oC); pickL(a[(i + 1) % a.length]); };
+function openOwn() { oInk = []; padDraw(); ownH(); $('own').showModal(); }
+$('ownOpen').onclick = openOwn; $('ownX').onclick = () => $('own').close(); $('own').addEventListener('close', () => { if (mine && Object.keys(mine.letters).length) S.hand = 'mine'; else if (S.hand === 'mine') S.hand = 'cursive'; sync(); change(); });
+$('ownSet').onclick = e => { const b = e.target.closest('button'); if (b) { oSet = b.textContent; pickL([...SETS[oSet]][0]); } }; $('ownL').onclick = e => { const b = e.target.closest('[data-l]'); if (b) pickL(b.dataset.l); };
+const at = e => { const b = pad.getBoundingClientRect(); return [Math.round((e.clientX - b.left) / b.width * 6000) / 10, Math.round((e.clientY - b.top) / b.height * 8000) / 10]; };
+pad.onpointerdown = e => { if (e.button) return; e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) {} oS = [...at(e)]; oInk.push(oS); padDraw(); }; pad.onpointermove = e => { if (!oS) return; for (const q of e.getCoalescedEvents?.() || [e]) oS.push(...at(q)); padDraw(); }; pad.onpointerup = pad.onpointercancel = () => { oS = null; };
+$('ownClr').onclick = () => { oInk = []; padDraw(); }; $('ownNext').onclick = nextL; $('ownDel').onclick = () => { delete mine.letters[oC]; mine.rev++; saveMine(); ownH(); };
+$('ownOk').onclick = () => { if (!oInk.length) { $('ownMsg').textContent = 'Сначала напишите букву на поле слева.'; return; } const v = oInk.map(s => s.map((z, i) => Math.round((i % 2 ? (PAD.base - z) : (z - PAD.x)) / PAD.k * 10) / 10)); if (!glyphFromInk(oC, v)) return; mine ??= { id: newId(), rev: 0, letters: {} }; const L = mine.letters[oC] ??= []; L.push(v); if (L.length > 5) L.shift(); mine.rev++; saveMine(); $('ownMsg').textContent = `«${oC}»: вариант ${L.length} записан.`; oInk = []; padDraw(); if (L.length === 3) nextL(); else ownH(); };
+$('ownSave').onclick = () => { if (!mine || !Object.keys(mine.letters).length) { $('ownMsg').textContent = 'Пока нечего сохранять.'; return; } save('moy-pocherk.json', new Blob([JSON.stringify(mine)], { type: 'application/json' })).then(() => { $('ownMsg').textContent = $('msg').textContent; }); }; $('ownLoad').onclick = () => { $('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) try { loadProfile(JSON.parse(await f.text())); } catch (x) { $('ownMsg').textContent = 'В этом файле нет почерка.'; } }; $('file').click(); };
+
+/* ── выгрузка ── */
+let dl = null; try { window.claude?.use?.('downloads').then(d => { dl = d; }).catch(() => {}); } catch (e) {}
+async function save(filename, blob) { try { if (dl) await dl.save({ filename, data: blob }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); } note('Готово: ' + filename); } catch (e) { note('Файл не сохранён.'); } }
+const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'yi', є: 'ye', ґ: 'g' };
+const fname = () => ([...docs[cur].name.toLowerCase()].map(c => TR[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'konspekt');
+async function sheet(view, type, q) {
+  let r; if (gpu) { const m = await ask({ want: 'ink', dpi: 300, view, all: true }); if (m.err) throw Error(m.err); upInk(m, 'export', 300); const st = stOf(), o = { flip: m.view.flip, verso: m.view.flip, low: m.low, out: true }; r = { ...(isPhoto() ? gpu.photo(st, 2250, o) : gpu.scan(st, 300 / 25.4, o)), pages: m.pages, view: m.view }; } else r = await ask({ want: 'image', view, dpi: 300, size: 2250 }); if (r.err) throw Error(r.err);
+  const c = document.createElement('canvas'); c.width = r.w; c.height = r.h; const x = c.getContext('2d'); x.putImageData(new ImageData(new Uint8ClampedArray(r.buf), r.w, r.h), 0, 0); if (type === 'image/jpeg' && S.look === 'clear') { x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, r.w, r.h); }
+  const b = await new Promise(f => c.toBlob(f, type, q)); c.width = c.height = 0; if (!b) throw Error('браузеру не хватило памяти'); return { data: new Uint8Array(await b.arrayBuffer()), w: r.w, h: r.h, mm: r.mm, count: r.view.count };
+}
+async function busy(f) { if (exporting) return; exporting = true; $('save').disabled = true; say('Готовлю файл…'); $('wrap').classList.add('busy'); while (painting || inkBusy || cpuOn) await new Promise(f => setTimeout(f, 10)); try { await f(); } catch (e) { note('Не получилось: ' + (e.message || e)); } $('save').disabled = false; exporting = false; painted = ''; if (ink) ink.key = ''; $('wrap').classList.remove('busy'); request(); }
+async function each(f) { const o = []; let n = 1; for (let i = 0; i < n; i++) { say(`Лист ${i + 1}${n > 1 ? ' из ' + n : ''}…`); const r = await f(i); n = r.count; o.push(r); } return o; }
+const pic = async i => { const r = await sheet(i, isPhoto() ? 'image/jpeg' : 'image/png', .92); if (!isPhoto()) r.data = withDpi(r.data, 300); return r; }, two = n => String(n).padStart(2, '0'), ext = () => isPhoto() ? 'jpg' : 'png';
+const texts = want => each(async i => { const r = await ask({ want, view: i, st: stOf({ look: 'scan' }) }); if (r.err) throw Error(r.err); return { data: r.text, count: r.pages }; });
+const OUT = [
+  [() => isPhoto() ? 'Этот снимок, JPG' : 'Этот лист, PNG', () => isPhoto() ? (isSpread() ? '3000 × 2250 точек' : '2250 × 3000 точек') : S.look === 'clear' ? '300 dpi, прозрачный фон' : '300 dpi, печатать в масштабе 100%', async () => { const r = await pic(viewIx()); await save(`${fname()}-${viewIx() + 1}.${ext()}`, new Blob([r.data], { type: isPhoto() ? 'image/jpeg' : 'image/png' })); }],
+  [() => 'Весь конспект, PDF', () => 'страницы такие же, как на экране', async () => { const I = await each(i => sheet(i, 'image/jpeg', .92)); await save(fname() + '.pdf', new Blob([pdfOf(I)], { type: 'application/pdf' })); }],
+  [() => 'Все листы картинками, ZIP', () => isPhoto() ? 'JPG' : 'PNG, 300 dpi', async () => { const I = await each(pic); await save(fname() + '-listy.zip', new Blob([zipStore(I.map((r, i) => ({ name: `${two(i + 1)}.${ext()}`, data: r.data })))], { type: 'application/zip' })); }],
+  [() => 'Линии пера, SVG в ZIP', () => 'для печати, гравера и Inkscape', async () => { const I = await texts('svg'); await save(fname() + '-svg.zip', new Blob([zipStore(I.map((r, i) => ({ name: two(i + 1) + '.svg', data: r.data })))], { type: 'application/zip' })); }],
+  [() => 'Для плоттера, G-code в ZIP', () => 'настоящая ручка на настоящей бумаге', async () => { const I = await texts('gcode'); await save(fname() + '-gcode.zip', new Blob([zipStore(I.map((r, i) => ({ name: two(i + 1) + '.gcode', data: r.data })))], { type: 'application/zip' })); }],
+  [() => 'Файл проекта, JSON', () => 'текст и настройки, чтобы открыть позже', async () => { stash(); const d = docs[cur]; await save(fname() + '.json', new Blob([JSON.stringify({ app: 'konspekt', v: 3, name: d.name, text: d.text, set: d.set, profile: isMine() ? mine : undefined }, null, 1)], { type: 'application/json' })); }]
+];
+function menuH() { $('menu').innerHTML = OUT.map(([a, b], i) => `<button type="button" data-o="${i}"><span>${a()}</span><small>${b()}</small></button>`).join(''); }
+const menu = on => { $('menu').hidden = !on; $('save').setAttribute('aria-expanded', on); if (on) $('menu').firstElementChild.focus(); };
+$('save').onclick = () => menu($('menu').hidden); $('menu').onclick = e => { const b = e.target.closest('[data-o]'); if (b) { menu(false); busy(OUT[b.dataset.o][2]); } }; addEventListener('click', e => { if (!e.target.closest('.save')) menu(false); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { menu(false); $('save').focus(); } });
+
+/* ── запуск ── */
+function start(d) {
+  let v = d && Array.isArray(d.docs) ? d : null; const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  v ??= get(KEY); mine = checkProfile(get(HKEY));
+  if (v && Array.isArray(v.docs)) docs = v.docs.filter(q => q && typeof q.text === 'string').map(q => ({ id: q.id || newId(), name: String(q.name || 'Без названия'), text: q.text, set: clean(q.set) }));
+  if (!docs.length) { const n = Object.keys(SAMPLES)[0], old = get('hand1'); docs = [{ id: newId(), name: n, text: SAMPLES[n], set: clean({}) }]; if (old && typeof old.text === 'string' && old.text.trim()) docs.push({ id: newId(), name: 'Прошлый текст', text: old.text, set: clean({ ...old, page: 0 }) }); v = { cur: 0 }; }
+  boot(); use(Math.min(docs.length - 1, Math.max(0, v.cur | 0)));
+}
+const hot = window.claude?.hot; hot?.snapshot?.(() => { stash(); return { docs, cur }; }); if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
