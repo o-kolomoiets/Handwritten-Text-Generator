@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert'), { load } = require('../tools/files.js');
-const E = load(['G', 'GP', 'makeWriter', 'layout', 'strokesOf', 'DEF', 'run', 'profileGlyphs', 'glyphFromInk', 'buildWord', 'rng']);
+const E = load(['G', 'GP', 'makeWriter', 'layout', 'strokesOf', 'DEF', 'run', 'profileGlyphs', 'glyphFromInk', 'buildWord', 'rng', 'STYLES', 'script', 'block']);
 const RU = 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя', UA = 'іїєґ', EN = 'abcdefghijklmnopqrstuvwxyz', SIGNS = '0123456789.,:;!?()-–—+=«»"\'/%№…';
 const pageOf = (text, st = {}, w = {}) => { const s = { ...E.DEF, look: 'scan', nums: false, ...st }, W = E.makeWriter(s.writer, w), L = E.layout(text, W, s); return { S: E.strokesOf(L.pages[0], W, s), L, W, s }; };
 
@@ -23,4 +23,12 @@ test('свой почерк: записанная буква попадает н
 });
 test('координаты и нажим всегда числа', () => {
   for (const hand of ['cursive', 'print']) for (const st of [{ mess: 1, speed: 1, wave: 1 }, { mess: 0, speed: 0, wave: 0 }]) for (const q of pageOf(RU + ' ' + RU.toUpperCase() + ' ' + UA + ' ' + EN + ' ' + SIGNS, { ...st, errors: 1 }, { hand }).S) for (const p of q.p) for (const v of p) assert.ok(Number.isFinite(v));
+});
+test('в каждом стиле есть весь алфавит, и стили различаются', () => {
+  const seen = new Map(); for (const id in E.STYLES) { const g = E.script(E.STYLES[id]), b = E.block(E.STYLES[id]); for (const c of RU + UA + EN) { assert.ok(g[c], `${id}: нет ${c}`); for (const v of [...g[c], ...(b[c] || [])]) for (const s of [...v.b, ...v.d, v.p, v.i, v.o]) for (const q of s) assert.ok(Number.isFinite(q[0]) && Number.isFinite(q[1]), `${id}: ${c}`); } const k = JSON.stringify(g['а']); assert.ok(!seen.has(k)); seen.set(k, id); }
+  const W = id => E.makeWriter(7, { style: id }); assert.equal(W('ostry').style, 'ostry'); assert.ok(W('ostry').slant > W('vlevo').slant + 20); assert.equal(JSON.stringify(E.makeWriter(7).q), JSON.stringify(E.makeWriter(7).q));
+});
+test('рука взрослого: в аккуратном письме высота букв почти одинакова', () => {
+  const W = E.makeWriter(54, { style: 'propis' }), r = E.rng(5), h = []; for (let i = 0; i < 200; i++) { const y = E.buildWord('о', W, r, { ...E.DEF, mess: .2 }).strokes[0].map(p => p[1]); h.push(Math.max(...y) - Math.min(...y)); }
+  const m = h.reduce((a, b) => a + b) / h.length, sd = Math.sqrt(h.reduce((a, b) => a + (b - m) ** 2, 0) / h.length); assert.ok(sd / m < .05, `разброс ${(sd / m * 100).toFixed(1)}%`); assert.ok(sd / m > .004, 'буквы слишком одинаковы');
 });
