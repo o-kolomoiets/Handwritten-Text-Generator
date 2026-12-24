@@ -167,7 +167,7 @@ class GpuPhoto {
   read(w, h) { const b = new Uint8ClampedArray(w * h * 4); this.gl.readPixels(0, 0, w, h, this.gl.RGBA, this.gl.UNSIGNED_BYTE, new Uint8Array(b.buffer)); return b; }
   // рельеф и тени пересчитываем, только когда изменилось то, от чего они зависят
   relief(Q, quick, low) {
-    const gl = this.gl, st = Q.st, kA = JSON.stringify([st.shot, st.paper, Q.scene, st.bend, st.crump]), kS = kA + JSON.stringify([st.light, st.tilt, st.shade]);
+    const gl = this.gl, st = Q.st, kA = JSON.stringify([st.shot, st.leaf, st.sides, st.paper, Q.scene, st.bend, st.crump]), kS = kA + JSON.stringify([st.light, st.tilt, st.shade]);
     if (kA !== this.keyA) {
       const G = paperGrid(Q, .55), { Z, gw, gh, g, gx0, gy0 } = G, n = gw * gh, a = new Float32Array(n * 4), HT = new Float32Array(n); let mx = 0; this.G = G;
       for (let j = 0, i = 0; j < gh; j++) { const y = gy0 + j * g, ey = Math.max(y - Q.ph, -y); for (let k = 0; k < gw; k++, i++) { const x = gx0 + k * g, z = Z[i], ex = Math.max(Q.book ? Math.abs(x) - (x < 0 ? Q.xEndL : Q.xEnd) : Math.max(x - Q.xEnd, -x), ey), c = ex <= -g / 2 ? 1 : ex >= g / 2 ? 0 : .5 - ex / g, lo = ex < Q.stackW + Q.cover ? Q.T * .6 : 0, H = z * c + lo * (1 - c), o = i * 4; HT[i] = H; if (H > mx) mx = H;

@@ -105,14 +105,14 @@ function objR(kind, s) {
   return s < 3 ? .35 + .22 * s : s < 21 ? 1 + 2.6 * (s - 3) / 18 : s < 156 ? 3.6 : s < 166 ? 3.72 : 3.3;
 }
 function placeObjects(Q, grid, low) {
-  const st = Q.st, out = []; if (!st.objects) return out; const r = rng(hash('obj' + st.shot)), xL = Q.scene === 'spread' ? -Q.xEndL : 0, xR = Q.xEnd, ph = Q.ph, n = 1 + (r.p(.3) ? 1 : 0), used = [];
+  const st = Q.st, out = []; if (!st.objects) return out; const r = rng(hash('obj' + st.shot + (st.leaf ? '.' + st.leaf : ''))), se = rng(hash('objs' + st.shot)), xL = Q.scene === 'spread' ? -Q.xEndL : 0, xR = Q.xEnd, ph = Q.ph, n = st.leaf && r.p(.25) ? 0 : 1 + (se.p(.3) ? 1 : 0), used = [];
   const ground = (x, y) => { if (y < 0 || y > ph || x > xR || (Q.book ? x < -Q.xEndL : x < 0)) return 0; const i = Math.round((x - grid.gx0) / grid.g), j = Math.round((y - grid.gy0) / grid.g); return grid.Z[Math.max(0, Math.min(grid.gh - 1, j)) * grid.gw + Math.max(0, Math.min(grid.gw - 1, i))]; };
   for (let k = 0; k < n; k++) {
-    const kind = r.p(.68) ? 0 : 1, L = OBJ_LEN[kind], opts = ['top', 'side']; if (low < ph * .62) opts.push('page', 'page', 'page'); const w = r.pick(opts.filter(o => !used.includes(o))); used.push(w); let cx, cy, an;
+    const kind = k ? 1 - out[0].kind : se.p(.68) ? 0 : 1, L = OBJ_LEN[kind], opts = ['top', 'side']; if (low < ph * .62) opts.push('page', 'page', 'page'); const w = r.pick(opts.filter(o => !used.includes(o))); used.push(w); let cx, cy, an;
     if (w === 'page') { cx = Q.pw * r.u(.36, .68); cy = low + (ph - low) * r.u(.42, .66); an = r.n(.32) + (r.p(.5) ? Math.PI : 0); const h = Math.abs(Math.sin(an)) * L / 2; cy = Math.max(cy, low + h + 9); }
     else if (w === 'top') { cx = xL + (xR - xL) * r.u(.3, .75); cy = -r.u(5, 12); an = r.n(.07) + (r.p(.5) ? Math.PI : 0); } else { cx = xR + r.u(5, 12); cy = ph * r.u(.35, .7); an = Math.PI / 2 + r.n(.09) + (r.p(.5) ? Math.PI : 0); }
     const dx = Math.cos(an), dy = Math.sin(an), rad = kind ? 3.6 : 3.9, hs = []; for (let i = 0; i <= 12; i++) { const s = (i / 12 - .5) * L; hs.push(ground(cx + dx * s, cy + dy * s)); } const a = Math.max(...hs.slice(0, 6)), b = Math.max(...hs.slice(7));
-    const body = r.pick(kind ? [[.70, .42, .03], [.05, .22, .10], [.45, .03, .03], [.02, .05, .20]] : [[.62, .64, .66], [.02, .03, .05], [.03, .09, .30], [.60, .30, .03], [.72, .72, .70]]), inkc = { blue: [.02, .05, .28], navy: [.01, .02, .12], black: [.015, .015, .02], violet: [.10, .02, .25] }[st.ink] || [.02, .05, .28];
+    const body = se.pick(kind ? [[.70, .42, .03], [.05, .22, .10], [.45, .03, .03], [.02, .05, .20]] : [[.62, .64, .66], [.02, .03, .05], [.03, .09, .30], [.60, .30, .03], [.72, .72, .70]]), inkc = { blue: [.02, .05, .28], navy: [.01, .02, .12], black: [.015, .015, .02], violet: [.10, .02, .25] }[st.ink] || [.02, .05, .28];
     out.push({ kind, L, a: [cx - dx * L / 2, cy - dy * L / 2, a + rad], b: [cx + dx * L / 2, cy + dy * L / 2, b + rad], c0: body, c1: kind ? [.62, .20, .20] : inkc, up: r.n(.9) });
   }
   return out;
@@ -132,15 +132,16 @@ function viewOf(st, n, v) {
 }
 // всё случайное, что определяет снимок: одинаково для видеокарты и для процессора
 function shotSetup(st0, flip = false) {
-  const st = resolveShot(st0), pg = PAPERS[st.paper], pw = pg.w, ph = pg.h, r = rng(hash('shot' + st.shot)), M = 70, scene = st.scene, spread = scene === 'spread', note = scene === 'note', book = note || spread, W = spread ? 2000 : 1500, H = spread ? 1500 : 2000;
-  const shape = paperShape(rng(hash('shape' + st.shot)), pw, ph, scene, st.bend, st.crump), shapeL = book ? paperShape(rng(hash('shapeL' + st.shot)), pw, ph, scene, st.bend, st.crump) : null;
-  const T = book ? r.u(2.6, 5) : .12, crest = r.u(2.5, 5) * (.35 + st.bend), crestL = r.u(2.5, 5) * (.35 + st.bend), yv = r.n(.0016);
+  const st = resolveShot(st0), pg = PAPERS[st.paper], pw = pg.w, ph = pg.h, leaf = st.leaf || 0, id = st.shot + (leaf ? '.' + leaf : ''), r = rng(hash('leaf' + id)), se = rng(hash('session' + st.shot)), sg = flip ? -1 : 1, M = 70, scene = st.scene, spread = scene === 'spread', note = scene === 'note', book = note || spread, W = spread ? 2000 : 1500, H = spread ? 1500 : 2000;
+  // листы одного конспекта снимают подряд: стол, свет и рука те же, а наклон, кадр и изгибы бумаги каждый раз немного другие
+  const sheetId = st.shot + '.' + (st.sides && !spread ? leaf >> 1 : leaf), shape = paperShape(rng(hash('shape' + sheetId)), pw, ph, scene, st.bend, st.crump), shapeL = book ? paperShape(rng(hash('shapeL' + sheetId)), pw, ph, scene, st.bend, st.crump) : null;
+  const T = book ? se.u(2.6, 5) : .12, crest = r.u(2.5, 5) * (.35 + st.bend), crestL = r.u(2.5, 5) * (.35 + st.bend), yv = r.n(.0016);
   // длина дуги: у корешка страница уходит вниз и строки там сжимаются
   const arcs = new Float32Array(4800), ends = [crest, crestL].map((B, k) => { const spine = x => T * (.30 + .70 * (1 - Math.exp(-x / 5))) + B * (1 - Math.exp(-x / 8)) * Math.exp(-x / 70); let a = 0, z0 = spine(0); for (let i = 1; i < 2400; i++) { const z = book ? spine(i * .1) : 0; a += book ? Math.hypot(.1, z - z0) : .1; z0 = z; arcs[k * 2400 + i] = a; } if (!book) return pw; let i = 0; while (i < 2399 && arcs[k * 2400 + i] < pw) i++; return i * .1; }), [xEnd, xEndL] = ends;
-  const torn = !book && !!pg.book && r.p(.6), nX = r.u(0, 400);          // край вырванного листа
+  const torn = !book && !!pg.book && se.p(.6), nX = r.u(0, 400);          // край вырванного листа
 
   /* камера */
-  const fov = r.u(47, 57) * Math.PI / 180, F = 1000 / Math.tan(fov / 2), tilt = (2.5 + 23 * st.tilt * r.u(.75, 1.2)) * Math.PI / 180, yaw = r.n(.28), roll = r.n(.045) * (.6 + st.tilt);
+  const fov = se.u(47, 57) * Math.PI / 180, F = 1000 / Math.tan(fov / 2), tilt = (2.5 + 23 * st.tilt * se.u(.8, 1.15) * r.u(.88, 1.1)) * Math.PI / 180, yaw = (se.n(.26) + r.n(.07)) * sg, roll = r.n(.045) * (.6 + st.tilt);
   let tx = spread ? 0 : pw / 2, ty = ph / 2, dist = 300, C, fw, rt, dn; const offx = r.n(.022) + (note ? .012 : 0), offy = r.n(.022);
   const setCam = () => {
     C = [tx + dist * Math.sin(yaw) * Math.sin(tilt), ty + dist * Math.cos(yaw) * Math.sin(tilt), dist * Math.cos(tilt)];
@@ -157,13 +158,15 @@ function shotSetup(st0, flip = false) {
   }
   setCam();
 
-  const stackW = book ? r.u(.8, 1.8) : 0, cover = book ? r.u(.5, 1.3) : 0, coverC = r.pick([[.05, .16, .10], [.05, .10, .24], [.26, .05, .05], [.09, .09, .10]]);
-  const mx = spread ? 0 : pw / 2, light = lighting(st.light, r, C, mx, ph / 2);
+  const stackW = book ? se.u(.8, 1.8) : 0, cover = book ? se.u(.5, 1.3) : 0, coverC = se.pick([[.05, .16, .10], [.05, .10, .24], [.26, .05, .05], [.09, .09, .10]]);
+  const mx = spread ? 0 : pw / 2, light = lighting(st.light, rng(hash('light' + st.shot)), C, mx, ph / 2);
+  if (flip && st.light !== 'flash') for (const L of light.L) { L.p[0] = 2 * mx - L.p[0]; if (L.gobo) { L.gobo.c *= -1; L.gobo.sk *= -1; } } // мир зеркален, а лампа стоит где стояла
+  if (leaf) for (const L of light.L) { L.p[0] += r.n(.03) * L.p[2]; L.p[1] += r.n(.03) * L.p[2]; if (L.gobo) L.gobo.off += r.n(12); }
   for (const L of light.L) { const v = [L.p[0] - mx, L.p[1] - ph / 2, L.p[2]]; L.d2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; L.ref = v[2] / Math.sqrt(L.d2); }
-  const lefty = r.p(.5) ? 1 : -1, one = r.p(.5), dA = r.pick([0, 1.5708]) + r.n(.12), DS = { c: Math.cos(dA), s: Math.sin(dA), ox: r.u(200, 3000), oy: r.u(200, 3000) };
-  const more = { k1: r.u(-.012, .018), exK: r.u(.66, .76), vig: r.u(.16, .30), fy: r.u(-.18, .12), ox: (r() * 512) | 0, oy: (r() * 512) | 0 };
+  const lefty = (se.p(.5) ? 1 : -1) * sg, one = se.p(.5), dA = se.pick([0, 1.5708]) + se.n(.12) + (leaf ? r.n(.03) : 0), DS = { c: Math.cos(dA) * sg, s: Math.sin(dA), ox: se.u(200, 3000) + r.n(18), oy: se.u(200, 3000) + r.n(18) };
+  const more = { k1: se.u(-.012, .018), exK: se.u(.67, .75) + r.n(.012), vig: se.u(.16, .30), fy: r.u(-.18, .12), ox: (r() * 512) | 0, oy: (r() * 512) | 0 };
   // следы использования: круг от чашки, жирные пятна, потёртые края
-  const rs = rng(hash('wear' + st.shot)), wear = st.wear || 0, ring = wear > .2 && rs.p(.25 + wear * .6) ? [rs.p(.5) ? pw * rs.u(.72, 1.02) : pw * rs.u(-.02, .3), ph * rs.u(.55, .98), rs.u(36, 43), wear * rs.u(.5, 1.1)] : [0, 0, 40, 0], turn = rs.u(0, 6.28), blots = [0, 1, 2].map(() => [rs.u(0, pw), rs.u(0, ph), rs.u(6, 22), wear * rs.u(.2, 1)]);
+  const rs = rng(hash('wear' + id)), wear = st.wear || 0, ring = wear > .2 && rs.p((.25 + wear * .6) * (leaf ? .3 : 1)) ? [rs.p(.5) ? pw * rs.u(.72, 1.02) : pw * rs.u(-.02, .3), ph * rs.u(.55, .98), rs.u(36, 43), wear * rs.u(.5, 1.1)] : [0, 0, 40, 0], turn = rs.u(0, 6.28), blots = [0, 1, 2].map(() => [rs.u(0, pw), rs.u(0, ph), rs.u(6, 22), wear * rs.u(.2, 1)]);
   return { st, pg, pw, ph, M, ML: spread ? pw + M : M, scene, note, book, spread, flip, shape, shapeL, T, crest, crestL, yv, arcs, xEnd, xEndL, torn, nX, F1: F / 1500, dist, C, fw, rt, dn, tilt, yaw, stackW, cover, coverC, light, lefty, one, DS, ...more, wear, ring, turn, blots,
     alb: pg.white ? [.835, .84, .845] : [.80, .795, .745], ab: [1.95, 2.0, 2.45], mar: pg.margin, marN: pg.margin };
 }

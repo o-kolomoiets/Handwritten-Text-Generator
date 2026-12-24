@@ -1,0 +1,15 @@
+/* ───────────── настройки по умолчанию: одни и те же для страницы и командной строки ───────────── */
+const PRESETS = {
+  'Отличник': { mess: .12, speed: .2, wave: .12, errors: 0, tired: 0, abbr: 0, ruler: true, wear: .1 },
+  'Обычный студент': { mess: .42, speed: .45, wave: .4, errors: .15, tired: .2, abbr: .15, ruler: false, wear: .35 },
+  'Успеть за лектором': { mess: .6, speed: .72, wave: .55, errors: .35, tired: .45, abbr: .7, ruler: false, wear: .45 },
+  'Последняя пара': { mess: .88, speed: .95, wave: .8, errors: .5, tired: .8, abbr: .9, ruler: false, wear: .7 }
+};
+const DEF = {
+  writer: 54, take: 4, page: 0, hand: 'cursive', paper: 'gridm', pen: 'ball', ink: 'blue', accent: 'none', mark: 'yellow', look: 'photo',
+  size: 2.6, slant: 15, join: .9, space: 1, nib: 1, ...PRESETS['Обычный студент'], sides: true, nums: true, indent: true, dense: false, objects: true,
+  shot: 101, scene: 'any', light: 'any', desk: 'any', bend: .5, crump: .3, shade: .6, tilt: .4, cam: .35
+};
+// наклон и слитность, с которыми пишет человек с этим номером
+const natural = n => { const w = makeWriter(n); return { slant: Math.round(w.slant), join: Math.round(w.join * 20) / 20 }; };
+Object.assign(DEF, natural(DEF.writer));

@@ -10,7 +10,7 @@ function pageSet(m) {
 }
 function inkOf(m, i, dpi) { const L = _L, p = L.pages[i]; if (!p) return null; const s = dpi / 25.4, w = Math.round(L.paper.w * s), h = Math.round(L.paper.h * s); return { D: inkLayer(strokesOf(p, _W, m.st), p, m.st, s, w, h), w, h, s }; }
 function run(m) {
-  const L = pageSet(m), st = m.st, V = viewOf(st, L.pages.length, m.view || 0), P = L.pages[V.main] || L.pages[0], out = { pages: L.pages.length, view: V, paper: st.paper, low: V.main < 0 ? 25 : P.low };
+  const L = pageSet(m), V = viewOf(m.st, L.pages.length, m.view || 0), st = { ...m.st, leaf: V.v }, P = L.pages[V.main] || L.pages[0], out = { pages: L.pages.length, view: V, paper: st.paper, low: V.main < 0 ? 25 : P.low };
   if (m.want === 'info') return [out, []];
   if (m.want === 'svg' || m.want === 'gcode') { const i = V.main >= 0 ? V.main : V.left, S = strokesOf(L.pages[i], _W, st); return [{ ...out, text: m.want === 'svg' ? toSVG(S, L.pages[i], L.paper) : toGcode(S, L.pages[i], L.paper) }, []]; }
   if (m.want === 'ink') { out.D = V.main >= 0 ? inkOf(m, V.main, m.dpi) : null; if (V.spread) out.DP = V.left >= 0 ? inkOf(m, V.left, m.dpi) : null; if (m.all) Object.assign(out, extras(m, V)); return [out, [out.D, out.DP, out.DB].filter(Boolean).map(q => q.D.buffer)]; }

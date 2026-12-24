@@ -33,14 +33,14 @@ function figGraph(src, cx) {
     if ((m = /^(?:оси|осі|axes)\s*:\s*(.+?)\s*,\s*(.+)$/i.exec(L))) { ax = [m[1], m[2]]; continue; }
     m = /^(?:([a-zа-я]\w*(?:\(\s*[xх]\s*\))?)\s*=\s*)?(.+)$/i.exec(L); fs.push({ f: compileExpr(m[2]), tex: L, ink });
   }
-  if (!X) X = [-5, 5]; const N = 130, S = fs.map(q => Array.from({ length: N + 1 }, (_, i) => { const x = X[0] + (X[1] - X[0]) * i / N; return [x, q.f(x)]; }));
+  if (!X || X[1] - X[0] < 1e-9) X = [-5, 5]; if (Y && Y[1] - Y[0] < 1e-9) Y = null; const N = 130, S = fs.map(q => Array.from({ length: N + 1 }, (_, i) => { const x = X[0] + (X[1] - X[0]) * i / N; return [x, q.f(x)]; }));
   if (!Y) { const v = [...S.flat().map(p => p[1]).filter(Number.isFinite), ...pts.map(p => p[1])].sort((a, b) => a - b), a = v[Math.floor(v.length * .03)] ?? -1, b = v[Math.floor(v.length * .97)] ?? 1, d = (b - a || 2) * .14; Y = [Math.min(a - d, 0), Math.max(b + d, 0)]; }
   const w = Math.min(cx.width * .92, mm(cx.wide ? 96 : 78)), h = w * .72, pad = mm(5), sx = x => pad + (x - X[0]) / (X[1] - X[0]) * (w - 2 * pad), sy = y => pad + (y - Y[0]) / (Y[1] - Y[0]) * (h - 2 * pad), ox = sx(Math.max(X[0], Math.min(X[1], 0))), oy = sy(Math.max(Y[0], Math.min(Y[1], 0)));
   it.push(seg(0, oy, w, oy + r.n(4), cx), head(w, oy, 0, cx), seg(ox, 0, ox + r.n(4), h, cx), head(ox, h, Math.PI / 2, cx));
   const txt = (s, x, y, k, al = 0, ink) => { const B = wordBox(s, W, r, st, { s: k }); it.push(...shift(B, x - B.w * al, y).map(q => ({ ...q, ink }))); return B; };
   txt(ax[0], w - mm(2), oy - mm(4.6), .8, 1); txt(ax[1], ox - mm(2.4), h - mm(3), .8, 1); if (X[0] < 0 && X[1] > 0 && Y[0] < 0) txt('0', ox - 18, oy - mm(3.4), .6, 1);
   const tick = (a, b, f) => { const q = niceStep((b - a) / 6); for (let v = Math.ceil(a / q + .01) * q; v < b - q * .35; v += q) if (Math.abs(v) > q * .01) f(v, String(+v.toFixed(6)).replace('-', '–').replace('.', ',')); };
-  tick(X[0], X[1], (v, s) => { const x = sx(v); it.push(poly([[x, oy - 16], [x + 1, oy + 16]], r)); txt(s, x, oy - mm(3.6), .56, .5); }); tick(Y[0], Y[1], (v, s) => { const y = sy(v); it.push(poly([[ox - 16, y], [ox + 16, y + 1]], r)); txt(s, ox - 28, y - 26, .56, 1); });
+  tick(X[0], X[1], (v, s) => { const x = sx(v); it.push(poly([[x, oy - 16], [x + 1, oy + 16]], r)); txt(s, x, oy - mm(3.6), .56, .5); }); tick(Y[0], Y[1], (v, s) => { const y = sy(v); it.push(poly([[ox - 16, y], [ox + 16, y + 1]], r)); txt(s, ox - 66, y - 26, .56, 1); });
   fs.forEach((q, k) => { let run = []; const cut = () => { if (run.length > 3) it.push(poly(run, r, { j: .8, ink: q.ink })); run = []; }; let last = null, end = null;
     for (const [x, y] of S[k]) { if (!Number.isFinite(y) || y < Y[0] || y > Y[1] || (last !== null && Math.abs(y - last) > (Y[1] - Y[0]) * .6)) { cut(); last = Number.isFinite(y) ? y : null; continue; } run.push([sx(x), sy(y)]); end = [sx(x), sy(y)]; last = y; } cut();
     if (end) { const B = mathBox(q.tex, W, r, st, false), s = .74, x = Math.min(end[0] - B.w * s * .4, w - B.w * s), y = Math.min(h + 10, end[1] + 44 + k * 10); it.push(...shift(B, x, y, s).map(i => ({ ...i, ink: q.ink }))); } });
@@ -82,18 +82,19 @@ function figScheme(src, cx) {
 }
 function reaches(a, b, E, lim) { const seen = new Set([a]); let q = [a]; while (q.length && lim-- > 0) { const n = []; for (const v of q) for (const e of E) if (e.a === v && !e.back && !seen.has(e.b)) { seen.add(e.b); n.push(e.b); } q = n; } return seen.has(b); }
 
+const DRAW = [['линия', /^(лин|лін|line)/, 4], ['пунктир', /^(пункт|dash)/, 4], ['стрелка', /^(стрел|стріл|arrow)/, 4], ['круг', /^(круг|коло|circle)/, 3], ['эллипс', /^(эллипс|еліпс|ellipse)/, 4], ['дуга', /^(дуга|arc)/, 3], ['прямоугольник', /^(прям|rect)/, 4], ['штриховка', /^(штрих|hatch)/, 4], ['точка', /^(точка|point)/, 2], ['текст', /^(текст|text)/, 2]];
 function figDraw(src, cx) {
   const { r, u } = cx, mm = v => v / u, it = [], T = []; let cap = '', def = 'pencil', x1 = 0, y1 = 0; const see = (x, y) => { x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
   for (const L0 of src.flatMap(l => /текст|text|подпись|підпис/i.test(l) ? [l] : l.split(';'))) {
     const [L, ic] = inkTail(L0); if (!L) continue; let m; if ((m = /^(?:подпись|підпис)\s*:\s*(.+)$/i.exec(L))) { cap = m[1]; continue; } if ((m = /^(?:цвет|колір)\s*:?\s*(\S+)$/i.exec(L))) { def = inkByWord(m[1]) || def; continue; }
-    const c = /^\S+/.exec(L)[0].toLowerCase(), rest = L.slice(c.length), n = (rest.match(/-?\d+(?:\.\d+)?/g) || []).map(Number); T.push([c, rest, n, ic || def]); if (/^(текст|text)/.test(c)) see(n[0] + 8, n[1]); else if (/^(круг|коло|circle)/.test(c)) see(n[0] + n[2], n[1] + n[2]); else if (/^(эллипс|еліпс)/.test(c)) see(n[0] + n[2], n[1] + n[3]); else if (/^(прям|rect|штрих)/.test(c)) see(n[0] + n[2], n[1] + n[3]); else if (/^(дуга|arc)/.test(c)) for (let a = n[3] || 0; a <= (n[4] ?? 90); a += 10) see(n[0] + n[2] * Math.cos(a * Math.PI / 180), n[1] - n[2] * Math.sin(a * Math.PI / 180)); else for (let i = 0; i + 1 < n.length; i += 2) see(n[i], n[i + 1]);
+    const c = /^\S+/.exec(L)[0].toLowerCase(), rest = L.slice(c.length), n = (rest.match(/-?\d+(?:\.\d+)?/g) || []).map(Number), D = DRAW.find(d => d[1].test(c)); if (!D) throw Error(`не знаю слово «${c}»`); if (n.length < D[2]) throw Error(`«${D[0]}» ждёт чисел: ${D[2]}, а их ${n.length}`); T.push([c, rest, n, ic || def]); if (/^(текст|text)/.test(c)) see(n[0] + 8, n[1]); else if (/^(круг|коло|circle)/.test(c)) see(n[0] + n[2], n[1] + n[2]); else if (/^(эллипс|еліпс|ellipse)/.test(c)) see(n[0] + n[2], n[1] + n[3]); else if (/^(прям|rect|штрих|hatch)/.test(c)) see(n[0] + n[2], n[1] + n[3]); else if (/^(дуга|arc)/.test(c)) for (let a = n[3] || 0; a <= (n[4] ?? 90); a += 10) see(n[0] + n[2] * Math.cos(a * Math.PI / 180), n[1] - n[2] * Math.sin(a * Math.PI / 180)); else for (let i = 0; i + 1 < n.length; i += 2) see(n[i], n[i + 1]);
   }
   const X = x => mm(x), Y = y => mm(y1 - y), ell = (x, y, a, b, t0, t1, ink) => { const P = [], k = Math.max(8, Math.round((t1 - t0) * 5)); for (let i = 0; i <= k; i++) { const t = t0 + (t1 - t0) * i / k; P.push([X(x) + Math.cos(t) * mm(a), Y(y) + Math.sin(t) * mm(b)]); } it.push(poly(P, r, { j: 1.6, ink })); };
   for (const [c, rest, n, ink] of T) {
     if (/^(лин|лін|line)/.test(c)) for (let i = 0; i + 3 < n.length; i += 2) it.push(seg(X(n[i]), Y(n[i + 1]), X(n[i + 2]), Y(n[i + 3]), cx, ink));
     else if (/^(пункт|dash)/.test(c)) for (let i = 0; i + 3 < n.length; i += 2) it.push(...dashed(X(n[i]), Y(n[i + 1]), X(n[i + 2]), Y(n[i + 3]), cx, ink));
     else if (/^(стрел|стріл|arrow)/.test(c)) { it.push(seg(X(n[0]), Y(n[1]), X(n[2]), Y(n[3]), cx, ink), head(X(n[2]), Y(n[3]), Math.atan2(Y(n[3]) - Y(n[1]), X(n[2]) - X(n[0])), cx, ink)); }
-    else if (/^(круг|коло|circle)/.test(c)) { const a = r.u(1, 3); ell(n[0], n[1], n[2], n[2], a, a + 6.45, ink); } else if (/^(эллипс|еліпс)/.test(c)) { const a = r.u(1, 3); ell(n[0], n[1], n[2], n[3], a, a + 6.4, ink); }
+    else if (/^(круг|коло|circle)/.test(c)) { const a = r.u(1, 3); ell(n[0], n[1], n[2], n[2], a, a + 6.45, ink); } else if (/^(эллипс|еліпс|ellipse)/.test(c)) { const a = r.u(1, 3); ell(n[0], n[1], n[2], n[3], a, a + 6.4, ink); }
     else if (/^(дуга|arc)/.test(c)) ell(n[0], n[1], n[2], n[2], (n[3] || 0) * Math.PI / 180, (n[4] ?? 90) * Math.PI / 180, ink);
     else if (/^(прям|rect)/.test(c)) for (const [a, b, d, e] of [[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 0, 0]]) it.push(seg(X(n[0] + a * n[2]), Y(n[1] + b * n[3]), X(n[0] + d * n[2]), Y(n[1] + e * n[3]), cx, ink));
     else if (/^(штрих|hatch)/.test(c)) { for (let q = 2.2; q < n[2] + n[3]; q += 2.4 + r.n(.3)) { const a = Math.max(0, q - n[3]), b = Math.min(q, n[2]); it.push(seg(X(n[0] + a), Y(n[1] + q - a), X(n[0] + b), Y(n[1] + q - b), cx, ink)); } }

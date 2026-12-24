@@ -208,10 +208,10 @@ g('j', 't', 'l', 4, '2,100! 0,20 -4,-46 -18,-84 -32,-78 -26,-48 0,-14', { d: '8,
 g('k', 'm', 'l', 48, '14,66 31,134 34,178 23,190 10,152 3,60 0,1! 5,44 22,80 42,86 40,60 10,46! 28,34 40,5 54,1', { p: '-4,24', i: '2,34' });
 g('l', 'm', 'l', 24, '14,66 31,134 34,178 23,190 10,152 3,70 5,16 16,0 30,4', { p: '-4,24', i: '2,34' });
 g('q', 'o', 'l', 62, OV + ' 64,94! 62,20 60,-50 66,-86 80,-70 76,-30 70,-6', OI);
-g('r', 't', 'l', 40, '4,104 10,92 28,88 36,80 30,40 34,6 46,1', { p: '-4,80', i: '-6,60' });
+g('r', 't', 'h', 40, '3,98! 6,50 8,-2! 10,48 18,80 32,98 48,88', { i: '-6,60' });
 g('s', 'l', 'l', 30, '14,60 26,102! 28,70 36,34 26,4 8,2', { p: '-4,20', i: '-6,14' });
 g('t', 't', 'l', 14, '10,150! 6,80 5,24 12,3 24,1', { d: '-14,102 8,105 32,107' });
-g('v', 't', 'h', 44, '0,98! 6,40 18,2! 34,48 44,92 38,98 52,88');
+g('v', 't', 'h', 52, '0,96! 9,48 19,-3! 24,4 38,52 50,96 47,102 60,92');
 g('w', 't', 'h', 78, '0,98! 4,40 14,3! 28,48 38,90! 42,40 50,3! 66,48 78,92 72,98 86,88');
 g('z', 'm', 'l', 44, '18,98 40,92 24,46 2,4! 22,8 44,1', { p: '2,86', i: '2,86' });
 
@@ -825,14 +825,14 @@ function figGraph(src, cx) {
     if ((m = /^(?:оси|осі|axes)\s*:\s*(.+?)\s*,\s*(.+)$/i.exec(L))) { ax = [m[1], m[2]]; continue; }
     m = /^(?:([a-zа-я]\w*(?:\(\s*[xх]\s*\))?)\s*=\s*)?(.+)$/i.exec(L); fs.push({ f: compileExpr(m[2]), tex: L, ink });
   }
-  if (!X) X = [-5, 5]; const N = 130, S = fs.map(q => Array.from({ length: N + 1 }, (_, i) => { const x = X[0] + (X[1] - X[0]) * i / N; return [x, q.f(x)]; }));
+  if (!X || X[1] - X[0] < 1e-9) X = [-5, 5]; if (Y && Y[1] - Y[0] < 1e-9) Y = null; const N = 130, S = fs.map(q => Array.from({ length: N + 1 }, (_, i) => { const x = X[0] + (X[1] - X[0]) * i / N; return [x, q.f(x)]; }));
   if (!Y) { const v = [...S.flat().map(p => p[1]).filter(Number.isFinite), ...pts.map(p => p[1])].sort((a, b) => a - b), a = v[Math.floor(v.length * .03)] ?? -1, b = v[Math.floor(v.length * .97)] ?? 1, d = (b - a || 2) * .14; Y = [Math.min(a - d, 0), Math.max(b + d, 0)]; }
   const w = Math.min(cx.width * .92, mm(cx.wide ? 96 : 78)), h = w * .72, pad = mm(5), sx = x => pad + (x - X[0]) / (X[1] - X[0]) * (w - 2 * pad), sy = y => pad + (y - Y[0]) / (Y[1] - Y[0]) * (h - 2 * pad), ox = sx(Math.max(X[0], Math.min(X[1], 0))), oy = sy(Math.max(Y[0], Math.min(Y[1], 0)));
   it.push(seg(0, oy, w, oy + r.n(4), cx), head(w, oy, 0, cx), seg(ox, 0, ox + r.n(4), h, cx), head(ox, h, Math.PI / 2, cx));
   const txt = (s, x, y, k, al = 0, ink) => { const B = wordBox(s, W, r, st, { s: k }); it.push(...shift(B, x - B.w * al, y).map(q => ({ ...q, ink }))); return B; };
   txt(ax[0], w - mm(2), oy - mm(4.6), .8, 1); txt(ax[1], ox - mm(2.4), h - mm(3), .8, 1); if (X[0] < 0 && X[1] > 0 && Y[0] < 0) txt('0', ox - 18, oy - mm(3.4), .6, 1);
   const tick = (a, b, f) => { const q = niceStep((b - a) / 6); for (let v = Math.ceil(a / q + .01) * q; v < b - q * .35; v += q) if (Math.abs(v) > q * .01) f(v, String(+v.toFixed(6)).replace('-', '–').replace('.', ',')); };
-  tick(X[0], X[1], (v, s) => { const x = sx(v); it.push(poly([[x, oy - 16], [x + 1, oy + 16]], r)); txt(s, x, oy - mm(3.6), .56, .5); }); tick(Y[0], Y[1], (v, s) => { const y = sy(v); it.push(poly([[ox - 16, y], [ox + 16, y + 1]], r)); txt(s, ox - 28, y - 26, .56, 1); });
+  tick(X[0], X[1], (v, s) => { const x = sx(v); it.push(poly([[x, oy - 16], [x + 1, oy + 16]], r)); txt(s, x, oy - mm(3.6), .56, .5); }); tick(Y[0], Y[1], (v, s) => { const y = sy(v); it.push(poly([[ox - 16, y], [ox + 16, y + 1]], r)); txt(s, ox - 66, y - 26, .56, 1); });
   fs.forEach((q, k) => { let run = []; const cut = () => { if (run.length > 3) it.push(poly(run, r, { j: .8, ink: q.ink })); run = []; }; let last = null, end = null;
     for (const [x, y] of S[k]) { if (!Number.isFinite(y) || y < Y[0] || y > Y[1] || (last !== null && Math.abs(y - last) > (Y[1] - Y[0]) * .6)) { cut(); last = Number.isFinite(y) ? y : null; continue; } run.push([sx(x), sy(y)]); end = [sx(x), sy(y)]; last = y; } cut();
     if (end) { const B = mathBox(q.tex, W, r, st, false), s = .74, x = Math.min(end[0] - B.w * s * .4, w - B.w * s), y = Math.min(h + 10, end[1] + 44 + k * 10); it.push(...shift(B, x, y, s).map(i => ({ ...i, ink: q.ink }))); } });
@@ -874,18 +874,19 @@ function figScheme(src, cx) {
 }
 function reaches(a, b, E, lim) { const seen = new Set([a]); let q = [a]; while (q.length && lim-- > 0) { const n = []; for (const v of q) for (const e of E) if (e.a === v && !e.back && !seen.has(e.b)) { seen.add(e.b); n.push(e.b); } q = n; } return seen.has(b); }
 
+const DRAW = [['линия', /^(лин|лін|line)/, 4], ['пунктир', /^(пункт|dash)/, 4], ['стрелка', /^(стрел|стріл|arrow)/, 4], ['круг', /^(круг|коло|circle)/, 3], ['эллипс', /^(эллипс|еліпс|ellipse)/, 4], ['дуга', /^(дуга|arc)/, 3], ['прямоугольник', /^(прям|rect)/, 4], ['штриховка', /^(штрих|hatch)/, 4], ['точка', /^(точка|point)/, 2], ['текст', /^(текст|text)/, 2]];
 function figDraw(src, cx) {
   const { r, u } = cx, mm = v => v / u, it = [], T = []; let cap = '', def = 'pencil', x1 = 0, y1 = 0; const see = (x, y) => { x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
   for (const L0 of src.flatMap(l => /текст|text|подпись|підпис/i.test(l) ? [l] : l.split(';'))) {
     const [L, ic] = inkTail(L0); if (!L) continue; let m; if ((m = /^(?:подпись|підпис)\s*:\s*(.+)$/i.exec(L))) { cap = m[1]; continue; } if ((m = /^(?:цвет|колір)\s*:?\s*(\S+)$/i.exec(L))) { def = inkByWord(m[1]) || def; continue; }
-    const c = /^\S+/.exec(L)[0].toLowerCase(), rest = L.slice(c.length), n = (rest.match(/-?\d+(?:\.\d+)?/g) || []).map(Number); T.push([c, rest, n, ic || def]); if (/^(текст|text)/.test(c)) see(n[0] + 8, n[1]); else if (/^(круг|коло|circle)/.test(c)) see(n[0] + n[2], n[1] + n[2]); else if (/^(эллипс|еліпс)/.test(c)) see(n[0] + n[2], n[1] + n[3]); else if (/^(прям|rect|штрих)/.test(c)) see(n[0] + n[2], n[1] + n[3]); else if (/^(дуга|arc)/.test(c)) for (let a = n[3] || 0; a <= (n[4] ?? 90); a += 10) see(n[0] + n[2] * Math.cos(a * Math.PI / 180), n[1] - n[2] * Math.sin(a * Math.PI / 180)); else for (let i = 0; i + 1 < n.length; i += 2) see(n[i], n[i + 1]);
+    const c = /^\S+/.exec(L)[0].toLowerCase(), rest = L.slice(c.length), n = (rest.match(/-?\d+(?:\.\d+)?/g) || []).map(Number), D = DRAW.find(d => d[1].test(c)); if (!D) throw Error(`не знаю слово «${c}»`); if (n.length < D[2]) throw Error(`«${D[0]}» ждёт чисел: ${D[2]}, а их ${n.length}`); T.push([c, rest, n, ic || def]); if (/^(текст|text)/.test(c)) see(n[0] + 8, n[1]); else if (/^(круг|коло|circle)/.test(c)) see(n[0] + n[2], n[1] + n[2]); else if (/^(эллипс|еліпс|ellipse)/.test(c)) see(n[0] + n[2], n[1] + n[3]); else if (/^(прям|rect|штрих|hatch)/.test(c)) see(n[0] + n[2], n[1] + n[3]); else if (/^(дуга|arc)/.test(c)) for (let a = n[3] || 0; a <= (n[4] ?? 90); a += 10) see(n[0] + n[2] * Math.cos(a * Math.PI / 180), n[1] - n[2] * Math.sin(a * Math.PI / 180)); else for (let i = 0; i + 1 < n.length; i += 2) see(n[i], n[i + 1]);
   }
   const X = x => mm(x), Y = y => mm(y1 - y), ell = (x, y, a, b, t0, t1, ink) => { const P = [], k = Math.max(8, Math.round((t1 - t0) * 5)); for (let i = 0; i <= k; i++) { const t = t0 + (t1 - t0) * i / k; P.push([X(x) + Math.cos(t) * mm(a), Y(y) + Math.sin(t) * mm(b)]); } it.push(poly(P, r, { j: 1.6, ink })); };
   for (const [c, rest, n, ink] of T) {
     if (/^(лин|лін|line)/.test(c)) for (let i = 0; i + 3 < n.length; i += 2) it.push(seg(X(n[i]), Y(n[i + 1]), X(n[i + 2]), Y(n[i + 3]), cx, ink));
     else if (/^(пункт|dash)/.test(c)) for (let i = 0; i + 3 < n.length; i += 2) it.push(...dashed(X(n[i]), Y(n[i + 1]), X(n[i + 2]), Y(n[i + 3]), cx, ink));
     else if (/^(стрел|стріл|arrow)/.test(c)) { it.push(seg(X(n[0]), Y(n[1]), X(n[2]), Y(n[3]), cx, ink), head(X(n[2]), Y(n[3]), Math.atan2(Y(n[3]) - Y(n[1]), X(n[2]) - X(n[0])), cx, ink)); }
-    else if (/^(круг|коло|circle)/.test(c)) { const a = r.u(1, 3); ell(n[0], n[1], n[2], n[2], a, a + 6.45, ink); } else if (/^(эллипс|еліпс)/.test(c)) { const a = r.u(1, 3); ell(n[0], n[1], n[2], n[3], a, a + 6.4, ink); }
+    else if (/^(круг|коло|circle)/.test(c)) { const a = r.u(1, 3); ell(n[0], n[1], n[2], n[2], a, a + 6.45, ink); } else if (/^(эллипс|еліпс|ellipse)/.test(c)) { const a = r.u(1, 3); ell(n[0], n[1], n[2], n[3], a, a + 6.4, ink); }
     else if (/^(дуга|arc)/.test(c)) ell(n[0], n[1], n[2], n[2], (n[3] || 0) * Math.PI / 180, (n[4] ?? 90) * Math.PI / 180, ink);
     else if (/^(прям|rect)/.test(c)) for (const [a, b, d, e] of [[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 0, 0]]) it.push(seg(X(n[0] + a * n[2]), Y(n[1] + b * n[3]), X(n[0] + d * n[2]), Y(n[1] + e * n[3]), cx, ink));
     else if (/^(штрих|hatch)/.test(c)) { for (let q = 2.2; q < n[2] + n[3]; q += 2.4 + r.n(.3)) { const a = Math.max(0, q - n[3]), b = Math.min(q, n[2]); it.push(seg(X(n[0] + a), Y(n[1] + q - a), X(n[0] + b), Y(n[1] + q - b), cx, ink)); } }
@@ -945,15 +946,15 @@ function layout(text, W, st) {
   const X0 = () => (P.verso ? right : pg.left);                          // у левой страницы поля слева
   const mood = () => { const t = (st.tired || 0) * Math.min(1, lines / 90); cur = t ? { ...st, mess: Math.min(1, st.mess + t * .42), speed: Math.min(1.25, st.speed + t * .4), wave: Math.min(1.2, st.wave + t * .35) } : st; };
   const newPage = () => {
-    if (frame && P) frame.segs.push([P, frame.y0, y + dn + 2]);
+    if (frame && P && (frame.segs.length || P.items.length > frame.n0)) frame.segs.push([P, frame.y0, Math.min(y + dn + 2, pg.h - 2.5)]); // рамка, не начатая на прошлой странице, туда и не попадает
     P = { items: [], inks: [st.ink], mark: null, verso: !!(pg.book && st.sides && pages.length % 2), low: 0 }; pages.push(P); y = 0; dn = 0; fresh = true; noteY = 0; if (frame) frame.y0 = pg.top - 7;
-    if (ownMargin) { const x = P.verso ? right - 5 : pg.w - right + 5; put([{ K: drawLine(0, 0, r.n(6), -(pg.h - 6) / u, r, flat), x: 0, y: 0, s: 1, line: 3, ink: 'pencil' }], x, 3); }
+    if (ownMargin) { const x = P.verso ? right - 5 : pg.w - right + 5; put([{ K: drawLine(0, 0, r.n(6), -(pg.h - 6) / u, r, flat), x: 0, y: 0, s: 1, line: 3, ink: 'pencil', rim: 1 }], x, 3); }
   };
   const chan = ink => { if (!ink || ink === st.ink) return 0; let k = P.inks.indexOf(ink); if (k < 0) k = P.inks.push(ink) - 1; return k; };
   // положить штрихи на страницу: x0, y0 — мм, базовая линия
   const put = (items, x0, y0, o = {}) => {
     for (const q of items) {
-      const mk = q.kind === 'mark'; if (mk) P.mark = st.mark || 'yellow'; const it = { K: q.K, x: q.x, y: q.y, s: q.s, x0, y0, u, ws: o.ws || 0, slope: o.slope || 0, line: q.line || 0, ch: mk ? -1 : chan(q.ink || o.ink), w: q.w || 1, kind: mk ? 'mark' : undefined, mess: q.line ? cur.mess * .4 : cur.mess, speed: q.line ? .3 : o.speed ?? cur.speed, seed: (r() * 4294967296) >>> 0 };
+      const mk = q.kind === 'mark'; if (mk) P.mark = st.mark || 'yellow'; const it = { K: q.K, x: q.x, y: q.y, s: q.s, x0, y0, u, ws: o.ws || 0, slope: o.slope || 0, line: q.line || 0, ch: mk ? -1 : chan(q.ink || o.ink), w: q.w || 1, kind: mk ? 'mark' : undefined, rim: q.rim, mess: q.line ? cur.mess * .4 : cur.mess, speed: q.line ? .3 : o.speed ?? cur.speed, seed: (r() * 4294967296) >>> 0 };
       P.items.push(it); if ((o.bold || q.bold) && !q.line) for (let k = 0; k < 2; k++) P.items.push({ ...it, x: it.x + r.n(1.6) + 1.6, y: it.y + r.n(1.4), seed: (r() * 4294967296) >>> 0 });
     }
   };
@@ -1035,7 +1036,7 @@ function layout(text, W, st) {
   };
   // пометки на полях: мелко, столбиком, рядом со своей строкой
   const margin = notes => {
-    const m = pg.margin, zone = P.verso ? [2, (m ? pg.w - m : right - 5) - 2] : [(m || pg.w - right + 5) + 2, pg.w - 1.5], w = zone[1] - zone[0], st0 = Math.max(4.6, st.size * 2), sz = .76;
+    const m = pg.margin, zone = P.verso ? [2, (m ? pg.w - m : right - 5) - 2] : [(m || pg.w - right + 5) + 2, pg.w - 3], w = zone[1] - zone[0], st0 = Math.max(4.6, st.size * 2), sz = .76;
     for (const s of notes) { let yy = Math.max(noteY ? noteY + st0 : 0, y); for (const l of flow(toWords(parseInline(s), true), { width: w / u, sz, neat: 1, tight: 1 })) { if (yy > pg.h - 3) break; const k = Math.min(1, w / (l.w * u)); for (const e of l.els) put(shift({ items: e.B.items }, 0, 0, k), zone[0] + e.x * u * k + r.n(.3), yy - .4 + r.n(.35), { ink: e.style.ink || accent || undefined, ws: r.n(.02), bold: !!e.style.b }); for (const q of l.deco) put(shift({ items: [q] }, 0, 0, k), zone[0], yy - .4, { ink: q.ink || accent || undefined }); noteY = yy; yy += st0; } }
   };
   // место под рисунок или таблицу высотой H мм: возвращает верх
@@ -1059,8 +1060,8 @@ function layout(text, W, st) {
   };
   const figure = b => {
     if (b.kind === 'code') { for (const s of b.src) paragraph(toWords([{ t: 'text', s: s.trim() || ' ', style: {} }], true), { x: 6 + (s.length - s.trimStart().length) * 1.6, neat: 1 }); return; }
-    const cx = { W, r, st: cur, u, width: width / u, flat, wide: pg.w > 200 }, B = figBox(b, cx); if (!B) return; if (B.err) { paragraph(toWords(parseInline('{красным: Рисунок не получился: ' + B.err + '}'), true), { neat: 1 }); return; }
-    const H = (B.up + B.dn) * u + 1.5, t = reserve(H), x = X0() + Math.max(0, (width - B.w * u) / 2) * (B.w * u > width * .7 ? 1 : r.u(.5, 1)); put(B.items, x, t + .6 + B.up * u); after(t + H);
+    const cx = { W, r, st: cur, u, width: width / u, flat, wide: pg.w > 200 }; let B = figBox(b, cx); if (!B) return; if (B.err) { paragraph(toWords(parseInline('{красным: Рисунок не получился: ' + B.err + '}'), true), { neat: 1 }); return; }
+    const fit = Math.min(1, (width - 1) / (B.w * u), (bottom - pg.top - 4) / ((B.up + B.dn) * u)); if (fit < 1) B = { w: B.w * fit, up: B.up * fit, dn: B.dn * fit, items: shift(B, 0, 0, fit) }; const H = (B.up + B.dn) * u + 1.5, t = reserve(H), x = X0() + Math.max(0, (width - B.w * u) / 2) * (B.w * u > width * .7 ? 1 : r.u(.5, 1)); put(B.items, x, t + .6 + B.up * u); after(t + H);
   };
   const blocks = (list, inset = 0) => {
     let prev = null, blank = 0;
@@ -1078,9 +1079,9 @@ function layout(text, W, st) {
         case 'math': { const B = segBox({ t: 'math', s: b.s }, 1.06, true), k = Math.min(1, (width - 4) / (B.w * u)), Q = k < 1 ? { w: B.w * k, up: B.up * k, dn: B.dn * k, items: shift(B, 0, 0, k) } : B; advance(Q.up * u + 1, Q.dn * u + 1); put(Q.items, X0() + Math.max(2, (width - Q.w * u) / 2 * r.u(.55, 1)), y - off * .5, { slope: slope * .5 }); break; }
         case 'table': table(b); break;
         case 'fig': figure(b); break;
-        case 'frame': { if (!P) newPage(); if (!fresh) { if (free) dn = Math.max(dn, 3.4); else if (grid && step === 10) dn = Math.max(dn, 4.5); else space(1); } const start = P, own = !frame; if (own) frame = { segs: [], y0: 0 }; const n0 = P.items.length, y9 = y, f9 = fresh; blocks(b.kids, inset + 3.5);
-          if (own) { const f = frame, first = P.items.length ? (f.segs.length ? null : start) : start; frame = null; f.segs.push([P, f.segs.length ? f.y0 : 0, y + Math.max(dn, 2) + 1.6]);
-            f.segs.forEach(([p, a, z], i) => { if (i === 0) { const ys = p.items.slice(p === start ? n0 : 0).filter(q => !q.kind).map(q => q.y0 - (q.y + q.s * Math.max(...q.K.map(k => k[1]))) * u); a = Math.min(...ys, z - 6) - 2; } const sv = P; P = p; const xl = X0() + inset - .5, xr = X0() + width - inset + .5, j = () => r.n(.5), ln = (q, w, e, t) => put([{ K: drawLine(q / u, -w / u, e / u, -t / u, r, st.ruler ? .9 : .2), x: 0, y: 0, s: 1, line: 3, ink: accent || undefined }], 0, 0); ln(xl + j(), a + j(), xr + j(), a + j()); ln(xr + j(), a + j(), xr + j(), z + j()); ln(xr + j(), z + j(), xl + j(), z + j()); ln(xl + j(), z + j(), xl + j(), a + j()); P = sv; }); dn = Math.max(dn, 2) + 3.2; if (y + dn > y + step * .55 && !free) dn = Math.max(dn, step * .55); } break; }
+        case 'frame': { if (!P) newPage(); if (!fresh) { if (free) dn = Math.max(dn, 3.4); else if (grid && step === 10) dn = Math.max(dn, 4.5); else space(1); if (prev && /table|frame|fig/.test(prev.t)) space(grid && step === 10 ? .5 : free ? .6 : 1); } const start = P, own = !frame; const n0 = P.items.length; if (own) frame = { segs: [], y0: 0, n0 }; const y9 = y, f9 = fresh; blocks(b.kids, inset + 3.5);
+          if (own) { const f = frame, first = P.items.length ? (f.segs.length ? null : start) : start; frame = null; f.segs.push([P, f.segs.length ? f.y0 : 0, Math.min(y + Math.max(dn, 2) + 1.6, pg.h - 2.5)]);
+            f.segs.forEach(([p, a, z], i) => { if (i === 0) { const ys = p.items.slice(p === start ? n0 : 0).filter(q => !q.kind && !q.rim).map(q => q.y0 - (q.y + q.s * Math.max(...q.K.map(k => k[1]))) * u); a = Math.min(...ys, z - 6) - 2; } const sv = P; P = p; const xl = X0() + inset - .5, xr = X0() + width - inset + .5, j = () => r.n(.5), ln = (q, w, e, t) => put([{ K: drawLine(q / u, -w / u, e / u, -t / u, r, st.ruler ? .9 : .2), x: 0, y: 0, s: 1, line: 3, ink: accent || undefined }], 0, 0); ln(xl + j(), a + j(), xr + j(), a + j()); ln(xr + j(), a + j(), xr + j(), z + j()); ln(xr + j(), z + j(), xl + j(), z + j()); ln(xl + j(), z + j(), xl + j(), a + j()); P = sv; }); dn = Math.max(dn, 2) + 3.2; if (y + dn > y + step * .55 && !free) dn = Math.max(dn, step * .55); } break; }
       }
       prev = b; blank = 0;
     }
@@ -1097,7 +1098,7 @@ const PENS = {
   ball: { name: 'Шариковая', mm: .36, k: .92, tooth: .60, vary: .08, skip: .005, soft: .45, dwell: .38, rails: 3 },
   gel: { name: 'Гелевая', mm: .37, k: 1.55, tooth: .14, vary: .05, skip: .001, soft: .4, dwell: .22, rails: 1 },
   fountain: { name: 'Перьевая', mm: .43, k: 1.05, tooth: .12, vary: .16, skip: 0, soft: .45, dwell: .75, rails: 1 },
-  pencil: { name: 'Карандаш', mm: .38, k: .60, tooth: .95, vary: .10, skip: 0, soft: .7, dwell: .10, rails: 3 }
+  pencil: { name: 'Карандаш', mm: .40, k: .50, tooth: .60, vary: .10, skip: 0, soft: .7, dwell: .10, rails: 3 }
 };
 const INKS = { blue: [1.62, 1.08, .30], navy: [2.1, 1.75, .95], black: [1.75, 1.72, 1.6], violet: [1.35, 1.75, .55], red: [.30, 1.85, 1.55], green: [1.75, .62, 1.30], pencil: [1.02, 1.0, .96] };
 const MARKS = { yellow: [.02, .07, 1.5], green: [.62, .04, .95], pink: [.04, .80, .28], orange: [.02, .42, 1.35], blue: [.85, .16, .05] };
@@ -1144,9 +1145,9 @@ function inkLayer(strokes, page, st, s, w, h) {
     }
     if (ch === 0 && st.wear > .15 && (st.pen !== 'ball' || st.wear > .7)) smear(D, w, h, s, st, r);
     // графит ложится только на выступы бумаги, это свойство самого слоя
-    if (name === 'pencil') { const N = noiseTiles(), g = 5.2 / s; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (D[i] > 0) { const X = (x * g) & 511, Y = ((y * g) & 511) << 9; D[i] *= clamp01(.80 + .34 * N.grain[Y + X] + .12 * N.mid[Y + X]); } }
-    const [a, b, c] = col, n = w * h; for (let i = 0, o = 0; i < n; i++, o += 4) { const v = D[i]; if (v <= 0) continue;
-      let e = Math.sqrt((DEC[out[o]] + v * a) * K0); out[o] = e > 255 ? 255 : e + .5; e = Math.sqrt((DEC[out[o + 1]] + v * b) * K0); out[o + 1] = e > 255 ? 255 : e + .5; e = Math.sqrt((DEC[out[o + 2]] + v * c) * K0); out[o + 2] = e > 255 ? 255 : e + .5; if (!mark) { e = Math.sqrt((DEC[out[o + 3]] + v) * K0); out[o + 3] = e > 255 ? 255 : e + .5; } }
+    if (name === 'pencil') { const N = noiseTiles(), g = 13 / s; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (D[i] > 0) { const p = (x * g) & 511, q = ((y * g) & 511) << 9, u = (p * .37 + 90) & 511, v = (((q >> 9) * .37) & 511) << 9; D[i] *= clamp01(.74 + .26 * N.grain[q + p] + .10 * N.mid[v + u]); } }
+    const [a, b, c] = col, n = w * h, d = name === 'pencil' ? 2.2 : 1; for (let i = 0, o = 0; i < n; i++, o += 4) { const v = D[i]; if (v <= 0) continue;
+      let e = Math.sqrt((DEC[out[o]] + v * a) * K0); out[o] = e > 255 ? 255 : e + .5; e = Math.sqrt((DEC[out[o + 1]] + v * b) * K0); out[o + 1] = e > 255 ? 255 : e + .5; e = Math.sqrt((DEC[out[o + 2]] + v * c) * K0); out[o + 2] = e > 255 ? 255 : e + .5; if (!mark) { e = Math.sqrt((DEC[out[o + 3]] + v * d) * K0); out[o + 3] = e > 255 ? 255 : e + .5; } }
   }
   return out;
 }
@@ -1316,14 +1317,14 @@ function objR(kind, s) {
   return s < 3 ? .35 + .22 * s : s < 21 ? 1 + 2.6 * (s - 3) / 18 : s < 156 ? 3.6 : s < 166 ? 3.72 : 3.3;
 }
 function placeObjects(Q, grid, low) {
-  const st = Q.st, out = []; if (!st.objects) return out; const r = rng(hash('obj' + st.shot)), xL = Q.scene === 'spread' ? -Q.xEndL : 0, xR = Q.xEnd, ph = Q.ph, n = 1 + (r.p(.3) ? 1 : 0), used = [];
+  const st = Q.st, out = []; if (!st.objects) return out; const r = rng(hash('obj' + st.shot + (st.leaf ? '.' + st.leaf : ''))), se = rng(hash('objs' + st.shot)), xL = Q.scene === 'spread' ? -Q.xEndL : 0, xR = Q.xEnd, ph = Q.ph, n = st.leaf && r.p(.25) ? 0 : 1 + (se.p(.3) ? 1 : 0), used = [];
   const ground = (x, y) => { if (y < 0 || y > ph || x > xR || (Q.book ? x < -Q.xEndL : x < 0)) return 0; const i = Math.round((x - grid.gx0) / grid.g), j = Math.round((y - grid.gy0) / grid.g); return grid.Z[Math.max(0, Math.min(grid.gh - 1, j)) * grid.gw + Math.max(0, Math.min(grid.gw - 1, i))]; };
   for (let k = 0; k < n; k++) {
-    const kind = r.p(.68) ? 0 : 1, L = OBJ_LEN[kind], opts = ['top', 'side']; if (low < ph * .62) opts.push('page', 'page', 'page'); const w = r.pick(opts.filter(o => !used.includes(o))); used.push(w); let cx, cy, an;
+    const kind = k ? 1 - out[0].kind : se.p(.68) ? 0 : 1, L = OBJ_LEN[kind], opts = ['top', 'side']; if (low < ph * .62) opts.push('page', 'page', 'page'); const w = r.pick(opts.filter(o => !used.includes(o))); used.push(w); let cx, cy, an;
     if (w === 'page') { cx = Q.pw * r.u(.36, .68); cy = low + (ph - low) * r.u(.42, .66); an = r.n(.32) + (r.p(.5) ? Math.PI : 0); const h = Math.abs(Math.sin(an)) * L / 2; cy = Math.max(cy, low + h + 9); }
     else if (w === 'top') { cx = xL + (xR - xL) * r.u(.3, .75); cy = -r.u(5, 12); an = r.n(.07) + (r.p(.5) ? Math.PI : 0); } else { cx = xR + r.u(5, 12); cy = ph * r.u(.35, .7); an = Math.PI / 2 + r.n(.09) + (r.p(.5) ? Math.PI : 0); }
     const dx = Math.cos(an), dy = Math.sin(an), rad = kind ? 3.6 : 3.9, hs = []; for (let i = 0; i <= 12; i++) { const s = (i / 12 - .5) * L; hs.push(ground(cx + dx * s, cy + dy * s)); } const a = Math.max(...hs.slice(0, 6)), b = Math.max(...hs.slice(7));
-    const body = r.pick(kind ? [[.70, .42, .03], [.05, .22, .10], [.45, .03, .03], [.02, .05, .20]] : [[.62, .64, .66], [.02, .03, .05], [.03, .09, .30], [.60, .30, .03], [.72, .72, .70]]), inkc = { blue: [.02, .05, .28], navy: [.01, .02, .12], black: [.015, .015, .02], violet: [.10, .02, .25] }[st.ink] || [.02, .05, .28];
+    const body = se.pick(kind ? [[.70, .42, .03], [.05, .22, .10], [.45, .03, .03], [.02, .05, .20]] : [[.62, .64, .66], [.02, .03, .05], [.03, .09, .30], [.60, .30, .03], [.72, .72, .70]]), inkc = { blue: [.02, .05, .28], navy: [.01, .02, .12], black: [.015, .015, .02], violet: [.10, .02, .25] }[st.ink] || [.02, .05, .28];
     out.push({ kind, L, a: [cx - dx * L / 2, cy - dy * L / 2, a + rad], b: [cx + dx * L / 2, cy + dy * L / 2, b + rad], c0: body, c1: kind ? [.62, .20, .20] : inkc, up: r.n(.9) });
   }
   return out;
@@ -1343,15 +1344,16 @@ function viewOf(st, n, v) {
 }
 // всё случайное, что определяет снимок: одинаково для видеокарты и для процессора
 function shotSetup(st0, flip = false) {
-  const st = resolveShot(st0), pg = PAPERS[st.paper], pw = pg.w, ph = pg.h, r = rng(hash('shot' + st.shot)), M = 70, scene = st.scene, spread = scene === 'spread', note = scene === 'note', book = note || spread, W = spread ? 2000 : 1500, H = spread ? 1500 : 2000;
-  const shape = paperShape(rng(hash('shape' + st.shot)), pw, ph, scene, st.bend, st.crump), shapeL = book ? paperShape(rng(hash('shapeL' + st.shot)), pw, ph, scene, st.bend, st.crump) : null;
-  const T = book ? r.u(2.6, 5) : .12, crest = r.u(2.5, 5) * (.35 + st.bend), crestL = r.u(2.5, 5) * (.35 + st.bend), yv = r.n(.0016);
+  const st = resolveShot(st0), pg = PAPERS[st.paper], pw = pg.w, ph = pg.h, leaf = st.leaf || 0, id = st.shot + (leaf ? '.' + leaf : ''), r = rng(hash('leaf' + id)), se = rng(hash('session' + st.shot)), sg = flip ? -1 : 1, M = 70, scene = st.scene, spread = scene === 'spread', note = scene === 'note', book = note || spread, W = spread ? 2000 : 1500, H = spread ? 1500 : 2000;
+  // листы одного конспекта снимают подряд: стол, свет и рука те же, а наклон, кадр и изгибы бумаги каждый раз немного другие
+  const sheetId = st.shot + '.' + (st.sides && !spread ? leaf >> 1 : leaf), shape = paperShape(rng(hash('shape' + sheetId)), pw, ph, scene, st.bend, st.crump), shapeL = book ? paperShape(rng(hash('shapeL' + sheetId)), pw, ph, scene, st.bend, st.crump) : null;
+  const T = book ? se.u(2.6, 5) : .12, crest = r.u(2.5, 5) * (.35 + st.bend), crestL = r.u(2.5, 5) * (.35 + st.bend), yv = r.n(.0016);
   // длина дуги: у корешка страница уходит вниз и строки там сжимаются
   const arcs = new Float32Array(4800), ends = [crest, crestL].map((B, k) => { const spine = x => T * (.30 + .70 * (1 - Math.exp(-x / 5))) + B * (1 - Math.exp(-x / 8)) * Math.exp(-x / 70); let a = 0, z0 = spine(0); for (let i = 1; i < 2400; i++) { const z = book ? spine(i * .1) : 0; a += book ? Math.hypot(.1, z - z0) : .1; z0 = z; arcs[k * 2400 + i] = a; } if (!book) return pw; let i = 0; while (i < 2399 && arcs[k * 2400 + i] < pw) i++; return i * .1; }), [xEnd, xEndL] = ends;
-  const torn = !book && !!pg.book && r.p(.6), nX = r.u(0, 400);          // край вырванного листа
+  const torn = !book && !!pg.book && se.p(.6), nX = r.u(0, 400);          // край вырванного листа
 
   /* камера */
-  const fov = r.u(47, 57) * Math.PI / 180, F = 1000 / Math.tan(fov / 2), tilt = (2.5 + 23 * st.tilt * r.u(.75, 1.2)) * Math.PI / 180, yaw = r.n(.28), roll = r.n(.045) * (.6 + st.tilt);
+  const fov = se.u(47, 57) * Math.PI / 180, F = 1000 / Math.tan(fov / 2), tilt = (2.5 + 23 * st.tilt * se.u(.8, 1.15) * r.u(.88, 1.1)) * Math.PI / 180, yaw = (se.n(.26) + r.n(.07)) * sg, roll = r.n(.045) * (.6 + st.tilt);
   let tx = spread ? 0 : pw / 2, ty = ph / 2, dist = 300, C, fw, rt, dn; const offx = r.n(.022) + (note ? .012 : 0), offy = r.n(.022);
   const setCam = () => {
     C = [tx + dist * Math.sin(yaw) * Math.sin(tilt), ty + dist * Math.cos(yaw) * Math.sin(tilt), dist * Math.cos(tilt)];
@@ -1368,13 +1370,15 @@ function shotSetup(st0, flip = false) {
   }
   setCam();
 
-  const stackW = book ? r.u(.8, 1.8) : 0, cover = book ? r.u(.5, 1.3) : 0, coverC = r.pick([[.05, .16, .10], [.05, .10, .24], [.26, .05, .05], [.09, .09, .10]]);
-  const mx = spread ? 0 : pw / 2, light = lighting(st.light, r, C, mx, ph / 2);
+  const stackW = book ? se.u(.8, 1.8) : 0, cover = book ? se.u(.5, 1.3) : 0, coverC = se.pick([[.05, .16, .10], [.05, .10, .24], [.26, .05, .05], [.09, .09, .10]]);
+  const mx = spread ? 0 : pw / 2, light = lighting(st.light, rng(hash('light' + st.shot)), C, mx, ph / 2);
+  if (flip && st.light !== 'flash') for (const L of light.L) { L.p[0] = 2 * mx - L.p[0]; if (L.gobo) { L.gobo.c *= -1; L.gobo.sk *= -1; } } // мир зеркален, а лампа стоит где стояла
+  if (leaf) for (const L of light.L) { L.p[0] += r.n(.03) * L.p[2]; L.p[1] += r.n(.03) * L.p[2]; if (L.gobo) L.gobo.off += r.n(12); }
   for (const L of light.L) { const v = [L.p[0] - mx, L.p[1] - ph / 2, L.p[2]]; L.d2 = v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; L.ref = v[2] / Math.sqrt(L.d2); }
-  const lefty = r.p(.5) ? 1 : -1, one = r.p(.5), dA = r.pick([0, 1.5708]) + r.n(.12), DS = { c: Math.cos(dA), s: Math.sin(dA), ox: r.u(200, 3000), oy: r.u(200, 3000) };
-  const more = { k1: r.u(-.012, .018), exK: r.u(.66, .76), vig: r.u(.16, .30), fy: r.u(-.18, .12), ox: (r() * 512) | 0, oy: (r() * 512) | 0 };
+  const lefty = (se.p(.5) ? 1 : -1) * sg, one = se.p(.5), dA = se.pick([0, 1.5708]) + se.n(.12) + (leaf ? r.n(.03) : 0), DS = { c: Math.cos(dA) * sg, s: Math.sin(dA), ox: se.u(200, 3000) + r.n(18), oy: se.u(200, 3000) + r.n(18) };
+  const more = { k1: se.u(-.012, .018), exK: se.u(.67, .75) + r.n(.012), vig: se.u(.16, .30), fy: r.u(-.18, .12), ox: (r() * 512) | 0, oy: (r() * 512) | 0 };
   // следы использования: круг от чашки, жирные пятна, потёртые края
-  const rs = rng(hash('wear' + st.shot)), wear = st.wear || 0, ring = wear > .2 && rs.p(.25 + wear * .6) ? [rs.p(.5) ? pw * rs.u(.72, 1.02) : pw * rs.u(-.02, .3), ph * rs.u(.55, .98), rs.u(36, 43), wear * rs.u(.5, 1.1)] : [0, 0, 40, 0], turn = rs.u(0, 6.28), blots = [0, 1, 2].map(() => [rs.u(0, pw), rs.u(0, ph), rs.u(6, 22), wear * rs.u(.2, 1)]);
+  const rs = rng(hash('wear' + id)), wear = st.wear || 0, ring = wear > .2 && rs.p((.25 + wear * .6) * (leaf ? .3 : 1)) ? [rs.p(.5) ? pw * rs.u(.72, 1.02) : pw * rs.u(-.02, .3), ph * rs.u(.55, .98), rs.u(36, 43), wear * rs.u(.5, 1.1)] : [0, 0, 40, 0], turn = rs.u(0, 6.28), blots = [0, 1, 2].map(() => [rs.u(0, pw), rs.u(0, ph), rs.u(6, 22), wear * rs.u(.2, 1)]);
   return { st, pg, pw, ph, M, ML: spread ? pw + M : M, scene, note, book, spread, flip, shape, shapeL, T, crest, crestL, yv, arcs, xEnd, xEndL, torn, nX, F1: F / 1500, dist, C, fw, rt, dn, tilt, yaw, stackW, cover, coverC, light, lefty, one, DS, ...more, wear, ring, turn, blots,
     alb: pg.white ? [.835, .84, .845] : [.80, .795, .745], ab: [1.95, 2.0, 2.45], mar: pg.margin, marN: pg.margin };
 }
@@ -1566,7 +1570,7 @@ function pageSet(m) {
 }
 function inkOf(m, i, dpi) { const L = _L, p = L.pages[i]; if (!p) return null; const s = dpi / 25.4, w = Math.round(L.paper.w * s), h = Math.round(L.paper.h * s); return { D: inkLayer(strokesOf(p, _W, m.st), p, m.st, s, w, h), w, h, s }; }
 function run(m) {
-  const L = pageSet(m), st = m.st, V = viewOf(st, L.pages.length, m.view || 0), P = L.pages[V.main] || L.pages[0], out = { pages: L.pages.length, view: V, paper: st.paper, low: V.main < 0 ? 25 : P.low };
+  const L = pageSet(m), V = viewOf(m.st, L.pages.length, m.view || 0), st = { ...m.st, leaf: V.v }, P = L.pages[V.main] || L.pages[0], out = { pages: L.pages.length, view: V, paper: st.paper, low: V.main < 0 ? 25 : P.low };
   if (m.want === 'info') return [out, []];
   if (m.want === 'svg' || m.want === 'gcode') { const i = V.main >= 0 ? V.main : V.left, S = strokesOf(L.pages[i], _W, st); return [{ ...out, text: m.want === 'svg' ? toSVG(S, L.pages[i], L.paper) : toGcode(S, L.pages[i], L.paper) }, []]; }
   if (m.want === 'ink') { out.D = V.main >= 0 ? inkOf(m, V.main, m.dpi) : null; if (V.spread) out.DP = V.left >= 0 ? inkOf(m, V.left, m.dpi) : null; if (m.all) Object.assign(out, extras(m, V)); return [out, [out.D, out.DP, out.DB].filter(Boolean).map(q => q.D.buffer)]; }
@@ -1681,6 +1685,23 @@ function docxToMarkup(files) {
     else if (k.n === 'w:tbl') { const rows = _kids(k, 'w:tr').map(r => _kids(r, 'w:tc').map(c => _kids(c, 'w:p').map(p => inline(p, true).trim().replace(/\n+/g, ' ')).filter(Boolean).join(' ').replace(/\|/g, '/'))); const n = Math.max(0, ...rows.map(r => r.length)); if (n) { list.push('', ...rows.flatMap((r, i) => { const s = '| ' + Array.from({ length: n }, (_, j) => r[j] || ' ').join(' | ') + ' |'; return i ? [s] : [s, '|' + '---|'.repeat(n)]; }), ''); } } } };
   walk(body, out); return out.join('\n').replace(/\n?\f\n?/g, '\n===\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
 }
+
+// ── src/14-defaults.js
+/* ───────────── настройки по умолчанию: одни и те же для страницы и командной строки ───────────── */
+const PRESETS = {
+  'Отличник': { mess: .12, speed: .2, wave: .12, errors: 0, tired: 0, abbr: 0, ruler: true, wear: .1 },
+  'Обычный студент': { mess: .42, speed: .45, wave: .4, errors: .15, tired: .2, abbr: .15, ruler: false, wear: .35 },
+  'Успеть за лектором': { mess: .6, speed: .72, wave: .55, errors: .35, tired: .45, abbr: .7, ruler: false, wear: .45 },
+  'Последняя пара': { mess: .88, speed: .95, wave: .8, errors: .5, tired: .8, abbr: .9, ruler: false, wear: .7 }
+};
+const DEF = {
+  writer: 54, take: 4, page: 0, hand: 'cursive', paper: 'gridm', pen: 'ball', ink: 'blue', accent: 'none', mark: 'yellow', look: 'photo',
+  size: 2.6, slant: 15, join: .9, space: 1, nib: 1, ...PRESETS['Обычный студент'], sides: true, nums: true, indent: true, dense: false, objects: true,
+  shot: 101, scene: 'any', light: 'any', desk: 'any', bend: .5, crump: .3, shade: .6, tilt: .4, cam: .35
+};
+// наклон и слитность, с которыми пишет человек с этим номером
+const natural = n => { const w = makeWriter(n); return { slant: Math.round(w.slant), join: Math.round(w.join * 20) / 20 }; };
+Object.assign(DEF, natural(DEF.writer));
 </script>
 <script id="workerTail" type="text/plain">
 onmessage=e=>{const m=e.data;try{const[r,x]=run(m);postMessage({id:m.id,...r},x);if(m.want==='ink'&&!m.all){const q=extras(m,r.view),y=[q.DB,q.DP].filter(Boolean).map(a=>a.D.buffer);if(m.st.look==='photo')postMessage({extra:m.id,...q},y)}}catch(x){postMessage({id:m.id,err:String(x&&x.message||x)})}};
@@ -1855,7 +1876,7 @@ class GpuPhoto {
   read(w, h) { const b = new Uint8ClampedArray(w * h * 4); this.gl.readPixels(0, 0, w, h, this.gl.RGBA, this.gl.UNSIGNED_BYTE, new Uint8Array(b.buffer)); return b; }
   // рельеф и тени пересчитываем, только когда изменилось то, от чего они зависят
   relief(Q, quick, low) {
-    const gl = this.gl, st = Q.st, kA = JSON.stringify([st.shot, st.paper, Q.scene, st.bend, st.crump]), kS = kA + JSON.stringify([st.light, st.tilt, st.shade]);
+    const gl = this.gl, st = Q.st, kA = JSON.stringify([st.shot, st.leaf, st.sides, st.paper, Q.scene, st.bend, st.crump]), kS = kA + JSON.stringify([st.light, st.tilt, st.shade]);
     if (kA !== this.keyA) {
       const G = paperGrid(Q, .55), { Z, gw, gh, g, gx0, gy0 } = G, n = gw * gh, a = new Float32Array(n * 4), HT = new Float32Array(n); let mx = 0; this.G = G;
       for (let j = 0, i = 0; j < gh; j++) { const y = gy0 + j * g, ey = Math.max(y - Q.ph, -y); for (let k = 0; k < gw; k++, i++) { const x = gx0 + k * g, z = Z[i], ex = Math.max(Q.book ? Math.abs(x) - (x < 0 ? Q.xEndL : Q.xEnd) : Math.max(x - Q.xEnd, -x), ey), c = ex <= -g / 2 ? 1 : ex >= g / 2 ? 0 : .5 - ex / g, lo = ex < Q.stackW + Q.cover ? Q.T * .6 : 0, H = z * c + lo * (1 - c), o = i * 4; HT[i] = H; if (H > mx) mx = H;
@@ -2058,14 +2079,6 @@ const SL = [
   ['bend', 'Изгибы листа', 0, 1, .05, pc, 'photo'], ['crump', 'Помятость', 0, 1, .05, pc, 'photo'], ['shade', 'Тени от рук и окна', 0, 1, .05, pc, 'photo'], ['tilt', 'Угол съёмки', 0, 1, .05, pc, 'photo'], ['cam', 'Шум и размытие', 0, 1, .05, pc, 'photo']
 ];
 const CK = [['sides', 'Писать на обеих сторонах листа', 'page'], ['nums', 'Номера страниц', 'page'], ['ruler', 'Таблицы и рамки по линейке', 'page'], ['indent', 'Красная строка', 'page'], ['dense', 'Плотно: писать на каждой линии', 'page'], ['objects', 'Ручка или карандаш рядом', 'photo']];
-const PRESETS = {
-  'Отличник': { mess: .12, speed: .2, wave: .12, errors: 0, tired: 0, abbr: 0, ruler: true, wear: .1 }, 'Обычный студент': { mess: .42, speed: .45, wave: .4, errors: .15, tired: .2, abbr: .15, ruler: false, wear: .35 },
-  'Успеть за лектором': { mess: .6, speed: .72, wave: .55, errors: .35, tired: .45, abbr: .7, ruler: false, wear: .45 }, 'Последняя пара': { mess: .88, speed: .95, wave: .8, errors: .5, tired: .8, abbr: .9, ruler: false, wear: .7 }
-};
-const DEF = { writer: 54, take: 4, page: 0, hand: 'cursive', paper: 'gridm', pen: 'ball', ink: 'blue', accent: 'none', mark: 'yellow', look: 'photo', size: 2.6, slant: 15, join: .9, space: 1, nib: 1, ...PRESETS['Обычный студент'], sides: true, nums: true, indent: true, dense: false, objects: true, shot: 101, scene: 'any', light: 'any', desk: 'any', bend: .5, crump: .3, shade: .6, tilt: .4, cam: .35 };
-const natural = n => { const w = makeWriter(n); return { slant: Math.round(w.slant), join: Math.round(w.join * 20) / 20 }; };
-Object.assign(DEF, natural(DEF.writer));
-
 /* ── конспекты: у каждого свой текст и свои настройки ── */
 let docs = [], cur = 0, S = { ...DEF, text: '' }, mine = null, pages = 1, zoom = false, saveT = 0;
 const clean = o => { const r = {}; for (const k in DEF) r[k] = o && typeof o[k] === typeof DEF[k] ? o[k] : DEF[k]; for (const [k, , , v] of SEG) if (!(r[k] in v)) r[k] = DEF[k]; for (const [k, , a, b] of SL) r[k] = Math.max(a, Math.min(b, r[k])); r.page = Math.max(0, Math.floor(r.page) || 0); return r; };
@@ -2091,8 +2104,8 @@ function ask(o) { const m = { id: ++seq, text: S.text.trim() ? S.text : ' ', st:
 let mode = 'boot', early = null, gpu = null, cv = $('cv'), raf = 0, zoomAt = null, exporting = false, ink = null, inkId = 0, inkBusy = false, painted = '', painting = false, again = false, cost = 0, idle = 0, noteT = -1e9;
 const say = t => { $('msg').textContent = t; }, note = t => { say(t); noteT = performance.now(); };
 const inkKey = () => JSON.stringify([S.text, S.writer, S.slant, S.join, S.hand, isMine() ? mine.id + '.' + mine.rev : '', isPhoto(), isSpread(), viewIx(), ...INKK.map(k => S[k])]), needDpi = () => zoom ? 300 : isSpread() ? 170 : 200;
-function upInk(r, k, dpi) { gpu.ink('D', r.D); gpu.ink('DB', null); gpu.ink('DP', null); ink = { key: k, paper: r.paper, spread: r.view.spread, flip: r.view.flip, low: r.low, dpi, n: (ink?.n || 0) + 1 }; if (r.DP || r.DB) upExtras(r); }
-function upExtras(r) { gpu.ink('DB', r.DB); gpu.ink('DP', r.DP); if (ink) ink.n++; }
+function upInk(r, k, dpi) { gpu.ink('D', r.D); gpu.ink('DB', null); gpu.ink('DP', null); ink = { key: k, paper: r.paper, spread: r.view.spread, flip: r.view.flip, leaf: r.view.v, low: r.low, dpi, n: (ink?.n || 0) + 1 }; upExtras(r); }
+function upExtras(r) { for (const k of ['DB', 'DP']) if (k in r) gpu.ink(k, r[k]); if (ink) ink.n++; }
 function request() { if (!raf) raf = requestAnimationFrame(frame); }
 function frame() { raf = 0; if (exporting) return; if (mode === 'cpu') return void cpuDraw(); if (mode === 'boot') { if (!early) getInk(); return; } if (ink?.key !== inkKey() || ink.dpi < needDpi()) getInk(); if (ink && ink.paper === S.paper && ink.spread === isSpread()) paint(false); }
 const seen = r => { pages = r.pages; S.page = Math.min(S.page, pages - 1); };
@@ -2113,7 +2126,7 @@ async function paint(fine) {
   const k = JSON.stringify([ink.n, w, zoom, ph ? 0 : scanS(), ...SHOTK.map(k => S[k]), S.pen, S.ink, S.wear]); if (k === painted) return;
   if (painting) { again = true; return; } painting = true; painted = k; clearTimeout(idle);
   try {
-    const st = stOf(), R = ph ? gpu.photo(st, w, { flip: ink.flip, low: ink.low, quick: w < full }) : gpu.scan(st, scanS(), { verso: ink.flip }); cv.style.width = zoom ? (ph ? full * AR() : R.w) + 'px' : ''; $('wrap').classList.toggle('land', isSpread());
+    const st = stOf({ leaf: ink.leaf }), R = ph ? gpu.photo(st, w, { flip: ink.flip, low: ink.low, quick: w < full }) : gpu.scan(st, scanS(), { verso: ink.flip }); cv.style.width = zoom ? (ph ? full * AR() : R.w) + 'px' : ''; $('wrap').classList.toggle('land', isSpread());
     const ms = await gpu.done1(); if (ph && w > 300) { const q = ms / (w * w * 4 / 3); cost = cost ? cost * .6 + q * .4 : q; } toSpot(); if (w < full) idle = setTimeout(() => paint(true), 160);
   } catch (e) { console.error(e); painting = false; toCPU(); return; }
   painting = false; if (again) { again = false; request(); }
@@ -2231,7 +2244,7 @@ async function save(filename, blob) { try { if (dl) await dl.save({ filename, da
 const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'yi', є: 'ye', ґ: 'g' };
 const fname = () => ([...docs[cur].name.toLowerCase()].map(c => TR[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'konspekt');
 async function sheet(view, type, q) {
-  let r; if (gpu) { const m = await ask({ want: 'ink', dpi: 300, view, all: true }); if (m.err) throw Error(m.err); upInk(m, 'export', 300); const st = stOf(), o = { flip: m.view.flip, verso: m.view.flip, low: m.low, out: true }; r = { ...(isPhoto() ? gpu.photo(st, 2250, o) : gpu.scan(st, 300 / 25.4, o)), pages: m.pages, view: m.view }; } else r = await ask({ want: 'image', view, dpi: 300, size: 2250 }); if (r.err) throw Error(r.err);
+  let r; if (gpu) { const m = await ask({ want: 'ink', dpi: 300, view, all: true }); if (m.err) throw Error(m.err); upInk(m, 'export', 300); const st = stOf({ leaf: ink.leaf }), o = { flip: m.view.flip, verso: m.view.flip, low: m.low, out: true }; r = { ...(isPhoto() ? gpu.photo(st, 2250, o) : gpu.scan(st, 300 / 25.4, o)), pages: m.pages, view: m.view }; } else r = await ask({ want: 'image', view, dpi: 300, size: 2250 }); if (r.err) throw Error(r.err);
   const c = document.createElement('canvas'); c.width = r.w; c.height = r.h; const x = c.getContext('2d'); x.putImageData(new ImageData(new Uint8ClampedArray(r.buf), r.w, r.h), 0, 0); if (type === 'image/jpeg' && S.look === 'clear') { x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, r.w, r.h); }
   const b = await new Promise(f => c.toBlob(f, type, q)); c.width = c.height = 0; if (!b) throw Error('браузеру не хватило памяти'); return { data: new Uint8Array(await b.arrayBuffer()), w: r.w, h: r.h, mm: r.mm, count: r.view.count };
 }

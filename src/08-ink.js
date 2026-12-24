@@ -4,7 +4,7 @@ const PENS = {
   ball: { name: 'Шариковая', mm: .36, k: .92, tooth: .60, vary: .08, skip: .005, soft: .45, dwell: .38, rails: 3 },
   gel: { name: 'Гелевая', mm: .37, k: 1.55, tooth: .14, vary: .05, skip: .001, soft: .4, dwell: .22, rails: 1 },
   fountain: { name: 'Перьевая', mm: .43, k: 1.05, tooth: .12, vary: .16, skip: 0, soft: .45, dwell: .75, rails: 1 },
-  pencil: { name: 'Карандаш', mm: .38, k: .60, tooth: .95, vary: .10, skip: 0, soft: .7, dwell: .10, rails: 3 }
+  pencil: { name: 'Карандаш', mm: .40, k: .50, tooth: .60, vary: .10, skip: 0, soft: .7, dwell: .10, rails: 3 }
 };
 const INKS = { blue: [1.62, 1.08, .30], navy: [2.1, 1.75, .95], black: [1.75, 1.72, 1.6], violet: [1.35, 1.75, .55], red: [.30, 1.85, 1.55], green: [1.75, .62, 1.30], pencil: [1.02, 1.0, .96] };
 const MARKS = { yellow: [.02, .07, 1.5], green: [.62, .04, .95], pink: [.04, .80, .28], orange: [.02, .42, 1.35], blue: [.85, .16, .05] };
@@ -51,9 +51,9 @@ function inkLayer(strokes, page, st, s, w, h) {
     }
     if (ch === 0 && st.wear > .15 && (st.pen !== 'ball' || st.wear > .7)) smear(D, w, h, s, st, r);
     // графит ложится только на выступы бумаги, это свойство самого слоя
-    if (name === 'pencil') { const N = noiseTiles(), g = 5.2 / s; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (D[i] > 0) { const X = (x * g) & 511, Y = ((y * g) & 511) << 9; D[i] *= clamp01(.80 + .34 * N.grain[Y + X] + .12 * N.mid[Y + X]); } }
-    const [a, b, c] = col, n = w * h; for (let i = 0, o = 0; i < n; i++, o += 4) { const v = D[i]; if (v <= 0) continue;
-      let e = Math.sqrt((DEC[out[o]] + v * a) * K0); out[o] = e > 255 ? 255 : e + .5; e = Math.sqrt((DEC[out[o + 1]] + v * b) * K0); out[o + 1] = e > 255 ? 255 : e + .5; e = Math.sqrt((DEC[out[o + 2]] + v * c) * K0); out[o + 2] = e > 255 ? 255 : e + .5; if (!mark) { e = Math.sqrt((DEC[out[o + 3]] + v) * K0); out[o + 3] = e > 255 ? 255 : e + .5; } }
+    if (name === 'pencil') { const N = noiseTiles(), g = 13 / s; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (D[i] > 0) { const p = (x * g) & 511, q = ((y * g) & 511) << 9, u = (p * .37 + 90) & 511, v = (((q >> 9) * .37) & 511) << 9; D[i] *= clamp01(.74 + .26 * N.grain[q + p] + .10 * N.mid[v + u]); } }
+    const [a, b, c] = col, n = w * h, d = name === 'pencil' ? 2.2 : 1; for (let i = 0, o = 0; i < n; i++, o += 4) { const v = D[i]; if (v <= 0) continue;
+      let e = Math.sqrt((DEC[out[o]] + v * a) * K0); out[o] = e > 255 ? 255 : e + .5; e = Math.sqrt((DEC[out[o + 1]] + v * b) * K0); out[o + 1] = e > 255 ? 255 : e + .5; e = Math.sqrt((DEC[out[o + 2]] + v * c) * K0); out[o + 2] = e > 255 ? 255 : e + .5; if (!mark) { e = Math.sqrt((DEC[out[o + 3]] + v * d) * K0); out[o + 3] = e > 255 ? 255 : e + .5; } }
   }
   return out;
 }

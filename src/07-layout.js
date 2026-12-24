@@ -43,15 +43,15 @@ function layout(text, W, st) {
   const X0 = () => (P.verso ? right : pg.left);                          // у левой страницы поля слева
   const mood = () => { const t = (st.tired || 0) * Math.min(1, lines / 90); cur = t ? { ...st, mess: Math.min(1, st.mess + t * .42), speed: Math.min(1.25, st.speed + t * .4), wave: Math.min(1.2, st.wave + t * .35) } : st; };
   const newPage = () => {
-    if (frame && P) frame.segs.push([P, frame.y0, y + dn + 2]);
+    if (frame && P && (frame.segs.length || P.items.length > frame.n0)) frame.segs.push([P, frame.y0, Math.min(y + dn + 2, pg.h - 2.5)]); // рамка, не начатая на прошлой странице, туда и не попадает
     P = { items: [], inks: [st.ink], mark: null, verso: !!(pg.book && st.sides && pages.length % 2), low: 0 }; pages.push(P); y = 0; dn = 0; fresh = true; noteY = 0; if (frame) frame.y0 = pg.top - 7;
-    if (ownMargin) { const x = P.verso ? right - 5 : pg.w - right + 5; put([{ K: drawLine(0, 0, r.n(6), -(pg.h - 6) / u, r, flat), x: 0, y: 0, s: 1, line: 3, ink: 'pencil' }], x, 3); }
+    if (ownMargin) { const x = P.verso ? right - 5 : pg.w - right + 5; put([{ K: drawLine(0, 0, r.n(6), -(pg.h - 6) / u, r, flat), x: 0, y: 0, s: 1, line: 3, ink: 'pencil', rim: 1 }], x, 3); }
   };
   const chan = ink => { if (!ink || ink === st.ink) return 0; let k = P.inks.indexOf(ink); if (k < 0) k = P.inks.push(ink) - 1; return k; };
   // положить штрихи на страницу: x0, y0 — мм, базовая линия
   const put = (items, x0, y0, o = {}) => {
     for (const q of items) {
-      const mk = q.kind === 'mark'; if (mk) P.mark = st.mark || 'yellow'; const it = { K: q.K, x: q.x, y: q.y, s: q.s, x0, y0, u, ws: o.ws || 0, slope: o.slope || 0, line: q.line || 0, ch: mk ? -1 : chan(q.ink || o.ink), w: q.w || 1, kind: mk ? 'mark' : undefined, mess: q.line ? cur.mess * .4 : cur.mess, speed: q.line ? .3 : o.speed ?? cur.speed, seed: (r() * 4294967296) >>> 0 };
+      const mk = q.kind === 'mark'; if (mk) P.mark = st.mark || 'yellow'; const it = { K: q.K, x: q.x, y: q.y, s: q.s, x0, y0, u, ws: o.ws || 0, slope: o.slope || 0, line: q.line || 0, ch: mk ? -1 : chan(q.ink || o.ink), w: q.w || 1, kind: mk ? 'mark' : undefined, rim: q.rim, mess: q.line ? cur.mess * .4 : cur.mess, speed: q.line ? .3 : o.speed ?? cur.speed, seed: (r() * 4294967296) >>> 0 };
       P.items.push(it); if ((o.bold || q.bold) && !q.line) for (let k = 0; k < 2; k++) P.items.push({ ...it, x: it.x + r.n(1.6) + 1.6, y: it.y + r.n(1.4), seed: (r() * 4294967296) >>> 0 });
     }
   };
@@ -133,7 +133,7 @@ function layout(text, W, st) {
   };
   // пометки на полях: мелко, столбиком, рядом со своей строкой
   const margin = notes => {
-    const m = pg.margin, zone = P.verso ? [2, (m ? pg.w - m : right - 5) - 2] : [(m || pg.w - right + 5) + 2, pg.w - 1.5], w = zone[1] - zone[0], st0 = Math.max(4.6, st.size * 2), sz = .76;
+    const m = pg.margin, zone = P.verso ? [2, (m ? pg.w - m : right - 5) - 2] : [(m || pg.w - right + 5) + 2, pg.w - 3], w = zone[1] - zone[0], st0 = Math.max(4.6, st.size * 2), sz = .76;
     for (const s of notes) { let yy = Math.max(noteY ? noteY + st0 : 0, y); for (const l of flow(toWords(parseInline(s), true), { width: w / u, sz, neat: 1, tight: 1 })) { if (yy > pg.h - 3) break; const k = Math.min(1, w / (l.w * u)); for (const e of l.els) put(shift({ items: e.B.items }, 0, 0, k), zone[0] + e.x * u * k + r.n(.3), yy - .4 + r.n(.35), { ink: e.style.ink || accent || undefined, ws: r.n(.02), bold: !!e.style.b }); for (const q of l.deco) put(shift({ items: [q] }, 0, 0, k), zone[0], yy - .4, { ink: q.ink || accent || undefined }); noteY = yy; yy += st0; } }
   };
   // место под рисунок или таблицу высотой H мм: возвращает верх
@@ -157,8 +157,8 @@ function layout(text, W, st) {
   };
   const figure = b => {
     if (b.kind === 'code') { for (const s of b.src) paragraph(toWords([{ t: 'text', s: s.trim() || ' ', style: {} }], true), { x: 6 + (s.length - s.trimStart().length) * 1.6, neat: 1 }); return; }
-    const cx = { W, r, st: cur, u, width: width / u, flat, wide: pg.w > 200 }, B = figBox(b, cx); if (!B) return; if (B.err) { paragraph(toWords(parseInline('{красным: Рисунок не получился: ' + B.err + '}'), true), { neat: 1 }); return; }
-    const H = (B.up + B.dn) * u + 1.5, t = reserve(H), x = X0() + Math.max(0, (width - B.w * u) / 2) * (B.w * u > width * .7 ? 1 : r.u(.5, 1)); put(B.items, x, t + .6 + B.up * u); after(t + H);
+    const cx = { W, r, st: cur, u, width: width / u, flat, wide: pg.w > 200 }; let B = figBox(b, cx); if (!B) return; if (B.err) { paragraph(toWords(parseInline('{красным: Рисунок не получился: ' + B.err + '}'), true), { neat: 1 }); return; }
+    const fit = Math.min(1, (width - 1) / (B.w * u), (bottom - pg.top - 4) / ((B.up + B.dn) * u)); if (fit < 1) B = { w: B.w * fit, up: B.up * fit, dn: B.dn * fit, items: shift(B, 0, 0, fit) }; const H = (B.up + B.dn) * u + 1.5, t = reserve(H), x = X0() + Math.max(0, (width - B.w * u) / 2) * (B.w * u > width * .7 ? 1 : r.u(.5, 1)); put(B.items, x, t + .6 + B.up * u); after(t + H);
   };
   const blocks = (list, inset = 0) => {
     let prev = null, blank = 0;
@@ -176,9 +176,9 @@ function layout(text, W, st) {
         case 'math': { const B = segBox({ t: 'math', s: b.s }, 1.06, true), k = Math.min(1, (width - 4) / (B.w * u)), Q = k < 1 ? { w: B.w * k, up: B.up * k, dn: B.dn * k, items: shift(B, 0, 0, k) } : B; advance(Q.up * u + 1, Q.dn * u + 1); put(Q.items, X0() + Math.max(2, (width - Q.w * u) / 2 * r.u(.55, 1)), y - off * .5, { slope: slope * .5 }); break; }
         case 'table': table(b); break;
         case 'fig': figure(b); break;
-        case 'frame': { if (!P) newPage(); if (!fresh) { if (free) dn = Math.max(dn, 3.4); else if (grid && step === 10) dn = Math.max(dn, 4.5); else space(1); } const start = P, own = !frame; if (own) frame = { segs: [], y0: 0 }; const n0 = P.items.length, y9 = y, f9 = fresh; blocks(b.kids, inset + 3.5);
-          if (own) { const f = frame, first = P.items.length ? (f.segs.length ? null : start) : start; frame = null; f.segs.push([P, f.segs.length ? f.y0 : 0, y + Math.max(dn, 2) + 1.6]);
-            f.segs.forEach(([p, a, z], i) => { if (i === 0) { const ys = p.items.slice(p === start ? n0 : 0).filter(q => !q.kind).map(q => q.y0 - (q.y + q.s * Math.max(...q.K.map(k => k[1]))) * u); a = Math.min(...ys, z - 6) - 2; } const sv = P; P = p; const xl = X0() + inset - .5, xr = X0() + width - inset + .5, j = () => r.n(.5), ln = (q, w, e, t) => put([{ K: drawLine(q / u, -w / u, e / u, -t / u, r, st.ruler ? .9 : .2), x: 0, y: 0, s: 1, line: 3, ink: accent || undefined }], 0, 0); ln(xl + j(), a + j(), xr + j(), a + j()); ln(xr + j(), a + j(), xr + j(), z + j()); ln(xr + j(), z + j(), xl + j(), z + j()); ln(xl + j(), z + j(), xl + j(), a + j()); P = sv; }); dn = Math.max(dn, 2) + 3.2; if (y + dn > y + step * .55 && !free) dn = Math.max(dn, step * .55); } break; }
+        case 'frame': { if (!P) newPage(); if (!fresh) { if (free) dn = Math.max(dn, 3.4); else if (grid && step === 10) dn = Math.max(dn, 4.5); else space(1); if (prev && /table|frame|fig/.test(prev.t)) space(grid && step === 10 ? .5 : free ? .6 : 1); } const start = P, own = !frame; const n0 = P.items.length; if (own) frame = { segs: [], y0: 0, n0 }; const y9 = y, f9 = fresh; blocks(b.kids, inset + 3.5);
+          if (own) { const f = frame, first = P.items.length ? (f.segs.length ? null : start) : start; frame = null; f.segs.push([P, f.segs.length ? f.y0 : 0, Math.min(y + Math.max(dn, 2) + 1.6, pg.h - 2.5)]);
+            f.segs.forEach(([p, a, z], i) => { if (i === 0) { const ys = p.items.slice(p === start ? n0 : 0).filter(q => !q.kind && !q.rim).map(q => q.y0 - (q.y + q.s * Math.max(...q.K.map(k => k[1]))) * u); a = Math.min(...ys, z - 6) - 2; } const sv = P; P = p; const xl = X0() + inset - .5, xr = X0() + width - inset + .5, j = () => r.n(.5), ln = (q, w, e, t) => put([{ K: drawLine(q / u, -w / u, e / u, -t / u, r, st.ruler ? .9 : .2), x: 0, y: 0, s: 1, line: 3, ink: accent || undefined }], 0, 0); ln(xl + j(), a + j(), xr + j(), a + j()); ln(xr + j(), a + j(), xr + j(), z + j()); ln(xr + j(), z + j(), xl + j(), z + j()); ln(xl + j(), z + j(), xl + j(), a + j()); P = sv; }); dn = Math.max(dn, 2) + 3.2; if (y + dn > y + step * .55 && !free) dn = Math.max(dn, step * .55); } break; }
       }
       prev = b; blank = 0;
     }
