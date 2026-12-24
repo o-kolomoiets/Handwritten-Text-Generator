@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Конспект от руки из командной строки. Пакеты не нужны, хватает Node 18+.
 const fs = require('fs'), path = require('path'), os = require('os'), zlib = require('zlib'), { Worker, isMainThread, parentPort, workerData } = require('worker_threads'), { load } = require('../tools/files.js'), { jpeg } = require('./jpeg.js');
-const E = load(['run', 'DEF', 'PRESETS', 'PAPERS', 'PENS', 'INKS', 'MARKS', 'DESKS', 'natural', 'LAYOUT_KEYS', 'viewOf', 'pdfOf', 'zipStore', 'pngOf', 'unzip', 'docxToMarkup']);
+const E = load(['run', 'DEF', 'PRESETS', 'PAPERS', 'PENS', 'INKS', 'MARKS', 'DESKS', 'natural', 'LAYOUT_KEYS', 'viewOf', 'STYLES', 'pdfOf', 'zipStore', 'pngOf', 'unzip', 'docxToMarkup']);
 const HELP = `Конспект от руки
 
   node cli/konspekt.js конспект.md -o итог.pdf [параметры]
@@ -18,6 +18,7 @@ const HELP = `Конспект от руки
   --scene КАДР          any sheet note spread close
   --light СВЕТ          any window lamp ceil sun flash
   --desk СТОЛ           any ${Object.keys(E.DESKS).join(' ')}
+  --style СТИЛЬ         any ${Object.keys(E.STYLES).join(' ')}
   --writer N            номер почерка        --take N   другой дубль того же текста
   --shot N              номер снимка         --preset "${Object.keys(E.PRESETS).join('" | "')}"
   --hand ПОЧЕРК         cursive print mine   --profile ФАЙЛ   свой почерк, записанный на странице
@@ -39,7 +40,7 @@ function parse(argv) {
   return o;
 }
 function typed(set, base) {
-  const LIST = { paper: E.PAPERS, pen: E.PENS, ink: E.INKS, mark: E.MARKS, look: { photo: 1, scan: 1, clear: 1 }, scene: { any: 1, sheet: 1, note: 1, spread: 1, close: 1 }, light: { any: 1, window: 1, lamp: 1, ceil: 1, sun: 1, flash: 1 }, desk: { any: 1, ...E.DESKS }, hand: { cursive: 1, print: 1, mine: 1 }, accent: { none: 1, ...E.INKS } }, r = { ...base };
+  const LIST = { style: { any: 1, ...E.STYLES }, paper: E.PAPERS, pen: E.PENS, ink: E.INKS, mark: E.MARKS, look: { photo: 1, scan: 1, clear: 1 }, scene: { any: 1, sheet: 1, note: 1, spread: 1, close: 1 }, light: { any: 1, window: 1, lamp: 1, ceil: 1, sun: 1, flash: 1 }, desk: { any: 1, ...E.DESKS }, hand: { cursive: 1, print: 1, mine: 1 }, accent: { none: 1, ...E.INKS } }, r = { ...base };
   for (const k in set) { if (!(k in E.DEF)) fail(`нет настройки «${k}»`); const v = set[k], t = typeof E.DEF[k]; if (typeof v === t) r[k] = v; else if (t === 'number') { r[k] = Number(String(v).replace(',', '.')); if (!Number.isFinite(r[k])) fail(`${k}: нужно число, а не «${v}»`); } else if (t === 'boolean') r[k] = /^(1|true|yes|да|on)$/i.test(v); else r[k] = v; if (LIST[k] && !(r[k] in LIST[k])) fail(`${k}: «${r[k]}» нет, можно: ${Object.keys(LIST[k]).join(' ')}`); }
   return r;
 }
@@ -58,9 +59,9 @@ function make(job, view) {
 }
 async function main() {
   const o = parse(process.argv.slice(2)); if (!o.src) { console.log(HELP); return; } const src = await input(o.src); let set = typed(src.set || {}, E.DEF); if (o.preset) { if (!E.PRESETS[o.preset]) fail('нет такого набора: ' + o.preset); set = { ...set, ...E.PRESETS[o.preset] }; }
-  if ('writer' in o.set) Object.assign(set, E.natural(+o.set.writer || 1)); set = typed(o.set, set); const profile = o.profile ? JSON.parse(fs.readFileSync(o.profile, 'utf8')) : src.profile || null; if (set.hand === 'mine' && !profile) fail('для --hand mine нужен --profile');
+  set = typed(o.set, set); if ('writer' in o.set || 'style' in o.set || 'hand' in o.set) { const q = E.natural(set.writer, set.style === 'any' ? undefined : set.style); if (set.hand === 'print') q.slant = Math.round(q.slant * .45); for (const k in q) if (!(k in o.set)) set[k] = q[k]; } const profile = o.profile ? JSON.parse(fs.readFileSync(o.profile, 'utf8')) : src.profile || null; if (set.hand === 'mine' && !profile) fail('для --hand mine нужен --profile');
   const out = o.out || o.src.replace(/\.[^.]+$/, '') + '.pdf', ext = path.extname(out).slice(1).toLowerCase(), kind = { pdf: 'jpg', jpg: 'jpg', jpeg: 'jpg', png: 'png', svg: 'svg', gcode: 'gcode', zip: o.zip || (set.look === 'photo' ? 'jpg' : 'png') }[ext]; if (!kind || !['jpg', 'png', 'svg', 'gcode'].includes(kind)) fail('не знаю формат .' + ext);
-  const vec = kind === 'svg' || kind === 'gcode', st = { ...set }; if (vec) st.look = 'scan'; const m = { text: src.text.trim() ? src.text : ' ', st, w: { seed: set.writer, slant: set.slant, join: set.join, hand: set.hand, profile: set.hand === 'mine' ? profile : null }, want: vec ? kind : 'image', dpi: +o.dpi || 300, size: +o.px || 2250 };
+  const vec = kind === 'svg' || kind === 'gcode', st = { ...set }; if (vec) st.look = 'scan'; const m = { text: src.text.trim() ? src.text : ' ', st, w: { seed: set.writer, style: set.style === 'any' ? undefined : set.style, slant: set.slant, join: set.join, hand: set.hand, profile: set.hand === 'mine' ? profile : null }, want: vec ? kind : 'image', dpi: +o.dpi || 300, size: +o.px || 2250 };
   if (!(m.dpi >= 30 && m.dpi <= 1200)) fail('--dpi от 30 до 1200'); if (!(m.size >= 200 && m.size <= 6000)) fail('--size от 200 до 6000');
   const n = E.run({ ...m, want: 'info', view: 0 })[0].view.count, L = range(o.pages, n), job = { m, fmt: kind }, res = new Array(L.length), t0 = Date.now(); let next = 0, done = 0;
   const tick = () => { done++; if (process.stderr.isTTY) process.stderr.write(`\rлист ${done} из ${L.length}  `); }, T = vec ? 1 : Math.min(L.length, Math.max(1, os.cpus().length), 8);
