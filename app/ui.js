@@ -4,19 +4,19 @@ const KEY = 'konspekt3', HKEY = 'konspekt3-hand', pc = v => Math.round(v * 100) 
 /* ── что можно настроить: [ключ, название, раздел, варианты] ── */
 const COLORS = { blue: 'Синие', navy: 'Тёмно-синие', black: 'Чёрные', violet: 'Фиолетовые' };
 const SEG = [
-  ['style', 'Стиль', 'hand', { any: 'Любой', ...Object.fromEntries(Object.entries(STYLES).map(([k, v]) => [k, v.name])) }], ['hand', 'Склад письма', 'hand', { cursive: 'Письменный', print: 'Полупечатный', mine: 'Мой' }],
-  ['paper', 'Бумага', 'page', { grid: 'Тетрадь, клетка', gridm: 'Клетка с полями', line: 'Тетрадь, линейка', a4grid: 'А4, клетка', a4line: 'А4, линейка', dot: 'А5, точка', a4: 'А4, чистый' }],
+  ['style', 'Стиль', 'hand', { any: 'Любой', ...Object.fromEntries(Object.entries(STYLES).map(([k, v]) => [k, v.name])) }], ['hand', 'Склад письма', 'hand', { cursive: 'Письменный', print: 'Полупечатный', mine: 'Мой' }], ['fix', 'Ошибки', 'hand', { strike: 'Зачёркивать', white: 'Замазывать', any: 'По-разному' }],
+  ['paper', 'Бумага', 'page', { grid: 'Тетрадь, клетка', gridm: 'Клетка с полями', line: 'Тетрадь, линейка', a4grid: 'А4, клетка', a4line: 'А4, линейка', dot: 'А5, точка', a4: 'А4, чистый' }], ['bind', 'Тетрадь', 'page', { staple: 'На скрепках', spiral: 'На пружине' }],
   ['pen', 'Чем писать', 'page', { ball: 'Шариковая', gel: 'Гелевая', fountain: 'Перьевая', pencil: 'Карандаш' }], ['ink', 'Чернила', 'page', COLORS],
   ['accent', 'Заголовки и рамки', 'page', { none: 'Как текст', red: 'Красным', green: 'Зелёным', violet: 'Фиолетовым' }], ['mark', 'Маркер', 'page', { yellow: 'Жёлтый', green: 'Зелёный', pink: 'Розовый', orange: 'Оранжевый', blue: 'Голубой' }],
   ['look', 'Что получить', 'shot', { photo: 'Фото', scan: 'Скан', clear: 'Без фона' }],
-  ['scene', 'Что в кадре', 'photo', { any: 'Случайно', sheet: 'Лист на столе', note: 'Тетрадь', spread: 'Разворот', close: 'Вплотную' }], ['light', 'Свет', 'photo', { any: 'Случайно', window: 'Окно', lamp: 'Лампа', ceil: 'Потолок', sun: 'Солнце', flash: 'Вспышка' }], ['desk', 'Стол', 'photo', { any: 'Случайно', oak: 'Дуб', walnut: 'Орех', white: 'Белый', dark: 'Тёмный' }]
+  ['scene', 'Что в кадре', 'photo', { any: 'Случайно', sheet: 'Лист на столе', note: 'Тетрадь', spread: 'Разворот', close: 'Вплотную' }], ['light', 'Свет', 'photo', { any: 'Случайно', window: 'Окно', lamp: 'Лампа', ceil: 'Потолок', sun: 'Солнце', flash: 'Вспышка' }], ['desk', 'Стол', 'photo', { any: 'Случайно', ...DESKS }]
 ];
 const SL = [
-  ['size', 'Высота букв', 1.8, 4, .1, v => v.toFixed(1).replace('.', ',') + ' мм', 'hand'], ['slant', 'Наклон', -20, 40, 1, v => Math.round(v) + '°', 'hand'], ['join', 'Слитность', 0, 1, .05, pc, 'hand'], ['mess', 'Небрежность', 0, 1, .05, pc, 'hand'], ['speed', 'Скорость руки', 0, 1, .05, pc, 'hand'], ['wave', 'Кривизна строк', 0, 1, .05, pc, 'hand'], ['space', 'Пробелы', .6, 1.6, .05, pc, 'hand'], ['nib', 'Толщина линии', .6, 1.6, .05, pc, 'hand'], ['errors', 'Помарки', 0, 1, .05, pc, 'hand'], ['tired', 'Усталость к концу', 0, 1, .05, pc, 'hand'], ['abbr', 'Сокращать слова', 0, 1, .05, pc, 'hand'],
+  ['size', 'Высота букв', 1.8, 4, .1, v => v.toFixed(1).replace('.', ',') + ' мм', 'hand'], ['slant', 'Наклон', -20, 40, 1, v => Math.round(v) + '°', 'hand'], ['join', 'Слитность', 0, 1, .05, pc, 'hand'], ['mess', 'Небрежность', 0, 1, .05, pc, 'hand'], ['speed', 'Скорость руки', 0, 1, .05, pc, 'hand'], ['wave', 'Кривизна строк', 0, 1, .05, pc, 'hand'], ['space', 'Пробелы', .6, 1.6, .05, pc, 'hand'], ['nib', 'Толщина линии', .6, 1.6, .05, pc, 'hand'], ['errors', 'Помарки', 0, 1, .05, pc, 'hand'], ['tired', 'Усталость к концу', 0, 1, .05, pc, 'hand'], ['abbr', 'Сокращать слова', 0, 1, .05, pc, 'hand'], ['dry', 'Ручка кончается', 0, 1, .05, pc, 'hand'],
   ['wear', 'Потёртость и пятна', 0, 1, .05, pc, 'page'],
   ['bend', 'Изгибы листа', 0, 1, .05, pc, 'photo'], ['crump', 'Помятость', 0, 1, .05, pc, 'photo'], ['shade', 'Тени от рук и окна', 0, 1, .05, pc, 'photo'], ['tilt', 'Угол съёмки', 0, 1, .05, pc, 'photo'], ['cam', 'Шум и размытие', 0, 1, .05, pc, 'photo']
 ];
-const CK = [['sides', 'Писать на обеих сторонах листа', 'page'], ['nums', 'Номера страниц', 'page'], ['ruler', 'Таблицы и рамки по линейке', 'page'], ['chap', 'Каждую тему — с новой страницы', 'page'], ['indent', 'Красная строка', 'page'], ['dense', 'Плотно: писать на каждой линии', 'page'], ['objects', 'Ручка или карандаш рядом', 'photo']];
+const CK = [['sides', 'Писать на обеих сторонах листа', 'page'], ['nums', 'Номера страниц', 'page'], ['ruler', 'Таблицы и рамки по линейке', 'page'], ['chap', 'Каждую тему — с новой страницы', 'page'], ['indent', 'Красная строка', 'page'], ['dense', 'Плотно: писать на каждой линии', 'page'], ['punch', 'Дырки от дырокола', 'page'], ['objects', 'Ручка, карандаш и другие вещи рядом', 'photo'], ['thumb', 'Палец придерживает лист', 'photo']];
 /* ── конспекты: у каждого свой текст и свои настройки ── */
 let docs = [], cur = 0, S = { ...DEF, text: '' }, mine = null, pages = 1, zoom = false, saveT = 0;
 const clean = o => { const r = {}; for (const k in DEF) r[k] = o && typeof o[k] === typeof DEF[k] ? o[k] : DEF[k]; for (const [k, , , v] of SEG) if (!(r[k] in v)) r[k] = DEF[k]; for (const [k, , a, b] of SL) r[k] = Math.max(a, Math.min(b, r[k])); r.page = Math.max(0, Math.floor(r.page) || 0); return r; };
@@ -42,8 +42,8 @@ let W = null, W2 = null, seq = 0; const wait = new Map(), src = ['engine', 'work
 function mk() { try { const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); w.onmessage = e => { const d = e.data; if (d.extra) { if (d.extra === inkId && gpu && !exporting) { upExtras(d); request(); } return; } const f = wait.get(d.id); wait.delete(d.id); f && f(d); }; w.onerror = () => { W = null; const q = [...wait]; wait.clear(); for (const [, f] of q) f({ retry: true }); }; return w; } catch (e) { return null; } }
 W = mk();
 const local = m => { try { return { id: m.id, ...run({ ...m, all: true })[0] }; } catch (e) { return { err: e.message }; } };
-const INKK = [...new Set([...LAYOUT_KEYS, 'pen', 'nib', 'wear'])], SHOTK = ['look', 'shot', 'scene', 'light', 'desk', 'bend', 'crump', 'shade', 'tilt', 'cam', 'objects'];
-function stOf(x) { const st = {}; for (const k of [...INKK, ...SHOTK]) st[k] = S[k]; return { ...st, ...x }; }
+const INKK = [...new Set([...LAYOUT_KEYS, 'pen', 'nib', 'wear'])], SHOTK = ['look', 'shot', 'scene', 'light', 'desk', 'bend', 'crump', 'shade', 'tilt', 'cam', 'objects', 'thumb'];
+function stOf(x) { const st = { who: S.writer }; for (const k of [...INKK, ...SHOTK]) st[k] = S[k]; return { ...st, ...x }; }
 const isMine = () => S.hand === 'mine' && !!mine && Object.keys(mine.letters).length > 0, isPhoto = () => S.look === 'photo', isSpread = () => isPhoto() && S.scene === 'spread' && !!PAPERS[S.paper].book, pairs = () => isSpread() && S.sides, viewIx = () => pairs() ? Math.ceil(S.page / 2) : S.page;
 const styleArg = () => S.style === 'any' ? undefined : S.style, writerOf = () => ({ seed: S.writer, style: styleArg(), slant: S.slant, join: S.join, hand: S.hand === 'mine' && !isMine() ? 'cursive' : S.hand, profile: isMine() ? mine : null });
 function ask(o) { const m = { id: ++seq, text: S.text.trim() ? S.text : ' ', st: stOf(), w: writerOf(), view: viewIx(), pics: picsUsed(), pv: picsUsed() ? cur + '.' + picRev : 0, ...o }; const w = o.back ? W2 ??= mk() || W : W; return new Promise(res => { if (!w) { setTimeout(() => res(local(m)), 10); return; } wait.set(m.id, r => res(r.retry ? local(m) : r)); w.postMessage(m); }); }
@@ -54,7 +54,7 @@ let _lt = null, _ti = 0; const tid = () => { if (S.text !== _lt) { _lt = S.text;
 const say = t => { $('msg').textContent = t; }, note = t => { say(t); noteT = performance.now(); };
 const layKey = () => JSON.stringify([tid(), picRev, S.writer, S.style, S.slant, S.join, S.hand, isMine() ? mine.id + '.' + mine.rev : '', ...LAYOUT_KEYS.map(k => S[k])]);
 const inkKey = () => JSON.stringify([tid(), picRev, S.writer, S.style, S.slant, S.join, S.hand, isMine() ? mine.id + '.' + mine.rev : '', isPhoto(), isSpread(), viewIx(), ...INKK.map(k => S[k])]), needDpi = () => zoom ? 300 : isSpread() ? 170 : 200;
-function upInk(r, k, dpi) { gpu.ink('D', r.D); gpu.ink('DB', null); gpu.ink('DP', null); ink = { key: k, paper: r.paper, spread: r.view.spread, flip: r.view.flip, leaf: r.view.v, low: r.low, dpi, n: (ink?.n || 0) + 1 }; upExtras(r); }
+function upInk(r, k, dpi) { gpu.ink('D', r.D); gpu.ink('DB', null); gpu.ink('DP', null); ink = { key: k, paper: r.paper, spread: r.view.spread, flip: r.view.flip, leaf: r.view.v, low: r.low, side: r.side, dpi, n: (ink?.n || 0) + 1 }; upExtras(r); }
 function upExtras(r) { for (const k of ['DB', 'DP']) if (k in r) gpu.ink(k, r[k]); if (ink) ink.n++; }
 function request() { if (!raf) raf = requestAnimationFrame(frame); }
 function frame() { raf = 0; if (exporting) return; if (mode === 'cpu') return void cpuDraw(); if (mode === 'boot') { if (!early) getInk(); return; } if (ink?.key !== inkKey() || ink.dpi < needDpi()) getInk(); if (ink && ink.paper === S.paper && ink.spread === isSpread()) paint(false); }
@@ -79,8 +79,8 @@ async function paint(fine) {
   const k = JSON.stringify([ink.n, w, zoom, ph ? 0 : scanS(), ...SHOTK.map(k => S[k]), S.pen, S.ink, S.wear]); if (k === painted) return;
   if (painting) { again = true; return; } painting = true; painted = k; clearTimeout(idle); $('wrap').classList.add('draft'); // пока снимок не готов начисто
   try {
-    const st = stOf({ leaf: ink.leaf }), R = ph ? gpu.photo(st, w, { flip: ink.flip, low: ink.low, quick: w < full }) : gpu.scan(st, scanS(), { verso: ink.flip }); cv.style.width = zoom ? (ph ? full * AR() : R.w) + 'px' : ''; $('wrap').classList.toggle('land', isSpread());
-    const ms = await gpu.done1(); if (ph && w > 300) { const q = ms / (w * w * 4 / 3); cost = cost ? cost * .6 + q * .4 : q; } toSpot(); $('wrap').classList.toggle('draft', w < full); if (w < full) idle = setTimeout(() => paint(true), 160);
+    const st = stOf({ leaf: ink.leaf }), R = ph ? gpu.photo(st, w, { flip: ink.flip, low: ink.low, side: ink.side, quick: w < full }) : gpu.scan(st, scanS(), { verso: ink.flip }); cv.style.width = zoom ? (ph ? full * AR() : R.w) + 'px' : ''; $('wrap').classList.toggle('land', isSpread());
+    const ms = await gpu.done1(); if (w === full && gpu?.par) gpu.extra(); if (ph && w > 300) { const q = ms / (w * w * 4 / 3); cost = cost ? cost * .6 + q * .4 : q; } toSpot(); $('wrap').classList.toggle('draft', w < full); if (w < full) idle = setTimeout(() => paint(true), 160);
   } catch (e) { console.error(e); painting = false; toCPU(); return; }
   painting = false; if (again) { again = false; request(); }
 }
@@ -119,7 +119,7 @@ function change() { if (gridOn) grid(false); noteT = -1e9; if (mode !== 'boot') 
 addEventListener('resize', request); addEventListener('pagehide', () => { clearTimeout(saveT); persist(); });
 
 /* ── панель ── */
-const segH = ([k, n, , o]) => { const c = Object.keys(o).length; return `<div class="row"><span id="l-${k}">${n}</span><div class="seg${c === 4 || (c > 6) ? ' q' : c > 4 ? ' t' : ''}" role="group" aria-labelledby="l-${k}">${Object.entries(o).map(([v, t]) => `<button type="button" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div></div>`; };
+const segH = ([k, n, , o]) => { const c = Object.keys(o).length; return `<div class="row" id="r-${k}"><span id="l-${k}">${n}</span><div class="seg${c === 4 || (c > 6) ? ' q' : c > 4 ? ' t' : ''}" role="group" aria-labelledby="l-${k}">${Object.entries(o).map(([v, t]) => `<button type="button" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div></div>`; };
 const slH = ([k, n, a, b, s]) => `<label class="sl" id="r-${k}" for="s-${k}"><span>${n}</span><input type="range" id="s-${k}" data-k="${k}" min="${a}" max="${b}" step="${s}"><output id="o-${k}" for="s-${k}"></output></label>`;
 const group = g => SEG.filter(x => x[2] === g).map(segH).join('') + (SL.some(x => x[6] === g) ? `<div class="sls">${SL.filter(x => x[6] === g).map(slH).join('')}</div>` : '') + (CK.some(x => x[2] === g) ? `<div>${CK.filter(x => x[2] === g).map(([k, n]) => `<label class="ck"><input type="checkbox" data-c="${k}">${n}</label>`).join('')}</div>` : '');
 $('p-hand').innerHTML = `<div class="row"><span id="l-pre">Кто пишет</span><div class="seg q" role="group" aria-labelledby="l-pre">${Object.keys(PRESETS).map(n => `<button type="button" data-p="${n}">${n}</button>`).join('')}</div></div><div class="num" id="r-writer"><label for="writer">Почерк №</label><input type="number" id="writer" min="1" max="999999" inputmode="numeric"><span class="hint">один номер — один человек</span></div>` + group('hand').replace('<div class="sls">', '<button class="btn" id="ownOpen">Записать мой почерк</button><div class="sls">');
@@ -129,7 +129,7 @@ function sync() {
   for (const b of document.querySelectorAll('.panel [data-k][data-v]')) b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v); for (const b of document.querySelectorAll('.panel [data-c]')) b.checked = S[b.dataset.c]; for (const b of document.querySelectorAll('.panel [data-p]')) b.setAttribute('aria-pressed', Object.entries(PRESETS[b.dataset.p]).every(([k, v]) => S[k] === v));
   for (const [k, , , , , f] of SL) { $('s-' + k).value = S[k]; $('o-' + k).textContent = f(+S[k]); }
   const f = isPhoto(); $('g-photo').hidden = !f; $('noPhoto').hidden = f; $('newShot').hidden = !f; $('newWriter').hidden = $('r-writer').hidden = $('r-slant').hidden = isMine(); $('ownOpen').textContent = mine && Object.keys(mine.letters).length ? 'Дописать мой почерк' : 'Записать мой почерк'; $('undo').disabled = !hist.length;
-  for (const b of document.querySelectorAll('[data-k=scene]')) b.hidden = !PAPERS[S.paper].book && (b.dataset.v === 'note' || b.dataset.v === 'spread');
+  $('r-bind').hidden = !PAPERS[S.paper].book; for (const b of document.querySelectorAll('[data-k=scene]')) b.hidden = !PAPERS[S.paper].book && (b.dataset.v === 'note' || b.dataset.v === 'spread');
   $('doc').innerHTML = docs.map((d, i) => `<option value="${i}"${i === cur ? ' selected' : ''}>${esc(d.name)}</option>`).join(''); $('docName').value = docs[cur]?.name || ''; $('docDel').disabled = docs.length < 2; menuH();
 }
 const hist = []; function remember() { hist.push({ writer: S.writer, slant: S.slant, join: S.join, take: S.take, shot: S.shot }); if (hist.length > 60) hist.shift(); }
@@ -243,7 +243,7 @@ const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 
 const fname = () => ([...docs[cur].name.toLowerCase()].map(c => TR[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'konspekt');
 const QUAL = { 2250: 'Высокое, 2250 × 3000', 1500: 'Среднее, 1500 × 2000', 1100: 'Компактное, 1100 × 1467' }; let qual = 2250;
 async function sheet(view, type, q) {
-  const size = qual, dpi = qual === 2250 ? 300 : qual === 1500 ? 200 : 150; let r; if (gpu) { const m = await ask({ want: 'ink', dpi: Math.min(300, size / 6.6 | 0), view, all: true }); if (m.err) throw Error(m.err); upInk(m, 'export', 300); const st = stOf({ leaf: ink.leaf }), o = { flip: m.view.flip, verso: m.view.flip, low: m.low, out: true }; r = { ...(isPhoto() ? gpu.photo(st, size, o) : gpu.scan(st, dpi / 25.4, o)), pages: m.pages, view: m.view }; } else r = await ask({ want: 'image', view, dpi, size }); if (r.err) throw Error(r.err);
+  const size = qual, dpi = qual === 2250 ? 300 : qual === 1500 ? 200 : 150; let r; if (gpu) { const m = await ask({ want: 'ink', dpi: Math.min(300, size / 6.6 | 0), view, all: true }); if (m.err) throw Error(m.err); upInk(m, 'export', 300); const st = stOf({ leaf: ink.leaf }), o = { flip: m.view.flip, verso: m.view.flip, low: m.low, side: m.side, out: true }; r = { ...(isPhoto() ? gpu.photo(st, size, o) : gpu.scan(st, dpi / 25.4, o)), pages: m.pages, view: m.view }; } else r = await ask({ want: 'image', view, dpi, size }); if (r.err) throw Error(r.err);
   const c = document.createElement('canvas'); c.width = r.w; c.height = r.h; const x = c.getContext('2d'); x.putImageData(new ImageData(new Uint8ClampedArray(r.buf), r.w, r.h), 0, 0); if (type === 'image/jpeg' && S.look === 'clear') { x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, r.w, r.h); }
   const b = await new Promise(f => c.toBlob(f, type, q)); c.width = c.height = 0; if (!b) throw Error('браузеру не хватило памяти'); return { data: new Uint8Array(await b.arrayBuffer()), w: r.w, h: r.h, mm: r.mm, dpi };
 }

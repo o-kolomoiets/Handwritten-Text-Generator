@@ -18,8 +18,14 @@ const JOBS = {
   },
   // один и тот же текст, разные снимки
   snimki() {
-    const set = [['sheet', 'sun', 'oak', 101, 'propis'], ['note', 'lamp', 'dark', 44, 'delovoy'], ['close', 'window', 'walnut', 5, 'krugly'], ['sheet', 'flash', 'white', 31, 'ostry'], ['note', 'ceil', 'oak', 23, 'vlevo'], ['sheet', 'window', 'walnut', 9, 'razmah']];
-    gif('snimki.gif', 5, 480, (next, at, count) => set.forEach(([scene, light, desk, shot, style], i) => { const [r] = E.run({ text: S[0], st: { ...E.DEF, scene, light, desk, shot, cam: .1 }, w: { seed: 50 + i, style, ...E.natural(50 + i, style) }, view: 0, want: 'image', size: 480 }), f = next(); png(f, new Uint8ClampedArray(r.buf), r.w, r.h); for (let k = 0; k < 6; k++) fs.copyFileSync(f, next()); }));
+    const set = [['sheet', 'sun', 'oak', 101, 'propis'], ['note', 'lamp', 'dark', 44, 'delovoy'], ['note', 'window', 'stone', 12, 'krugly', { thumb: true }], ['sheet', 'flash', 'white', 31, 'ostry'], ['note', 'ceil', 'walnut', 5, 'vlevo', { bind: 'spiral' }], ['sheet', 'window', 'cloth', 9, 'razmah'], ['note', 'any', 'any', 14, 'propis']];
+    gif('snimki.gif', 5, 480, (next, at, count) => set.forEach(([scene, light, desk, shot, style, more], i) => { const [r] = E.run({ text: S[0], st: { ...E.DEF, scene, light, desk, shot, cam: .1, ...more }, w: { seed: 50 + i, style, ...E.natural(50 + i, style) }, view: 0, want: 'image', size: 480 }), f = next(); png(f, new Uint8ClampedArray(r.buf), r.w, r.h); for (let k = 0; k < 6; k++) fs.copyFileSync(f, next()); }));
+  },
+  // что бывает в кадре: шесть снимков в два ряда
+  veshi() {
+    const set = [{ scene: 'note', bind: 'spiral', desk: 'walnut', shot: 5 }, { scene: 'note', thumb: true, desk: 'cloth', shot: 12 }, { scene: 'sheet', thumb: true, desk: 'stone', shot: 7 }, { scene: 'note', shot: 14 }, { scene: 'sheet', bind: 'spiral', desk: 'dark', shot: 7 }, { scene: 'sheet', paper: 'a4', punch: true, desk: 'oak', shot: 3 }], w = 460, h = Math.round(w * 4 / 3), g = 8, W = w * 3 + g * 2, H = h * 2 + g, px = new Uint8ClampedArray(W * H * 4).fill(255);
+    set.forEach((o, i) => { const [r] = E.run({ text: S[(i * 2) % 5], st: { ...E.DEF, ...o }, w: { seed: 20 + i * 3, ...E.natural(20 + i * 3) }, view: 0, want: 'image', size: w }), a = new Uint8ClampedArray(r.buf), X = i % 3 * (w + g), Y = (i / 3 | 0) * (h + g); for (let y = 0; y < r.h && y < h; y++) px.set(a.subarray(y * r.w * 4, (y + 1) * r.w * 4), ((Y + y) * W + X) * 4); });
+    const f = path.join(os.tmpdir(), 'veshi.png'); png(f, px, W, H); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', f, '-q:v', '3', path.join(out, 'veshi.jpg')]); fs.unlinkSync(f); console.log('veshi.jpg');
   },
   // все стили на одном листе
   stili() {

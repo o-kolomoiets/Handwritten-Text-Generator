@@ -7,7 +7,7 @@ const PRESETS = {
 };
 const DEF = {
   writer: 54, style: 'propis', take: 4, page: 0, hand: 'cursive', paper: 'gridm', pen: 'ball', ink: 'blue', accent: 'none', mark: 'yellow', look: 'photo',
-  size: 2.6, slant: 15, join: .9, space: 1, nib: 1, ...PRESETS['Обычный студент'], sides: true, nums: true, indent: true, dense: false, chap: false, objects: true,
+  size: 2.6, slant: 15, join: .9, space: 1, nib: 1, ...PRESETS['Обычный студент'], sides: true, nums: true, indent: true, dense: false, chap: false, objects: true, fix: 'strike', dry: 0, bind: 'staple', punch: false, thumb: false,
   shot: 101, scene: 'any', light: 'any', desk: 'any', bend: .5, crump: .3, shade: .6, tilt: .4, cam: .35
 };
 // наклон и слитность, с которыми пишет человек с этим номером
