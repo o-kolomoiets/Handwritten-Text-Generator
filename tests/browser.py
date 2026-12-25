@@ -68,6 +68,9 @@ def suite(p, args, gl):
     g.click('#t-shot')
     for v in ('sheet', 'note', 'spread', 'close'):
         g.click(f'[data-k=scene][data-v={v}]'); idle(g); s = pic(g); check(f'кадр «{v}»', (s.width > s.height) == (v == 'spread') and np.asarray(s).std() > 12, s.size)
+    g.click('[data-k=scene][data-v=note]')
+    for name, sel in (('палец', '[data-c=thumb]'), ('камень', '[data-k=desk][data-v=stone]'), ('скатерть', '[data-k=desk][data-v=cloth]')): a = np.asarray(pic(g)).astype(int); g.click(sel); idle(g); check('на снимке ' + name, abs(np.asarray(pic(g)).astype(int) - a).mean() > .8)
+    g.click('#t-page'); a = np.asarray(pic(g)).astype(int); g.click('[data-k=bind][data-v=spiral]'); idle(g); check('тетрадь на пружине', abs(np.asarray(pic(g)).astype(int) - a).mean() > 2); shots and g.screenshot(path=str(shots / f'{tag}-spiral.png')); g.click('[data-k=bind][data-v=staple]'); g.click('#t-shot'); g.click('[data-c=thumb]'); g.click('[data-k=desk][data-v=any]')
     g.click('[data-k=scene][data-v=any]'); g.click('[data-k=look][data-v=scan]'); idle(g); check('скан', np.asarray(pic(g)).mean() > 215); g.click('[data-k=look][data-v=photo]')
     g.click('#t-page')
     for v in ('line', 'a4', 'dot', 'gridm'): g.click(f'[data-k=paper][data-v={v}]'); check(f'бумага «{v}»', idle(g))

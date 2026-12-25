@@ -30,7 +30,7 @@ function strokesOf(page, W, st) {
   return page.done = page.items.map(q => {
     const t = trajectory(keysOf(page, q), W, rng(q.seed), { mess: q.mess, speed: q.speed, line: q.line }), tan = q.line ? 0 : tan0, { x0, y0, x, y, s, u, ws, slope } = q;
     for (const p of t) { const X = x + s * (p[0] + p[1] * tan), Y = y + s * p[1], px = x0 + X * u; p[1] = y0 - Y * u - ws * X * u - slope * X * u; p[0] = px; if (q.line) p[2] = .55 + .45 * p[2]; }
-    return { p: t, ch: q.ch, w: q.w || 1, kind: q.kind };
+    return { p: t, ch: q.ch, w: q.w || 1, kind: q.kind, under: q.under, dry: q.dry };
   });
 }
 
@@ -42,10 +42,10 @@ const keysOf = (p, q) => { if (q.K) return q.K; const o = new Array(q.n), a = p.
 function layout(text, W, st, limit = 0) {
   const pg = PAPERS[st.paper], r = rng(hash(st.take + '|' + W.seed)), ra = rng(hash('abbr' + st.take)), u = st.size / 100, doc = parseMarkup(text), grid = pg.rule === 'grid' || pg.rule === 'dot', free = pg.rule === 'none';
   const unit = free ? 0 : pg.rp, step = grid ? (st.size <= 2.1 || st.dense ? 5 : 10) : free ? Math.max(6.2, st.size * 3.3) * (st.dense ? .84 : 1) : pg.step;
-  const hasNote = c => c && c.some(q => q.t === 'note'), notes = text.includes('[[') && JSON.stringify(doc).includes('"t":"note"'), ownMargin = notes && !pg.margin, right = pg.right + (ownMargin ? 20 : 0), width = pg.w - pg.left - right, bottom = pg.h - (pg.rule === 'line' ? 4 : 6.5);
+  const hasNote = c => c && c.some(q => q.t === 'note'), notes = text.includes('[[') && JSON.stringify(doc).includes('"t":"note"'), ownMargin = notes && !pg.margin, right = pg.right + (ownMargin ? 20 : 0), left = Math.max(pg.left, st.bind === 'spiral' && pg.book ? 12.5 : 0, st.punch ? 17.5 : 0), width = pg.w - left - right, bottom = pg.h - (pg.rule === 'line' ? 4 : 6.5);
   const flat = st.ruler ? .88 : .05, pages = [], accent = st.accent && st.accent !== 'none' ? st.accent : null, tablePencil = r.p(.35);
   let P = null, y = 0, dn = 0, fresh = true, slope = 0, drift = r.n(.4), wob = 0, lines = 0, frame = null, noteY = 0, cur = st, off = 0;
-  const X0 = () => (P.verso ? right : pg.left);                          // у левой страницы поля слева
+  const X0 = () => (P.verso ? right : left);                          // у левой страницы поля слева
   const mood = () => { const t = (st.tired || 0) * Math.min(1, lines / 90); cur = t ? { ...st, mess: Math.min(1, st.mess + t * .42), speed: Math.min(1.25, st.speed + t * .4), wave: Math.min(1.2, st.wave + t * .35) } : st; };
   const newPage = () => {
     if (frame && P && (frame.segs.length || P.items.length > frame.n0)) frame.segs.push([P, frame.y0, Math.min(y + dn + 2, pg.h - 2.5)]); // рамка, не начатая на прошлой странице, туда и не попадает
@@ -57,7 +57,7 @@ function layout(text, W, st, limit = 0) {
   // положить штрихи на страницу: x0, y0 — мм, базовая линия
   const put = (items, x0, y0, o = {}) => {
     for (const q of items) {
-      const mk = q.kind === 'mark'; if (mk) P.mark = st.mark || 'yellow'; const it = { K: q.K, x: q.x, y: q.y, s: q.s, x0, y0, u, ws: o.ws || 0, slope: o.slope || 0, line: q.line || 0, ch: mk ? -1 : chan(q.ink || o.ink), w: q.w || 1, kind: mk ? 'mark' : undefined, rim: q.rim, mess: q.line ? cur.mess * .4 : cur.mess, speed: q.line ? .3 : o.speed ?? cur.speed, seed: (r() * 4294967296) >>> 0 };
+      const mk = q.kind === 'mark'; if (mk) P.mark = st.mark || 'yellow'; const it = { K: q.K, x: q.x, y: q.y, s: q.s, x0, y0, u, ws: o.ws || 0, slope: o.slope || 0, line: q.line || 0, ch: mk ? -1 : chan(q.ink || o.ink), w: q.w || 1, kind: mk ? 'mark' : undefined, rim: q.rim, mess: q.line ? cur.mess * .4 : cur.mess, speed: q.line ? .3 : o.speed ?? cur.speed, seed: (r() * 4294967296) >>> 0 }; if (o.under) it.under = 1; if (o.dry || q.dry) it.dry = o.dry || q.dry;
       P.items.push(it); if ((o.bold || q.bold) && !q.line) for (let k = 0; k < 2; k++) P.items.push({ ...it, x: it.x + r.n(1.6) + 1.6, y: it.y + r.n(1.4), seed: (r() * 4294967296) >>> 0 });
     }
   };
@@ -96,21 +96,22 @@ function layout(text, W, st, limit = 0) {
 
   // слова → строки шириной width (единицы); первая строка с отступом first
   const flow = (words, o) => {
-    const sz = o.sz || 1, out = [], maxW = o.width; let L = null, x = 0, limit = 0; const nl = first => { L = { els: [], deco: [], w: 0, up: 130 * sz, dn: 50 * sz, notes: [], x0: first ? o.first || 0 : 0 }; out.push(L); x = L.x0; limit = maxW + r.n(1.6) / u * (o.tight ? .2 : 1); };
+    const sz = o.sz || 1, out = [], maxW = o.width; let L = null, x = 0, limit = 0; const nl = first => { L = { els: [], deco: [], fix: [], w: 0, up: 130 * sz, dn: 50 * sz, notes: [], x0: first ? o.first || 0 : 0 }; out.push(L); x = L.x0; limit = maxW + r.n(1.6) / u * (o.tight ? .2 : 1); };
     const gap = () => 116 * W.word * st.space * sz * (o.tight ? .82 : 1) * Math.max(.78, 1 + r.n(.15 + .14 * cur.mess));
     const add = b => { for (const e of b.els) { L.els.push({ ...e, x: x + e.x }); if (e.t !== 'text') { L.up = Math.max(L.up, e.B.up); L.dn = Math.max(L.dn, e.B.dn); } } x += b.w; L.w = x; };
     nl(true);
     for (const w of words) {
-      const one = w.segs.length === 1 && w.segs[0].t === 'text' ? w.segs[0] : null, len = one ? [...one.s].length : 0, clean = one && !one.style.x && !o.neat; let g = L.els.length ? w.near ? 36 * sz : gap() : 0;
+      const one = w.segs.length === 1 && w.segs[0].t === 'text' ? w.segs[0] : null, len = one ? [...one.s].length : 0, clean = one && !one.style.x && !o.neat; let g = L.els.length ? w.near ? 36 * sz : gap() : 0, b = null;
       if (clean && st.errors > 0 && len > 3 && r.p(st.errors * .10)) {
         const kind = r();
         if (kind < .5 && len > 4) { // начал, зачеркнул, переписал
           const a = [...one.s].filter(isL), k = Math.min(a.length - 1, 2 + Math.floor(r() * 4)), t = a.slice(0, k); if (r.p(.6) && k > 2) [t[k - 1], t[k - 2]] = [t[k - 2], t[k - 1]];
-          if (t.length) { const B = wordBox(t.join(''), W, r, cur, { s: sz }); if (x + g + B.w < limit - 200) { x += g; L.deco.push(...scratchItems(x, B.w, sz)); add({ els: [{ B, x: 0, style: one.style, t: 'text' }], w: B.w }); g = gap(); } }
+          if (t.length) { const B = wordBox(t.join(''), W, r, cur, { s: sz }); if (st.fix === 'white' || st.fix === 'any' && r.p(.5)) { b = wordOf(w, sz); if (x + g + Math.max(b.w, B.w) < limit) { L.fix.push([x + g, B.w, sz]); L.els.push({ B, x: x + g, style: one.style, t: 'text', under: 1 }); } } // замазал и написал поверх
+          else if (x + g + B.w < limit - 200) { x += g; L.deco.push(...scratchItems(x, B.w, sz)); add({ els: [{ B, x: 0, style: one.style, t: 'text' }], w: B.w }); g = gap(); } }
         } else if (kind < .8) one.fix = 1 + Math.floor(r() * (len - 2));                    // буква исправлена поверх
         else if (L.els.length && /^[\p{L}]+$/u.test(one.s) && len < 9) { x += g * .7; if (x < limit - 60) { add({ els: [{ B: insBox(one.s, sz), x: 0, style: one.style, t: 'ins' }], w: 30 * sz }); L.notes.push(...w.notes); continue; } } // забыл слово и вписал сверху
       }
-      let b = wordOf(w, sz);
+      b = b || wordOf(w, sz);
       if (x + g + b.w > limit + r.u(0, 3) / u * (o.tight ? 0 : .5) && L.els.length) {
         const room = limit + 2 / u - x - g; let done = false;
         if (one && !one.style.x && !o.neat && room > 380 * sz) for (const [p, q] of hyphen(one.s).reverse()) { const A = wordOf({ segs: [{ ...one, s: p, fix: undefined }] }, sz); if (A.w <= room && r.p(.85)) { x += g; add(A); nl(); b = wordOf({ segs: [{ ...one, s: q, fix: undefined }] }, sz); done = true; break; } }
@@ -130,7 +131,8 @@ function layout(text, W, st, limit = 0) {
   const setLine = (l, x0, o = {}) => {
     const y0 = y - off; let k = 0;
     for (const q of l.deco) if (q.kind === 'mark') put([q], x0, y0, { slope });
-    for (const e of l.els) { wob = wob * .6 + r.n(.08 + .26 * cur.wave) * st.size / 2.6 * (o.calm || 1); const ws = r.n(.004 + .012 * cur.wave); put(e.B.items, x0 + e.x * u, y0 - slope * (e.x * u) + wob, { ws, slope, ink: e.style.ink || o.ink, bold: !!e.style.b || o.bold }); k++; }
+    if (l.fix) for (const [x, w, sz] of l.fix) { const h = st.size * sz, c = x + w / 2; (P.fix = P.fix || []).push([x0 + c * u + r.n(.3), y0 - slope * c * u - h * .56, w * u / 2 + r.u(.4, 1.1), Math.max(1.9, h * .84 + .35 + r.n(.12)), -slope + r.n(.02), Math.floor(r() * 90) + 1, W.seed % 4 === 1 ? 1 : 0]); }
+    for (const e of l.els) { if (e.under) { put(e.B.items, x0 + e.x * u, y0 - slope * (e.x * u) + r.n(.12), { ws: r.n(.01), slope, ink: e.style.ink || o.ink, under: 1 }); continue; } const dry = st.dry ? dryStep() : 0; wob = wob * .6 + r.n(.08 + .26 * cur.wave) * st.size / 2.6 * (o.calm || 1); const ws = r.n(.004 + .012 * cur.wave); put(e.B.items, x0 + e.x * u, y0 - slope * (e.x * u) + wob, { ws, slope, ink: e.style.ink || o.ink, bold: !!e.style.b || o.bold, dry }); if (dry === 1) { scribble(y0); put(e.B.items, x0 + e.x * u + r.n(.12), y0 - slope * (e.x * u) + wob + r.n(.1), { ws, slope, ink: e.style.ink || o.ink }); } k++; }
     for (const q of l.deco) if (q.kind !== 'mark') put([{ ...q, w: q.hard ? 1.05 : 1 }], x0, y0, { slope, ink: q.ink || o.ink, speed: 1 });
     if (l.notes.length && !o.cell) margin(l.notes);
   };
@@ -140,10 +142,18 @@ function layout(text, W, st, limit = 0) {
       let dx = x; if (o.align === 'center') dx += (width - x - l.w * u) / 2; if (o.align === 'right') dx += width - x - l.w * u - Math.abs(r.n(2)); setLine(l, X0() + drift * (o.align ? .3 : 1) + (free ? lines % 40 * .05 : 0) + dx, o); if (!i && o.before) o.before(X0() + drift + x, y - off); if (o.each) o.each(l, X0() + drift + dx, y - off); });
     return L.length;
   };
+  /* ручка заканчивается: несколько слов всё бледнее, потом её расписывают на полях и обводят последнее слово */
+  const rd = rng(hash('dry' + st.take)), dryWait = () => Math.round(rd.u(40, 110) / Math.max(.05, st.dry || 0)); let dryIn = Math.round(dryWait() * rd.u(.3, 1)), dryN = 0, dryK = 0;
+  const dryStep = () => { if (st.pen === 'pencil' || dryIn-- > 0) return 0; if (!dryN) { dryN = 6 + Math.floor(rd() * 9); dryK = 0; } if (++dryK >= dryN) { dryIn = dryWait(); dryN = 0; return 1; } return .15 + .75 * dryK / dryN; };
+  const scribble = y0 => {
+    const m = pg.margin, zone = m || ownMargin ? P.verso ? [3, (m ? pg.w - m : right - 5) - 3] : [(m || pg.w - right + 5) + 3, pg.w - 4] : null, n = 5 + Math.floor(rd() * 5), w = rd.u(60, 110) + n * 16, side = zone && zone[1] - zone[0] > w * u && !(noteY && y0 - noteY < 6), x = side ? rd.u(zone[0], zone[1] - w * u) : X0() + rd.u(4, width * .55), yy = side ? y0 + rd.u(-1, 2) : rd.u(6.5, 8.5); if (side) { noteY = Math.max(noteY, yy); (P.side = P.side || []).push(yy); }
+    const K = []; for (let i = 0; i <= n * 8; i++) { const a = i / 8 * 6.283, t = i / (n * 8); K.push([w * t + 34 * Math.cos(a) + rd.n(3), 40 + 40 * Math.sin(a) + rd.n(4), 0]); } const h = Math.floor(K.length * .45);
+    put([{ K: K.slice(0, h + 1), x: 0, y: 0, s: 1, dry: .9 }, { K: K.slice(h), x: 0, y: 0, s: 1 }], x, yy, { slope: rd.n(.08), speed: 1 });
+  };
   // пометки на полях: мелко, столбиком, рядом со своей строкой
   const margin = notes => {
     const m = pg.margin, zone = P.verso ? [2, (m ? pg.w - m : right - 5) - 2] : [(m || pg.w - right + 5) + 2, pg.w - 3], w = zone[1] - zone[0], st0 = Math.max(4.6, st.size * 2), sz = .76;
-    for (const s of notes) { let yy = Math.max(noteY ? noteY + st0 : 0, y); for (const l of flow(toWords(parseInline(s), true), { width: w / u, sz, neat: 1, tight: 1 })) { if (yy > pg.h - 3) break; const k = Math.min(1, w / (l.w * u)); for (const e of l.els) put(shift({ items: e.B.items }, 0, 0, k), zone[0] + e.x * u * k + r.n(.3), yy - .4 + r.n(.35), { ink: e.style.ink || accent || undefined, ws: r.n(.02), bold: !!e.style.b }); for (const q of l.deco) put(shift({ items: [q] }, 0, 0, k), zone[0], yy - .4, { ink: q.ink || accent || undefined }); noteY = yy; yy += st0; } }
+    for (const s of notes) { let yy = Math.max(noteY ? noteY + st0 : 0, y); for (const l of flow(toWords(parseInline(s), true), { width: w / u, sz, neat: 1, tight: 1 })) { if (yy > pg.h - 3) break; const k = Math.min(1, w / (l.w * u)); for (const e of l.els) put(shift({ items: e.B.items }, 0, 0, k), zone[0] + e.x * u * k + r.n(.3), yy - .4 + r.n(.35), { ink: e.style.ink || accent || undefined, ws: r.n(.02), bold: !!e.style.b }); for (const q of l.deco) put(shift({ items: [q] }, 0, 0, k), zone[0], yy - .4, { ink: q.ink || accent || undefined }); (P.side = P.side || []).push(yy); noteY = yy; yy += st0; } }
   };
   // место под рисунок или таблицу высотой H мм: возвращает верх
   const reserve = H => { if (!P) newPage(); let t = fresh ? pg.top - 6 : y + Math.max(dn, 1.6) + 2.4; if (grid) t = pg.oy + Math.ceil((t - pg.oy) / unit) * unit; else if (pg.rule === 'line') t = pg.oy + Math.ceil((t - pg.oy) / unit) * unit; if (t + H > bottom + 3 && P.items.length && !fresh) { newPage(); t = pg.top - (grid ? 5 : 8) + (grid ? 0 : 0); if (grid) t = pg.oy + Math.round((t - pg.oy) / unit) * unit; } fresh = false; return t; };
