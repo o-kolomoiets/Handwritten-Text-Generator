@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Анимации работы с программой для README: python3 tools/gifs_ui.py [имя…]. Нужны playwright, Chrome и ffmpeg."""
-import os, shutil, subprocess, sys, tempfile, time
+import json, os, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -9,9 +9,9 @@ CHROME = next((p for p in ('/usr/bin/google-chrome', '/usr/bin/chromium') if os.
 CUR = """() => { const c = document.createElement('div'); c.id = '__c'; c.innerHTML = '<svg width="26" height="32" viewBox="0 0 26 32"><path d="M3 2v23l6-5 4 9 4-2-4-9h8z" fill="#111" stroke="#fff" stroke-width="2"/></svg>'; c.style.cssText = 'position:fixed;left:-50px;top:0;z-index:2147483647;pointer-events:none'; document.body.append(c); }"""
 
 class Film:
-    def __init__(s, p, name, w=1240, h=800, fps=8):
+    def __init__(s, p, name, w=1240, h=800, fps=8, init=None):
         s.name, s.fps, s.d, s.n = name, fps, Path(tempfile.mkdtemp()), 0; s.b = p.chromium.launch(executable_path=CHROME, args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
-        s.g = s.b.new_page(viewport={'width': w, 'height': h}); s.g.route('**/fonts.g*/**', lambda r: r.abort()); s.g.goto((ROOT / 'index.html').as_uri()); s.idle(); s.g.evaluate(CUR); s.x, s.y = w * .6, h * .5
+        s.g = s.b.new_page(viewport={'width': w, 'height': h}); s.g.route('**/fonts.g*/**', lambda r: r.abort()); init and s.g.add_init_script(init); s.g.goto((ROOT / 'index.html').as_uri()); s.idle(); s.g.evaluate(CUR); s.x, s.y = w * .6, h * .5
     def idle(s, t=30):
         end = time.time() + t; time.sleep(.25)
         while time.time() < end:
@@ -81,20 +81,35 @@ def snimok(p):
     for s in ('[data-k=scene][data-v=note]', '[data-k=light][data-v=lamp]', '[data-k=desk][data-v=dark]', '[data-k=scene][data-v=spread]', '[data-k=light][data-v=sun]', '#newShot', '#newShot'): f.click(s, hold=7)
     f.done()
 def svoy(p):
+    # движения руки берём у одного из готовых стилей
+    P = json.loads(subprocess.check_output(['node', '-e', """const { load } = require('./tools/files.js'), E = load(['makeWriter', 'buildWord', 'trajectory', 'rng', 'DEF']), st = { ...E.DEF, mess: .3, speed: .3, line: 0 }, W = E.makeWriter(11, { style: 'krugly' }), r = E.rng(5), tan = Math.tan(W.slant * Math.PI / 180), o = {};
+for (const c of ['а', 'и', 'п', 'р', 'о', 'н', 'т', 'с', 'е', 'ст']) o[c] = [0, 1, 2].map(() => E.buildWord(c, W, r, st).strokes.map(k => E.trajectory(k, W, r, st).filter((_, i) => i % 5 === 0).map(p => [p[0] + p[1] * tan, p[1]]))); console.log(JSON.stringify(o));"""], cwd=ROOT))
     f = Film(p, 'svoy-pocherk'); g = f.g; f.click('#t-hand', hold=2, wait=False); f.click('#ownOpen', hold=3, wait=False)
-    A = [(.52, .47), (.44, .425), (.33, .46), (.25, .56), (.27, .65), (.35, .675), (.45, .62), (.53, .50), (.555, .43), (.54, .54), (.535, .63), (.57, .672), (.63, .655)]
-    B = [(.24, .60), (.33, .50), (.44, .30), (.47, .20), (.42, .175), (.36, .26), (.31, .42), (.29, .56), (.33, .66), (.43, .675), (.51, .60), (.49, .49), (.40, .44), (.34, .48), (.44, .52), (.60, .47)]
-    def smooth(P, n=5):  # те же точки, но плавной линией, как ведёт рука
-        Q = [P[0], *P, P[-1]]; return [tuple(.5 * (2 * b[c] + (d[c] - a[c]) * t + (2 * a[c] - 5 * b[c] + 4 * d[c] - e[c]) * t * t + (3 * b[c] - a[c] - 3 * d[c] + e[c]) * t ** 3) for c in (0, 1)) for a, b, d, e in zip(Q, Q[1:], Q[2:], Q[3:]) for t in [j / n for j in range(n)]] + [P[-1]]
-    def draw(P0, k):
-        P = smooth([(x + .008 * ((i * 7 + k * 3) % 5 - 2) / 2, y + .006 * ((i * 5 + k) % 5 - 2) / 2) for i, (x, y) in enumerate(P0)])
-        q = g.locator('#pad').bounding_box(); X = lambda i: (q['x'] + q['width'] * P[i][0], q['y'] + q['height'] * P[i][1]); g.mouse.move(*X(0)); f.cur(*X(0)); g.mouse.down(); f.shot()
-        for i in range(1, len(P)): g.mouse.move(*X(i), steps=2); f.cur(*X(i)); (i % 8 == 0 or i == len(P) - 1) and f.shot()
-        g.mouse.up(); f.shot(2); f.click('#ownOk', hold=2, wait=False, k=2)
-    for k in range(3): draw(A, k)
-    g.click('[data-l="в"]'); f.shot(2); [draw(B, k) for k in range(2)]; f.click('#ownX', hold=12); f.done()
+    def draw(c, k, film=True, bend=0):
+        q = g.locator('#pad').bounding_box(); z = q['width'] / 600; x0 = 50 if len(c) > 1 else 200
+        for s in P[c][k]:
+            T = [(q['x'] + (x0 + (x + y * bend) * 2) * z, q['y'] + (540 - y * 2) * z) for x, y in s]; g.mouse.move(*T[0]); film and f.cur(*T[0]); g.mouse.down()
+            for i, t in enumerate(T[1:]): g.mouse.move(*t); film and i % 7 == 6 and (f.cur(*t), f.shot())
+            g.mouse.up()
+        if film: f.shot(2); f.click('#ownOk', hold=2, wait=False, k=2)
+        else: g.click('#ownOk')
+    for k in range(3): draw('а', k)
+    for c in 'ипроте':  # остальные буквы — за кадром
+        g.click(f'#ownL [data-l="{c}"]'); [draw(c, k, False) for k in range(2)]
+    g.click('#ownL [data-l="н"]'); f.shot(2); draw('н', 0); draw('н', 1, bend=.5); f.shot(9); f.click('[data-x="1"]', hold=4, wait=False); draw('н', 2)
+    f.click('#ownSet button:nth-child(3)', hold=2, wait=False); f.click('#ownL [data-l="ст"]', hold=2, wait=False); draw('ст', 0); f.shot(6); f.click('#ownX', hold=14); f.done()
 
-JOBS = {'pervyi': pervyi, 'risunok': risunok, 'formula': formula, 'nauki': nauki, 'kartinka': kartinka, 'stili': stili, 'snimok': snimok, 'svoy': svoy}
+# плоттер: вместо USB — имитация платы
+def plotter(p):
+    f = Film(p, 'plotter', init=(ROOT / 'tests/fake-serial.js').read_text('utf8')); g = f.g; g.evaluate('__plot.speed = 2'); f.click('#save', hold=2, wait=False); f.click('[data-o="5"]', hold=3, wait=False); f.click('#plOn', hold=1, wait=False); g.wait_for_function("/GRBL/.test(document.getElementById('plM').textContent)"); f.shot(4)
+    for b in ('xp', 'yp', 'zero', 'edge'): f.click(f'[data-g={b}]', hold=2, wait=False)
+    f.click('#plGo', hold=1, wait=False)
+    for i in range(26): g.wait_for_timeout(90); f.shot()
+    f.click('#plPause', hold=8, wait=False); f.click('#plPause', hold=1, wait=False)
+    for i in range(14): g.wait_for_timeout(90); f.shot()
+    f.shot(8); f.done()
+
+JOBS = {'pervyi': pervyi, 'risunok': risunok, 'formula': formula, 'nauki': nauki, 'kartinka': kartinka, 'stili': stili, 'snimok': snimok, 'svoy': svoy, 'plotter': plotter}
 PHOTO = next((a for a in sys.argv[1:] if '.' in a), None); names = [a for a in sys.argv[1:] if '.' not in a] or [k for k in JOBS if k != 'kartinka' or PHOTO]
 with sync_playwright() as p:
     for k in names: JOBS[k](p)

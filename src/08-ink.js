@@ -120,17 +120,3 @@ function render(strokes, page, st, dpi) {
   }
   return { w, h, img };
 }
-
-/* ───────────── для плоттера с настоящей ручкой ───────────── */
-const HEX = { blue: '#1b2f8a', navy: '#141c4a', black: '#1c1c1f', violet: '#4a2288', red: '#c22030', green: '#1d7a43', pencil: '#5a5a5a' };
-const thin = t => t.filter((_, i) => i % 2 === 0 || i === t.length - 1);
-function toSVG(strokes, page, paper) {
-  const f = v => v.toFixed(3), by = page.inks.map(() => []); for (const q of strokes) if (q.kind !== 'mark' && !q.under) by[q.ch].push('<path d="M' + thin(q.p).map(p => f(p[0]) + ' ' + f(p[1])).join('L') + '"/>');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${paper.w}mm" height="${paper.h}mm" viewBox="0 0 ${paper.w} ${paper.h}"><g fill="none" stroke-width="0.4" stroke-linecap="round" stroke-linejoin="round">\n` + by.map((b, i) => b.length ? `<g id="${page.inks[i]}" stroke="${HEX[page.inks[i]]}">\n${b.join('\n')}\n</g>\n` : '').join('') + '</g></svg>';
-}
-// ось Y вверх, ноль — левый нижний угол листа; перо поднимается по Z, между цветами пауза M0
-function toGcode(strokes, page, paper, o = {}) {
-  const up = o.up ?? 3, down = o.down ?? 0, F = o.feed ?? 2400, f = v => v.toFixed(3), L = ['; Конспект от руки', 'G21', 'G90', `G0 Z${up}`];
-  page.inks.forEach((ink, c) => { const S = strokes.filter(q => q.ch === c && q.kind !== 'mark' && !q.under); if (!S.length) return; L.push(`; ${ink}`); if (L.some(x => x.startsWith('G1'))) L.push(`G0 X0 Y0`, `M0 ; поставьте ручку: ${ink}`); for (const q of S) { const t = thin(q.p); L.push(`G0 X${f(t[0][0])} Y${f(paper.h - t[0][1])}`, `G1 Z${down} F600`); for (let i = 1; i < t.length; i++) L.push(`G1 X${f(t[i][0])} Y${f(paper.h - t[i][1])}${i === 1 ? ' F' + F : ''}`); L.push(`G0 Z${up}`); } });
-  L.push('G0 X0 Y0', 'M2'); return L.join('\n') + '\n';
-}

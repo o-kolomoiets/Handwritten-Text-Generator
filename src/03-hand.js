@@ -19,28 +19,6 @@ function makeWriter(seed, o = {}) {
   return W;
 }
 
-/* свой почерк: записанные штрихи → глифы. Профиль: { size, letters: { 'а': [ [ [x,y,…], … ], … ] } }
-   Координаты уже в единицах глифа: 0 — нижняя линия, 100 — верх строчной буквы. */
-const OVALS = 'аосдфбеєabcdeogq0689', LOWS = 'лмя';
-function simplify(p, eps) { // Рамер — Дуглас — Пекер: оставляем точки, без которых форма ломается
-  if (p.length < 3) return p.slice(); const [a, b] = [p[0], p[p.length - 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6; let m = 0, k = 0;
-  for (let i = 1; i < p.length - 1; i++) { const d = L < 1 ? Math.hypot(p[i][0] - a[0], p[i][1] - a[1]) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L; if (d > m) { m = d; k = i; } }
-  return m > eps ? [...simplify(p.slice(0, k + 1), eps).slice(0, -1), ...simplify(p.slice(k), eps)] : [a, b];
-}
-function glyphFromInk(c, ink) {
-  const S = ink.map(s => { const p = []; for (let i = 0; i + 1 < s.length; i += 2) if (!p.length || Math.hypot(s[i] - p[p.length - 1][0], s[i + 1] - p[p.length - 1][1]) > 1.2) p.push([s[i], s[i + 1]]); return p; }).filter(p => p.length);
-  if (!S.length) return null; let x0 = 1e9, x1 = -1e9; for (const s of S) for (const p of s) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); }
-  const B = S.map(p => { if (p.length < 3) return p.map(q => [q[0] - x0, q[1], 0]); const k = simplify(p, 2.2).map(q => [q[0] - x0, q[1], 0]);
-    for (let i = 1; i < k.length - 1; i++) { const a = [k[i][0] - k[i - 1][0], k[i][1] - k[i - 1][1]], b = [k[i + 1][0] - k[i][0], k[i + 1][1] - k[i][1]], cs = (a[0] * b[0] + a[1] * b[1]) / ((Math.hypot(...a) * Math.hypot(...b)) || 1); if (cs < -.35) k[i][2] = 1; } return k; });
-  // точки и чёрточки над буквой дописываются после слова; тело — всё остальное
-  const small = s => { let a = 1e9, b = -1e9, l = 1e9; for (const p of s) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); l = Math.min(l, p[1]); } return l > 104 && b - a < 46; };
-  const body = B.filter((s, i) => i === 0 || !small(s)), d = B.filter((s, i) => i > 0 && small(s)), last = body[body.length - 1], first = body[0], e = last[last.length - 1], f = first[0];
-  const lower = c === c.toLowerCase(), end = !lower || last.length < 3 ? 'n' : e[1] < 46 && e[0] > (x1 - x0) * .55 ? 'l' : e[1] > 58 && e[0] > (x1 - x0) * .5 ? 'h' : 'n';
-  const start = OVALS.includes(c) ? 'o' : f[1] < 34 || LOWS.includes(c) ? 'l' : f[1] > 72 ? 't' : 'm';
-  return { s: start, e: end, o: end === 'l' && last.length > 1 ? [[e[0] + 14, Math.max(e[1] + 8, 20), 0]] : [], w: (x1 - x0) - (end === 'l' ? Math.min(12, (x1 - x0) * .15) : 0), b: body, d, p: [], i: [], k: 1, own: 1 };
-}
-function profileGlyphs(profile) { const o = {}; if (profile && profile.letters) for (const c in profile.letters) { const v = profile.letters[c].map(q => glyphFromInk(c, q)).filter(Boolean); if (v.length) o[c] = v; } return o; }
-
 // расстояние от правого края буквы до следующей, в долях шага между палочками: выход + вход
 const GAP = { lt: 1.0, lo: .74, lm: .68, lk: .92, ll: .78, ct: .74, co: .46, cm: .46, ck: .72, cl: .56, ht: .66, ho: .42, hm: .46, hk: .62, hl: .50, nt: .60, no: .44, nm: .44, nk: .46, nl: .46 };
 const isL = c => /[\p{L}]/u.test(c), low = e => e === 'l' || e === 'c';
@@ -58,13 +36,13 @@ function findGlyph(c, W, r, mess) {
 // Поэтому точки почти не дёргаются по отдельности, случайность общая для всей буквы.
 function buildWord(word, W, r, st, o = {}) {
   const out = [], later = []; let cur = null, x = 0, prev = null, right = 0;
-  const chars = [...word], mess = st.mess, m2 = mess * mess, N = chars.length, joinK = o.join === false ? 0 : W.join, aw = W.q.aw;
+  const chars = unitsOf([...word], W, r, o.fix !== undefined), mess = st.mess, m2 = mess * mess, N = chars.length, joinK = o.join === false ? 0 : W.join, aw = W.q.aw;
   let drift = 0; const size = 1 + r.n(.012 + .035 * mess), shrink = N > 5 ? r.u(0, .010) * (.2 + mess) : 0;
   const flush = () => { if (cur && cur.length) out.push(cur); cur = null; };
   const place = (c, n, wrong) => {
     let F = findGlyph(c, W, r, mess), capAsLower = 1;
     if (!F) { const lo = c.toLowerCase(); F = lo !== c ? findGlyph(lo, W, r, mess) : null; capAsLower = 1.75; if (!F) { flush(); prev = { e: 'n', right: (prev ? prev.right : 0) + 40, letter: false }; right = prev.right; return; } }
-    const gl = F.gl, H = F.H || { sx: 1, sy: 1, sh: 0, y: 0 }, own = gl.own, up = c !== c.toLowerCase() && isL(c), dig = /[0-9]/.test(c), sign = !dig && !isL(c);
+    const gl = F.gl, H = F.H || { sx: 1, sy: 1, sh: 0, y: 0 }, own = gl.own, C0 = [...c][0], C1 = c.length > 1 ? [...c].pop() : c, up = C0 !== C0.toLowerCase() && isL(c), upE = C1 !== C1.toLowerCase() && isL(c), dig = /[0-9]/.test(c), sign = !dig && !isL(c);
     const joined = !wrong && !!prev && prev.e !== 'n' && isL(c) && prev.letter && !!cur && !up && (joinK >= .995 || r.p(prev.up ? joinK * .85 : joinK));
     // место буквы
     let gap = prev ? GAP[prev.e + gl.s] * aw * W.gap : 0; if (prev && !joined && low(prev.e)) gap *= .92;
@@ -86,7 +64,7 @@ function buildWord(word, W, r, st, o = {}) {
     for (let i = 1; i < body.length; i++) { flush(); cur = body[i]; }
     if (W.yo || (c !== 'ё' && c !== 'Ё')) for (const d of gl.d) later.push(d.map(T));
     if (wrong) { flush(); return; }                          // поверх этой буквы сейчас ляжет правильная
-    right = x + gl.w * sx; prev = { e: gl.e, right, letter: isL(c), up, loop: gl.loop, out: gl.o && gl.o.length ? gl.o.map(T) : null }; if (!prev.letter) flush();
+    right = x + gl.w * sx; prev = { e: gl.e, right, letter: isL(c), up: upE, loop: gl.loop, out: gl.o && gl.o.length ? gl.o.map(T) : null }; if (!prev.letter) flush();
   };
   chars.forEach((c, n) => {
     if (o.fix === n) { const p = prev, x0 = x; const w = r.pick([...'аеиоунсткв'].filter(q => q !== c)); place(w, n, true); prev = p; x = x0; if (prev) prev = { ...prev, e: 'n' }; }
@@ -103,16 +81,16 @@ function tail(cur, out, r, k) { const q = cur[cur.length - 1], e = out[out.lengt
 function trajectory(K, W, r, st) {
   if (K.length === 1) K = [K[0], [K[0][0] + 2, K[0][1] - 2, 0]];
   // центростремительный Катмулл — Ром с переломами, сразу с шагом 2 единицы
-  const n = K.length, S = 2, PX = [K[0][0]], PY = [K[0][1]]; let acc = 0, lx = K[0][0], ly = K[0][1];
+  const n = K.length, S = 2, PX = [K[0][0]], PY = [K[0][1]], fOf = k => k[2] > 1 ? Math.max(.35, Math.min(1.6, (k[2] >> 1) / 100)) : 1, PF = K.some(k => k[2] > 1) ? [fOf(K[0])] : null; let fc = 1, acc = 0, lx = K[0][0], ly = K[0][1];
   const push = (x, y) => {
     let L = Math.sqrt((x - lx) * (x - lx) + (y - ly) * (y - ly));
-    while (acc + L >= S) { const t = (S - acc) / L; lx += (x - lx) * t; ly += (y - ly) * t; PX.push(lx); PY.push(ly); L = Math.sqrt((x - lx) * (x - lx) + (y - ly) * (y - ly)); acc = 0; }
+    while (acc + L >= S) { const t = (S - acc) / L; lx += (x - lx) * t; ly += (y - ly) * t; PX.push(lx); PY.push(ly); if (PF) PF.push(fc); L = Math.sqrt((x - lx) * (x - lx) + (y - ly) * (y - ly)); acc = 0; }
     acc += L; lx = x; ly = y;
   };
   for (let i = 0; i < n - 1; i++) {
     const p1 = K[i], p2 = K[i + 1], x1 = p1[0], y1 = p1[1], x2 = p2[0], y2 = p2[1]; let x0, y0, x3, y3;
-    if (i > 0 && !p1[2]) { x0 = K[i - 1][0]; y0 = K[i - 1][1]; } else { x0 = 2 * x1 - x2; y0 = 2 * y1 - y2; }
-    if (i < n - 2 && !p2[2]) { x3 = K[i + 2][0]; y3 = K[i + 2][1]; } else { x3 = 2 * x2 - x1; y3 = 2 * y2 - y1; }
+    const f1 = PF ? fOf(p1) : 1, f2 = PF ? fOf(p2) : 1; if (i > 0 && !(p1[2] & 1)) { x0 = K[i - 1][0]; y0 = K[i - 1][1]; } else { x0 = 2 * x1 - x2; y0 = 2 * y1 - y2; }
+    if (i < n - 2 && !(p2[2] & 1)) { x3 = K[i + 2][0]; y3 = K[i + 2][1]; } else { x3 = 2 * x2 - x1; y3 = 2 * y2 - y1; }
     const h12 = Math.hypot(x2 - x1, y2 - y1), a = Math.max(1e-3, Math.sqrt(Math.hypot(x1 - x0, y1 - y0))), b = Math.max(1e-3, Math.sqrt(h12)), c = Math.max(1e-3, Math.sqrt(Math.hypot(x3 - x2, y3 - y2)));
     // касательные той же кривой в форме Эрмита
     const mx1 = b * ((x1 - x0) / a - (x2 - x0) / (a + b) + (x2 - x1) / b), my1 = b * ((y1 - y0) / a - (y2 - y0) / (a + b) + (y2 - y1) / b);
@@ -120,10 +98,10 @@ function trajectory(K, W, r, st) {
     const m = Math.max(3, Math.ceil(h12 / 3));
     for (let j = 1; j <= m; j++) {
       const t = j / m, t2 = t * t, t3 = t2 * t, h0 = 2 * t3 - 3 * t2 + 1, h1 = t3 - 2 * t2 + t, h2 = 3 * t2 - 2 * t3, h3 = t3 - t2;
-      push(h0 * x1 + h1 * mx1 + h2 * x2 + h3 * mx2, h0 * y1 + h1 * my1 + h2 * y2 + h3 * my2);
+      fc = f1 + (f2 - f1) * t; push(h0 * x1 + h1 * mx1 + h2 * x2 + h3 * mx2, h0 * y1 + h1 * my1 + h2 * y2 + h3 * my2);
     }
   }
-  PX.push(K[n - 1][0]); PY.push(K[n - 1][1]);
+  PX.push(K[n - 1][0]); PY.push(K[n - 1][1]); if (PF) PF.push(fOf(K[n - 1]));
   // инерция руки: чем быстрее пишем, тем сильнее срезаются углы и петли
   const sig = st.line ? st.line : Math.max(.8, (2.2 + 4.2 * st.speed) * W.soft * r.u(.88, 1.12) / S);
   const X = smooth(PX, sig), Y = smooth(PY, sig), m = X.length;
@@ -137,11 +115,11 @@ function trajectory(K, W, r, st) {
     V[i] = 1 / Math.cbrt(.10 + Math.abs(Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)));
     const wx = X[c] - X[a], wy = Y[c] - Y[a]; dir[i] = wy / (Math.sqrt(wx * wx + wy * wy) || 1);
   }
-  const Vs = smooth(V, 2.5), Ds = smooth(dir, 4), out = new Array(m); let pr = 0; const base = r.n(.07), sh = m < 14;
+  const Vs = smooth(V, 2.5), Ds = smooth(dir, 4), out = new Array(m); let pr = 0; const base = r.n(.07), sh = m < 14, Pf = PF && smooth(PF, 2); // записанный нажим важнее выдуманного
   for (let i = 0; i < m; i++) {
     pr = pr * .985 + r.n(.018 + .012 * st.mess);
     const s0 = sh ? 1 : Math.min(1, (i + 1) / 4), s1 = sh ? 1 : Math.min(1, (m - i) / 9);     // касание и отрыв
-    out[i] = [X[i], Y[i], sh ? 1.75 : Math.max(.15, (1 + base + pr - .20 * Ds[i]) * (.55 + .45 * s0) * (.35 + .65 * s1)), sh ? .5 : Vs[i]];
+    out[i] = [X[i], Y[i], sh ? 1.75 : Math.max(.15, (1 + base + pr - (Pf ? .06 : .20) * Ds[i]) * (Pf ? Pf[i] : 1) * (.55 + .45 * s0) * (.35 + .65 * s1)), sh ? .5 : Vs[i]];
   }
   return out;
 }
