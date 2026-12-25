@@ -11,6 +11,7 @@ fail() { echo "ОШИБКА: $1"; log 80; shot fail; exit 1; }
 js() { timeout 45 python3 android/js.py "$1" 2> /dev/null; }
 step() { echo "$(date +%T) $1"; }
 
+adb shell settings put global hide_error_dialogs 1 # иначе окно «Launcher не отвечает» перехватит кнопки
 adb install -r konspekt-debug.apk || exit 1
 adb logcat -c
 adb shell am start -W -n $APP/.MainActivity --ez cpu true
@@ -39,6 +40,7 @@ step 'назад'
 # «Назад» закрывает окно, а не приложение
 js 'document.getElementById("t-hand").click(), document.getElementById("ownOpen").click(), document.getElementById("own").open' | grep -q true || fail "окно почерка не открылось"
 sleep 3; shot own
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1
 adb shell input keyevent BACK; sleep 2
 [ "$(js 'document.getElementById("own").open')" = false ] || fail "«Назад» не закрывает окно"
 log 30
