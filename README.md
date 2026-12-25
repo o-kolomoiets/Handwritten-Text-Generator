@@ -4,6 +4,8 @@
 
 <p align="center"><img src="docs/img/pishet.gif" width="480" alt="Страница тетради заполняется рукописным конспектом"></p>
 
+<p align="center"><b><a href="https://o-kolomoiets.github.io/Handwritten-Text-Generator/">Открыть программу в браузере</a></b></p>
+
 <p align="center">
 <a href="docs/GUIDE.md">Инструкция</a> · <a href="docs/SYNTAX.md">Разметка</a> · <a href="docs/CLI.md">Командная строка</a> · <a href="docs/ARCHITECTURE.md">Как устроено</a> · <a href="docs/ROADMAP.md">Планы</a>
 </p>
@@ -14,9 +16,10 @@
 
 ## Быстрый старт
 
-1. Скачайте [`index.html`](index.html): кнопка **Download raw file** справа над кодом.
-2. Откройте его двойным щелчком в Chrome, Edge, Firefox или Safari.
-3. Вставьте текст, выберите стиль почерка и нажмите **Скачать**.
+1. Откройте **[o-kolomoiets.github.io/Handwritten-Text-Generator](https://o-kolomoiets.github.io/Handwritten-Text-Generator/)** на компьютере или телефоне.
+2. Вставьте текст, выберите стиль почерка и нажмите **Скачать**.
+
+Без интернета тоже работает: скачайте [`index.html`](index.html) кнопкой **Download raw file** и откройте двойным щелчком. Тексты никуда не отправляются, они хранятся в вашем браузере.
 
 ![Новый конспект: текст, заголовок, список, рамка и схема](docs/img/pervyi-konspekt.gif)
 
