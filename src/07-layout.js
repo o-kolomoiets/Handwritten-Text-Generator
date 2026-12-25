@@ -24,26 +24,32 @@ function hyphen(w) {
 
 // отложенная страница → готовые траектории в мм (результат запоминается)
 // у штриха: p — точки [x, y, нажим, скорость], ch — номер чернил, w — толщина, kind — перо или маркер
+const _recent = [];                                          // готовые траектории держим только для последних страниц
 function strokesOf(page, W, st) {
-  if (!page) return null; if (page.done) return page.done; const tan0 = Math.tan(W.slant * Math.PI / 180);
+  if (!page) return null; if (page.done) return page.done; _recent.push(page); if (_recent.length > 8) _recent.shift().done = null; const tan0 = Math.tan(W.slant * Math.PI / 180);
   return page.done = page.items.map(q => {
-    const t = trajectory(q.K, W, rng(q.seed), { mess: q.mess, speed: q.speed, line: q.line }), tan = q.line ? 0 : tan0, { x0, y0, x, y, s, u, ws, slope } = q;
+    const t = trajectory(keysOf(page, q), W, rng(q.seed), { mess: q.mess, speed: q.speed, line: q.line }), tan = q.line ? 0 : tan0, { x0, y0, x, y, s, u, ws, slope } = q;
     for (const p of t) { const X = x + s * (p[0] + p[1] * tan), Y = y + s * p[1], px = x0 + X * u; p[1] = y0 - Y * u - ws * X * u - slope * X * u; p[0] = px; if (q.line) p[2] = .55 + .45 * p[2]; }
     return { p: t, ch: q.ch, w: q.w || 1, kind: q.kind };
   });
 }
 
 /* ───────────── вёрстка ───────────── */
-function layout(text, W, st) {
+// limit — сколько страниц нужно прямо сейчас: на огромном тексте не ждём последней
+const FULL = {};                                              // так прерывается вёрстка, когда нужные страницы готовы
+const packPage = p => { if (!p.pack) { let n = 0; for (const q of p.items) n += q.K.length; const a = new Float32Array(n * 3); n = 0; for (const q of p.items) { const o = n; for (const k of q.K) { a[n++] = k[0]; a[n++] = k[1]; a[n++] = k[2] || 0; } q.K = null; q.at = o; q.n = (n - o) / 3; } p.pack = a; } };
+const keysOf = (p, q) => { if (q.K) return q.K; const o = new Array(q.n), a = p.pack; for (let i = 0, j = q.at; i < q.n; i++, j += 3) o[i] = [a[j], a[j + 1], a[j + 2]]; return o; };
+function layout(text, W, st, limit = 0) {
   const pg = PAPERS[st.paper], r = rng(hash(st.take + '|' + W.seed)), ra = rng(hash('abbr' + st.take)), u = st.size / 100, doc = parseMarkup(text), grid = pg.rule === 'grid' || pg.rule === 'dot', free = pg.rule === 'none';
   const unit = free ? 0 : pg.rp, step = grid ? (st.size <= 2.1 || st.dense ? 5 : 10) : free ? Math.max(6.2, st.size * 3.3) * (st.dense ? .84 : 1) : pg.step;
-  const hasNote = c => c && c.some(q => q.t === 'note'), notes = JSON.stringify(doc).includes('"t":"note"'), ownMargin = notes && !pg.margin, right = pg.right + (ownMargin ? 20 : 0), width = pg.w - pg.left - right, bottom = pg.h - (pg.rule === 'line' ? 4 : 6.5);
+  const hasNote = c => c && c.some(q => q.t === 'note'), notes = text.includes('[[') && JSON.stringify(doc).includes('"t":"note"'), ownMargin = notes && !pg.margin, right = pg.right + (ownMargin ? 20 : 0), width = pg.w - pg.left - right, bottom = pg.h - (pg.rule === 'line' ? 4 : 6.5);
   const flat = st.ruler ? .88 : .05, pages = [], accent = st.accent && st.accent !== 'none' ? st.accent : null, tablePencil = r.p(.35);
   let P = null, y = 0, dn = 0, fresh = true, slope = 0, drift = r.n(.4), wob = 0, lines = 0, frame = null, noteY = 0, cur = st, off = 0;
   const X0 = () => (P.verso ? right : pg.left);                          // у левой страницы поля слева
   const mood = () => { const t = (st.tired || 0) * Math.min(1, lines / 90); cur = t ? { ...st, mess: Math.min(1, st.mess + t * .42), speed: Math.min(1.25, st.speed + t * .4), wave: Math.min(1.2, st.wave + t * .35) } : st; };
   const newPage = () => {
     if (frame && P && (frame.segs.length || P.items.length > frame.n0)) frame.segs.push([P, frame.y0, Math.min(y + dn + 2, pg.h - 2.5)]); // рамка, не начатая на прошлой странице, туда и не попадает
+    if (limit && pages.length >= limit) throw FULL; if (!frame && pages.length > 2) packPage(pages[pages.length - 2]);
     P = { items: [], inks: [st.ink], mark: null, verso: !!(pg.book && st.sides && pages.length % 2), low: 0 }; pages.push(P); y = 0; dn = 0; fresh = true; noteY = 0; if (frame) frame.y0 = pg.top - 7;
     if (ownMargin) { const x = P.verso ? right - 5 : pg.w - right + 5; put([{ K: drawLine(0, 0, r.n(6), -(pg.h - 6) / u, r, flat), x: 0, y: 0, s: 1, line: 3, ink: 'pencil', rim: 1 }], x, 3); }
   };
@@ -168,7 +174,7 @@ function layout(text, W, st) {
       switch (b.t) {
         case 'break': if (P && P.items.length) newPage(); break;
         case 'rule': { advance(20 * u, 10 * u); put([{ K: drawLine(0, 0, (width - 2) / u, r.n(30), r, flat), x: 0, y: 0, s: 1, line: 3 }], X0() + 1, y - step * .35); break; }
-        case 'head': { const k = b.n, sz = [1.36, 1.17, 1][k - 1], kind = k === 1 ? W.rule : 'one'; if (!fresh && prev && prev.t !== 'head' && k < 3) space(k === 1 ? 1 : grid && step === 10 ? .5 : free ? .5 : 0);
+        case 'head': { const k = b.n, sz = [1.36, 1.17, 1][k - 1], kind = k === 1 ? W.rule : 'one'; if (st.chap && k === 1 && P && P.items.length > (ownMargin ? 1 : 0)) newPage(); if (!fresh && prev && prev.t !== 'head' && k < 3) space(k === 1 ? 1 : grid && step === 10 ? .5 : free ? .5 : 0);
           paragraph(toWords(b.c, true), { x, sz, align: k === 1 ? 'center' : null, ink: accent || undefined, neat: 1, keep: 3, bold: k === 1 && W.seed % 3 === 0, each: (l, x0, y0) => { if (l.w) put(underline(0, l.w, sz, kind, null, k === 3 ? -26 : -34), x0, y0, { ink: accent || undefined, slope }); } }); break; }
         case 'par': paragraph(toWords(b.c), { x, xr: inset, align: b.align, first: b.align || !st.indent ? 0 : 8 + r.n(1.4), neat: !!b.align }); break;
         case 'item': { const d = 3.5 + b.d * 7, dash = b.mark === '-', mark = dash ? (b.d % 2 ? '•' : W.lists) : b.mark, B = wordBox(mark, W, r, cur), hang = Math.max(6.2, B.w * u + 2.4); paragraph(toWords(b.c), { x: x + d + hang, xr: inset, before: (x0, y0) => put(B.items, x0 - hang + r.n(.5), y0) }); break; }
@@ -183,7 +189,7 @@ function layout(text, W, st) {
       prev = b; blank = 0;
     }
   };
-  blocks(doc); if (!P) newPage();
-  if (st.nums) pages.forEach((p, i) => { P = p; const B = wordBox(String(i + 1), W, r, st, { s: .85 }); put(B.items, p.verso ? 6 + r.n(1) : pg.w - 7 - B.w * u + r.n(1), 9 + r.n(.8)); });
-  return { pages, paper: pg };
+  let more = false; try { blocks(doc); } catch (e) { if (e !== FULL) throw e; more = true; } if (!P) newPage();
+  cur = st; if (st.nums) pages.forEach((p, i) => { P = p; const r = rng(hash('num' + st.take + '|' + i)), B = wordBox(String(i + 1), W, r, st, { s: .85 }); const n0 = p.items.length; put(B.items, p.verso ? 6 + r.n(1) : pg.w - 7 - B.w * u + r.n(1), 9 + r.n(.8)); for (let k = n0; k < p.items.length; k++) p.items[k].seed = hash('num' + st.take + '|' + i + '|' + k) >>> 0; });
+  pages.forEach(packPage); return { pages, paper: pg, more };
 }

@@ -29,3 +29,9 @@ test('снимок без видеокарты: повторяется и не �
   const m = { text: texts[1], st: { ...E.DEF }, w: { seed: 54 }, view: 0, want: 'image', size: 240 }, a = new Uint8Array(E.run(m)[0].buf), b = new Uint8Array(E.run(m)[0].buf); assert.deepEqual(a, b); let s = 0; for (let i = 0; i < a.length; i += 4) s += a[i]; const mean = s / (a.length / 4); assert.ok(mean > 60 && mean < 235, 'средняя яркость ' + mean);
   const c = new Uint8Array(E.run({ ...m, st: { ...E.DEF, shot: 7 } })[0].buf); assert.notDeepEqual(a, c);
 });
+test('огромный текст: видимая страница та же, что и в полной вёрстке', () => {
+  const text = Array.from({ length: 60 }, (_, i) => `# Тема ${i + 1}\n${texts[i % texts.length]}`).join('\n'), m = { text, st: { ...E.DEF, look: 'scan', take: 77 }, w: { seed: 54 }, want: 'image', dpi: 50 };
+  const q = [0, 7].map(view => E.run({ ...m, view, quick: true })[0]), n = E.run({ ...m, want: 'info', view: 0 })[0].pages; assert.ok(q[0].more && q[1].more, 'считалось не частично'); assert.ok(n > 40, 'страниц ' + n);
+  [0, 7].forEach((view, i) => { const a = new Uint8Array(q[i].buf), b = new Uint8Array(E.run({ ...m, view })[0].buf); let d = 0; for (let j = 0; j < a.length; j++) d = Math.max(d, Math.abs(a[j] - b[j])); assert.ok(d <= 1, `страница ${view + 1} отличается на ${d}`); });
+});
+test('каждая тема с новой страницы', () => { const t = '# А\nодин\n# Б\nдва\n# В\nтри'; assert.equal(lay(t, {}).L.pages.length, 1); assert.equal(lay(t, { chap: true }).L.pages.length, 3); });
