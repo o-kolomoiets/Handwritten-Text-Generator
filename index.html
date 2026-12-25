@@ -44,9 +44,11 @@ details summary{cursor:pointer;font-weight:500;min-height:32px}details table{bor
   <div class="tab" role="tabpanel" id="p-text" aria-labelledby="t-text">
     <div class="docs"><select id="doc" aria-label="Конспект"></select><button class="btn" id="docNew">Новый</button><button class="btn" id="docMenu" aria-expanded="false" aria-label="Действия с конспектом">⋯</button></div>
     <div class="two" id="docActs" hidden><input class="txt" id="docName" aria-label="Название конспекта" maxlength="80"><button class="btn" id="docDel">Удалить конспект</button></div>
+    <div class="add" id="add" role="toolbar" aria-label="Вставить"></div>
     <div class="tools" id="tools" role="toolbar" aria-label="Разметка"></div>
     <label for="text" style="position:absolute;clip-path:inset(50%)">Текст конспекта</label>
     <textarea id="text" spellcheck="false"></textarea>
+    <div id="insW" hidden><p class="hint" id="insN"></p><div class="ins" id="ins"></div></div>
     <div class="two"><button class="btn" id="open">Открыть файл</button><select id="sample" aria-label="Готовые примеры"><option value="">Готовый пример…</option></select></div>
     <input type="file" id="file" accept=".txt,.md,.markdown,.docx,.json" hidden>
     <p class="hint" id="stat"></p>
@@ -77,8 +79,8 @@ canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 1
 #msg{min-height:22px;font-size:14px;color:#dfe5fb;width:100%;max-width:980px}
 .save{position:relative}.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(330px,88vw);background:var(--panel);color:var(--ink);border-radius:10px;box-shadow:0 14px 40px rgb(0 0 0/.4);padding:6px;display:grid}.menu button{display:grid;text-align:left;padding:9px 12px;border:0;border-radius:7px;background:transparent;cursor:pointer}.menu button:hover{background:var(--soft)}.menu small{color:var(--dim);font-size:13px}.rng{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:15px}.rng input{width:62px;height:38px;text-align:center;border:1px solid var(--line);border-radius:7px;background:var(--soft);font-size:16px}.rng select{min-height:38px;width:100%}#stop{background:#fff;color:#1d3078}
 @media(min-width:901px) and (max-width:1330px){.bar{gap:6px}.bar .btn{padding:7px 10px;font-size:15px}.pg .btn{width:36px;padding:0;font-size:20px}}
-@media(min-width:901px) and (max-width:1130px){.pg{flex:1 1 55%;order:-2}.save{flex:1 1 30%;order:-1}.save>.btn{width:100%}.bar .btn{flex:1 1 auto}.pg .btn{flex:none}.bar .sp{display:none}#undo{flex:0 0 44px}}
-@media(min-width:901px) and (max-width:1235px){.bar .w{display:none}.bar .c{display:inline-block}.bar .c::first-letter{text-transform:uppercase}}
+@media(min-width:901px) and (max-width:1190px){.pg{flex:1 1 55%;order:-2}.save{flex:1 1 30%;order:-1}.save>.btn{width:100%}.bar .btn{flex:1 1 auto}.pg .btn{flex:none}.bar .sp{display:none}#undo{flex:0 0 44px}}
+@media(min-width:901px) and (max-width:1390px){.bar .w{display:none}.bar .c{display:inline-block}.bar .c::first-letter{text-transform:uppercase}}
 @media(min-width:901px){.desk{position:sticky;top:0;align-self:start;min-height:100vh}.wrap:not(.zoom),#msg{max-width:max(400px,min(980px,calc((100vh - 150px)*.76)))}.wrap.land:not(.zoom){max-width:min(1200px,calc((100vh - 150px)*1.33))}}
 @media(max-width:900px){.desk{padding:10px 12px 8px;order:1;position:sticky;top:0;z-index:4;gap:8px}.wrap:not(.zoom){max-width:calc(43vh*.75)}.wrap.land:not(.zoom){max-width:calc(43vh*1.33)}.bar .sp{display:none}.bar{gap:6px}.bar .btn{padding:6px 10px;flex:1 1 auto;font-size:15px}.bar .w{display:none}.bar .c{display:inline-block}.bar .c::first-letter{text-transform:uppercase}.pg{flex:1 1 55%;order:-2}.pg .btn{flex:none}.save{flex:1 1 30%;order:-1}.save>.btn{width:100%}#undo{flex:0 0 44px}#msg{text-align:center;font-size:13px}.menu{right:0}}
 </style>
@@ -101,6 +103,33 @@ dialog{border:0;border-radius:14px;padding:0;width:min(760px,96vw);max-height:94
 .big{font-size:52px;line-height:1;font-weight:700}.lets{display:flex;flex-wrap:wrap;gap:4px;max-height:236px;overflow:auto}.lets button{position:relative;width:38px;height:40px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer;font-size:17px;padding:0}.lets button[aria-pressed=true]{outline:3px solid var(--key)}.lets button.ok{background:var(--soft);border-color:var(--key)}.lets i{position:absolute;right:3px;bottom:1px;font-size:11px;font-style:normal;font-weight:500;line-height:1.2;color:var(--key)}
 @media(max-width:640px){.draw{grid-template-columns:1fr}.pad{max-width:270px;margin:auto}.lets{max-height:132px}}
 </style>
+<style>
+.add{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.add button{min-height:44px;border:0;border-radius:8px;background:#2b47a8;color:#fff;font-weight:500;font-size:15px;cursor:pointer;padding:4px 6px}.add button:hover{filter:brightness(1.12)}
+.ins{display:flex;gap:6px;overflow-x:auto;padding:6px 0 4px}.ins button{flex:none;height:64px;min-width:52px;max-width:150px;padding:5px;border:1px solid var(--line);border-radius:8px;background:#fdfcf7;cursor:pointer;color:#6a7390}.ins button:hover{border-color:#2b47a8}.ins svg{height:100%;max-width:136px;display:block}
+#ed{width:min(1180px,97vw);max-width:none;max-height:95vh;overflow:hidden}#ed.k-draw{height:min(860px,95vh)}#ed[open]{display:flex}.edw{flex:1;display:flex;flex-direction:column;padding:16px 18px 14px;gap:12px}.edw header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.edw header h2{flex:1;margin:0;font-size:24px}#edB{flex:1;overflow:auto;min-height:0;padding:3px}#edB h3{font-size:14px;margin:14px 0 6px;color:var(--dim);font-weight:500}#edB h3:first-child{margin-top:0}#edMsg{min-height:21px}
+.prop{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.prop .sp{flex:1}.prop .txt{flex:1 1 170px;width:auto}.prop select{width:auto}.prop #dP{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:0 1 auto}
+.dr{display:grid;grid-template-columns:232px minmax(0,1fr);gap:16px;height:100%}.pal{overflow:auto;padding-right:4px}.pal div{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.pal button{aspect-ratio:1;min-height:44px;padding:6px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;display:grid;place-items:center}.pal button:hover{background:var(--soft)}.pal svg{width:100%;height:100%;max-height:36px;overflow:visible}.pal button[aria-pressed=true]{background:#2b47a8;color:#fff;border-color:#2b47a8}
+.stg{display:flex;flex-direction:column;gap:10px;min-height:0}#dS{display:block;flex:none;width:100%;max-width:calc((min(860px,95vh) - 275px)*1.4);margin:0 auto;border:1px solid var(--line);border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none}#dS:focus{outline:none;border-color:var(--key)}
+.inks{display:flex;gap:5px}.inks button{width:36px;height:36px;border-radius:50%;border:3px solid var(--panel);background:var(--c);cursor:pointer;box-shadow:0 0 0 1px var(--line)}.inks button[aria-pressed=true]{box-shadow:0 0 0 3px var(--key)}
+.pv{background:#fdfcf7;border:1px solid var(--line);border-radius:8px;min-height:150px;display:grid;place-items:center;padding:12px;align-self:start;overflow:hidden}.pv svg{display:block;max-height:56vh}.pv.old{opacity:.45}
+.fm2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}.fm2 .pv{position:sticky;top:0}.fl .btn{margin-top:4px}.ln{display:flex;gap:6px;margin-bottom:6px;align-items:center}.ln .txt{flex:1 1 90px}.ln select{width:auto;flex:0 1 132px}.ln .btn{flex:none;width:44px;padding:0;margin:0;font-size:20px}.pt .txt{flex:1 1 50px}.ed3 select{flex:1 1 90px}.ed3 .ar{flex:0 0 58px}.bl{flex-wrap:wrap}.bl .btn{width:auto;padding:0 16px;font-size:16px}.bl #eA{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.bl #eA select{flex:none;width:64px}.bl #eA .txt{flex:1 1 130px}.bl #eK{flex:1 1 100%}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips button{min-height:38px;padding:4px 11px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer;font-size:15px}.chips button:hover{background:var(--soft)}.lb,.gr4 label{display:grid;gap:3px;font-size:14px;color:var(--dim)}.lb input,.lb select,.gr4 input{color:var(--ink)}.gr4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}.fl .lb{margin-top:8px}
+.tb{display:grid;gap:12px;align-content:start}.tw{overflow:auto}.tg{border-collapse:collapse;width:100%}.tg td{border:1px solid var(--line);padding:0;min-width:104px}.tg input{width:100%;min-height:44px;border:0;background:transparent;padding:6px 10px;font-size:16px}.tg input:focus{outline:3px solid var(--key);outline-offset:-3px}.tg .h input{font-weight:700;background:var(--soft)}
+.fo{display:grid;gap:12px;align-content:start}.fpv{background:#fdfcf7;border:1px solid var(--line);border-radius:8px;height:min(24vh,190px);display:grid;place-items:center;padding:10px;overflow:hidden}.fpv svg{max-width:100%;max-height:100%;height:100%}
+.fed{position:relative;border:2px solid var(--line);border-radius:8px;min-height:104px;padding:14px 16px;overflow:auto;cursor:text;display:grid;align-items:center;touch-action:pan-x}.fed.on{border-color:var(--key)}.fed textarea{position:absolute;left:0;top:0;width:2px;height:2px;min-height:0;padding:0;border:0;opacity:0;resize:none;font-size:16px}
+.fm,.fpal button{font-family:"Cambria Math","STIX Two Math","Latin Modern Math",Cambria,Georgia,"Times New Roman",serif;font-size:29px;line-height:1.25;white-space:nowrap}.fm em{padding-right:.03em}.fm b,.fpal b{font-weight:400}.re{margin:0 .24em}.bi{margin:0 .17em}.fn{padding:0 .1em 0 .06em}.r{display:inline-block;min-width:.1em;min-height:1em;vertical-align:middle}.r .n{display:inline-block;vertical-align:middle}.r.e{min-width:.62em;min-height:.9em;outline:1.5px dashed var(--key);outline-offset:-1px;border-radius:3px;margin:.05em}.fm>.r.e{outline-color:var(--line);min-width:3em}
+.car{display:inline-block;width:0;height:1.1em;vertical-align:middle;box-shadow:0 0 0 1px var(--acc);animation:bl 1.1s steps(1) infinite}@keyframes bl{55%{opacity:0}}.fed:not(.on) .car{opacity:0;animation:none}
+.fr{display:inline-grid;justify-items:center;vertical-align:middle;margin:0 .1em}.fr>span:first-child{border-bottom:1.6px solid;padding:0 .18em .03em}.fr>span:last-child{padding:.03em .18em 0}.fr>span{min-width:100%;text-align:center}.sq{display:inline-flex;align-items:stretch}.sq svg{width:.5em;fill:none;stroke:currentColor;stroke-width:1.2;overflow:visible}.sq svg path{vector-effect:non-scaling-stroke;stroke-width:1.6}.sq>span{border-top:1.6px solid;padding:.05em .12em 0}.ri{display:inline-block;transform:translateY(-.55em);margin-right:-.25em}
+small{font-size:.66em}.fm small,.fpal small{font-size:.66em}.ss{display:inline-grid;vertical-align:middle;line-height:1.05}.ss.up{transform:translateY(-.42em)}.ss.dn{transform:translateY(.34em)}.ss>small{display:block}.v{display:inline-grid;justify-items:center;margin:0 .12em;vertical-align:middle;line-height:1.1}.op{font-size:1.45em;line-height:1.05}.in{display:inline-flex;align-items:center;margin-right:.1em}.in .ss{align-self:stretch;align-content:space-between}
+.pa{display:inline-flex;align-items:center}.pa>span:not(.bk){padding:0 .18em}.pa.li>span{border:solid;border-width:0 1.6px}.pa.li2>span{border:double;border-width:0 5px}.ma{display:inline-flex;vertical-align:middle;padding:0 .22em;border:0 solid;margin:0 .1em}.ma>span{display:grid;gap:.12em .6em;justify-items:center}.ma.ro{border-width:0 1.8px;border-radius:.55em}.ma.sqb{border-width:0 1.8px;box-shadow:inset 0 1.8px,inset 0 -1.8px}.ma.sqb>span{background:var(--panel)}.ma.li{border-width:0 1.6px}.ma>svg,.pa>svg{width:.42em;height:auto;align-self:stretch;fill:none;stroke:currentColor;stroke-width:1.6;overflow:visible;flex:none}.ma>svg path,.pa>svg path{vector-effect:non-scaling-stroke}.ma.cs>span{justify-items:start;padding-left:.2em}
+.ac{display:inline-grid;justify-items:center;position:relative}.ac i{font-style:normal;font-size:.7em;line-height:.5;height:.28em}.ac.overline,.ac.bar{border-top:1.6px solid;margin-top:.1em}.ac.underline{border-bottom:1.6px solid}.bx{border:1.6px solid;padding:.05em .25em;border-radius:3px}
+.fpal{display:flex;flex-wrap:wrap;gap:6px}.fpal button{font-size:20px;min-width:46px;min-height:46px;padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer}.fpal button:hover{background:var(--soft)}.fpal .car{display:none}.fpal .r.e{min-height:.8em}.fg button,.fw button{flex:0 0 auto}.ftx{flex:1 1 220px}.ftx summary{min-height:30px;font-size:14px;color:var(--dim)}kbd{font:14px ui-monospace,Consolas,monospace;background:var(--soft);padding:1px 6px;border-radius:5px;white-space:nowrap}
+@media(max-width:760px){#ed,#ed.k-draw{width:100vw;height:100dvh;max-height:none;border-radius:0;margin:0;max-width:100vw}.edw{padding:10px 12px;gap:8px}.edw header h2{font-size:20px;flex:1 1 90px}.edw header .btn{padding:6px 12px}.dr{grid-template-columns:minmax(0,1fr);height:auto;gap:10px}.pal{order:2;overflow:visible;padding:0}.pal div{grid-template-columns:repeat(auto-fill,minmax(46px,1fr))}.stg{position:sticky;top:-3px;background:var(--panel);z-index:1;padding-bottom:8px}#dS{max-width:min(100%,58vh)}.fm2{grid-template-columns:minmax(0,1fr)}.fm2 .pv{z-index:2;min-height:110px}.pv svg{max-height:26vh}.fpv{height:17vh}.fm{font-size:25px}.gr4{grid-template-columns:1fr 1fr}.fg{flex-wrap:nowrap;overflow-x:auto;width:100%}.fpal{max-height:none}.pt select,.fl .ln .c{flex:0 1 96px}.stg .prop .sp{display:none}}
+</style>
+<dialog id="ed" aria-labelledby="edT"><div class="edw">
+  <header><h2 id="edT"></h2><button class="btn" id="edDel">Удалить</button><button class="btn" id="edX">Отмена</button><button class="btn main" id="edOk">Вставить</button></header>
+  <div id="edB"></div><p class="hint" id="edMsg" role="status"></p>
+</div></dialog>
 <dialog id="own" aria-labelledby="ownT"><div class="own">
   <header><h2 id="ownT">Мой почерк</h2><button class="btn" id="ownX">Готово</button></header>
   <p class="hint">Пишите букву между линиями пальцем, стилусом или мышью, как обычно пишете в тетради. Чем больше вариантов одной буквы, тем живее текст: хорошо 3, можно до 5. Незаписанные буквы программа возьмёт из обычного почерка.</p>
@@ -698,7 +727,7 @@ function layoutMath(nodes, cx) {
     let gap = prev ? 12 : 0, B, k = n.k || n.t;
     if (n.t === 'sp') { x += n.w; prev = null; continue; }
     if (n.t === 'sym') { const unary = k === 'bin' && (!prev || ['bin', 'rel', 'punct', 'open'].includes(prev)); if (n.k === 'del' && /[(\[]/.test(n.c)) k = 'open'; gap = !prev ? 0 : unary ? 6 : k === 'bin' ? 30 : k === 'rel' ? 40 : k === 'punct' ? 8 : 12; if (unary) k = 'un'; B = wordBox(n.c, W, r, st, lone); }
-    if (prev === 'bin') gap = Math.max(gap, 28); if (prev === 'rel') gap = Math.max(gap, 38); if (prev === 'punct') gap = 34; if (prev === 'fn' && k !== 'open') gap = Math.max(gap, 52); if (prev === 'un') gap = 8; if (prev === 'open') gap = n.t === 'fn' ? 44 : 26; else if (n.t === 'sym' && /[)\]]/.test(n.c)) gap = Math.max(gap, 18);
+    if (prev === 'bin') gap = Math.max(gap, 28); if (prev === 'rel') gap = Math.max(gap, 38); if (prev === 'punct') gap = 34; if (prev === 'fn' && k !== 'open') gap = Math.max(gap, 52); if (prev === 'un') gap = 8; if (n.t === 'sqrt' && (prev === 'bin' || prev === 'rel')) gap += 16; if (prev === 'open') gap = n.t === 'fn' ? 44 : 26; else if (n.t === 'sym' && /[)\]]/.test(n.c)) gap = Math.max(gap, 18);
     if ((n.t === 'fn' || n.t === 'big' || n.t === 'lim') && prev && prev !== 'open') gap = Math.max(gap, 38);
     x += gap * (1 + r.n(.12));
     if (n.t === 'sym') push(B);
@@ -712,7 +741,7 @@ function layoutMath(nodes, cx) {
     } else if (n.t === 'frac') {
       const s = disp ? .96 : .74, a = sub(n.a), b = sub(n.b), w = Math.max(a.w, b.w) * s + 26, y = 48 + r.n(3); items.push({ ...line(x, y, x + w, y + r.n(4)) }); items.push(...shift(a, x + (w - a.w * s) / 2, y + 26 + a.dn * s, s), ...shift(b, x + (w - b.w * s) / 2, y - 26 - b.up * s, s)); x += w + 4;
     } else if (n.t === 'sqrt') {
-      const a = sub(n.a, { disp }), up = Math.max(110, a.up) + 24, dn = Math.max(8, a.dn), x0 = x + (n.n ? 14 : 0); if (n.n) { const q = sub(n.n); items.push(...shift(q, x, up * .55, .5)); }
+      const a = sub(n.a, { disp }), up = Math.max(110, a.up) + 34, dn = Math.max(8, a.dn), x0 = x + (n.n ? 14 : 0); if (n.n) { const q = sub(n.n); items.push(...shift(q, x, up * .55, .5)); }
       items.push({ K: [[x0, up * .34 + r.n(3), 0], [x0 + 12, up * .42, 1], [x0 + 26, -dn - 4, 1], [x0 + 44, up + r.n(3), 1], [x0 + 60 + a.w * .5, up + 4 + r.n(4), 0], [x0 + 64 + a.w, up + 2 + r.n(4), 0]], x: 0, y: 0, s: 1, line: 2 }); items.push(...shift(a, x0 + 54, 0)); x = x0 + 66 + a.w;
     } else if (n.t === 'big') {
       const s = disp ? (n.int ? 1.02 : 1.0) : .72, b = wordBox(n.c, W, r, st, lone), y = n.int ? -8 : (disp ? 0 : 6), hi = n.hi && sub(n.hi), lo = n.lo && sub(n.lo), q = .6;
@@ -782,8 +811,14 @@ function figGraph(src, cx) {
   tick(X[0], X[1], (v, s) => { const x = sx(v); it.push(poly([[x, oy - 16], [x + 1, oy + 16]], r)); txt(s, x, oy - mm(3.6), .56, .5); }); tick(Y[0], Y[1], (v, s) => { const y = sy(v); it.push(poly([[ox - 16, y], [ox + 16, y + 1]], r)); txt(s, ox - 66, y - 26, .56, 1); });
   fs.forEach((q, k) => { let run = []; const cut = () => { if (run.length > 3) it.push(poly(run, r, { j: .8, ink: q.ink })); run = []; }; let last = null, end = null;
     for (const [x, y] of S[k]) { if (!Number.isFinite(y) || y < Y[0] || y > Y[1] || (last !== null && Math.abs(y - last) > (Y[1] - Y[0]) * .6)) { cut(); last = Number.isFinite(y) ? y : null; continue; } run.push([sx(x), sy(y)]); end = [sx(x), sy(y)]; last = y; } cut();
-    if (end) { const B = mathBox(q.tex, W, r, st, false), s = .74, x = Math.min(end[0] - B.w * s * .4, w - B.w * s), y = Math.min(h + 10, end[1] + 44 + k * 10); it.push(...shift(B, x, y, s).map(i => ({ ...i, ink: q.ink }))); } });
-  for (const [x, y, s, ink] of pts) { const a = sx(x), b = sy(y); if (Math.abs(b - oy) > 30 && Math.abs(a - ox) > 30) it.push(...dashed(a, b, a, oy, cx, ink), ...dashed(a, b, ox, b, cx, ink)); it.push({ K: [[a - 6, b, 0], [a, b + 7, 0], [a + 6, b, 0], [a, b - 7, 0], [a - 5, b + 1, 0]], x: 0, y: 0, s: 1, line: 1, ink, w: 1.5 }); if (s) txt(s, a + 26, b + 22, .85, 0, ink); }
+    q.end = end; });
+  // подпись кривой ставим туда, где она ничего не перечёркивает; при равных — ближе к концу
+  const curve = S.map(L => L.filter(p => Number.isFinite(p[1]) && p[1] >= Y[0] && p[1] <= Y[1]).map(p => [sx(p[0]), sy(p[1])])), taken = pts.map(p => [sx(p[0]) - 10, sy(p[1]) - 10, sx(p[0]) + 90, sy(p[1]) + 110]);
+  fs.forEach((q, k) => { const C = curve[k], n = C.length; if (!n) return; const B = mathBox(q.tex, W, r, st, false), s = .74, bw = B.w * s, up = B.up * s, dn = B.dn * s; let best = 1e9, at = null;
+    for (let i = n - 1; i >= 0; i -= 5) for (const [dx, dy] of [[-bw * .5, 34 + dn], [22, -20], [-bw - 22, 26 + dn], [-bw * .5, -34 - up], [22, -50 - up], [-bw - 22, -30 - up]]) {
+      const x = Math.max(0, Math.min(w - bw, C[i][0] + dx)), y = C[i][1] + dy, X0 = x - 12, X1 = x + bw + 12, Y0 = y - dn - 12, Y1 = y + up + 12; let c = (n - i) / n * 5 + Math.max(0, y + up - h - 60) * .5 + Math.max(0, -Y0) * .5; for (const L of curve) for (const p of L) if (p[0] > X0 && p[0] < X1 && p[1] > Y0 && p[1] < Y1) c += 3; if (Y0 < oy + 16 && Y1 > oy - 130) c += 25; if (X0 < ox + 16 && X1 > ox - 150) c += 25; for (const t of taken) if (X0 < t[2] && X1 > t[0] && Y0 < t[3] && Y1 > t[1]) c += 60; if (c < best) { best = c; at = [x, y]; } }
+    taken.push([at[0] - 8, at[1] - dn - 8, at[0] + bw + 8, at[1] + up + 8]); it.push(...shift(B, at[0], at[1], s).map(i => ({ ...i, ink: q.ink }))); });
+  for (const [x, y, s, ink] of pts) { const a = sx(x), b = sy(y); if (Math.abs(b - oy) > 30 && Math.abs(a - ox) > 30) it.push(...dashed(a, b, a, oy, cx, ink), ...dashed(a, b, ox, b, cx, ink)); it.push({ K: [[a - 6, b, 0], [a, b + 7, 0], [a + 6, b, 0], [a, b - 7, 0], [a - 5, b + 1, 0]], x: 0, y: 0, s: 1, line: 1, ink, w: 1.5 }); if (s) txt(s, a + 26, b < oy - 10 ? b - 118 : b + 22, .85, 0, ink); }
   return caption(it, w, h, cap, cx);
 }
 function caption(it, w, h, cap, cx) { if (cap) { const B = lineBox(cap, cx, .82), y = -Math.max(120, 330 * .0 + 5.2 / cx.u); it.push(...shift(B, (w - B.w) / 2, y)); } const b = boxOf(it, w); b.up = Math.max(b.up, h); return b; }
@@ -1689,11 +1724,11 @@ let _key = '', _L = null, _W = null, _pk = '', _own = null;
 const LAYOUT_KEYS = ['paper', 'size', 'mess', 'speed', 'wave', 'space', 'errors', 'take', 'indent', 'dense', 'sides', 'tired', 'abbr', 'ink', 'mark', 'accent', 'ruler', 'nums', 'chap'];
 // need — сколько страниц нужно сейчас. Полная вёрстка огромного текста идёт отдельно, картинка её не ждёт
 const needOf = m => { const v = m.view || 0, spread = m.st.look === 'photo' && resolveShot(m.st).scene === 'spread'; return (spread && m.st.sides ? 2 * v : v) + 3; };
-const writerOf = (w, own) => { const o = {}; for (const q of ['style', 'slant', 'join', 'hand']) if (w[q] !== undefined) o[q] = w[q]; if (w.hand === 'mine' && own) { o.own = own; o.slant = 0; } return makeWriter(w.seed, o); };
+const handOf = (w, own) => { const o = {}; for (const q of ['style', 'slant', 'join', 'hand']) if (w[q] !== undefined) o[q] = w[q]; if (w.hand === 'mine' && own) { o.own = own; o.slant = 0; } return makeWriter(w.seed, o); };
 function pageSet(m) {
   const s = m.st, pk = m.w.profile ? String(m.w.profile.id || 1) + (m.w.profile.rev || 0) : ''; if (pk !== _pk) { _own = m.w.profile ? profileGlyphs(m.w.profile) : null; _pk = pk; }
   const k = JSON.stringify([m.text, m.w.seed, m.w.style, m.w.slant, m.w.join, m.w.hand, pk, LAYOUT_KEYS.map(q => s[q])]);
-  const lim = m.quick && m.text.length > 12000 ? needOf(m) : 0; if (k !== _key || (_L.more && (!lim || _L.pages.length < lim))) { _W = writerOf(m.w, _own); _L = layout(m.text, _W, s, lim); _key = k; }
+  const lim = m.quick && m.text.length > 12000 ? needOf(m) : 0; if (k !== _key || (_L.more && (!lim || _L.pages.length < lim))) { _W = handOf(m.w, _own); _L = layout(m.text, _W, s, lim); _key = k; }
   return _L;
 }
 function inkOf(m, i, dpi) { const L = _L, p = L.pages[i]; if (!p) return null; const s = dpi / 25.4, w = Math.round(L.paper.w * s), h = Math.round(L.paper.h * s); return { D: inkLayer(strokesOf(p, _W, m.st), p, m.st, s, w, h), w, h, s }; }
@@ -1836,6 +1871,48 @@ const DEF = {
 // наклон и слитность, с которыми пишет человек с этим номером
 const natural = (n, style) => { const w = makeWriter(n, { style }); return { slant: Math.round(w.slant), join: Math.round(w.join * 20) / 20 }; };
 Object.assign(DEF, natural(DEF.writer, DEF.style));
+
+// ── src/15-preview.js
+/* ───────────── рукописный просмотр для редакторов: то же ядро, но вектором и сразу ───────────── */
+const PREVIEW = { errors: 0, abbr: 0, tired: 0, wave: 0, mess: .3, speed: .35, nums: false, sides: false, chap: false, indent: false, look: 'scan' };
+// штрихи коробки → линии в мм, y вниз; u — мм в единице
+function boxLines(items, W, r, u, x0 = 0, y0 = 0, def = 'pencil') {
+  const tan0 = Math.tan(W.slant * Math.PI / 180);
+  return items.map(q => { const tan = q.line ? 0 : tan0, t = trajectory(q.K, W, rng((r() * 4294967296) >>> 0), { mess: q.line ? .15 : .3, speed: .3, line: q.line }); return { p: t.map(p => [x0 + (q.x + q.s * (p[0] + p[1] * tan)) * u, y0 - (q.y + q.s * p[1]) * u]), ink: q.ink || def, w: q.w || 1 }; });
+}
+// одна фигура рисунка: строка разметки → линии на поле в миллиметрах
+// у чертежа по умолчанию карандаш, а подписи к нему делают ручкой
+function stmtLines(line, seed, W, pen = 'blue') {
+  const r = rng(hash('fig' + seed)), u = .031, st = { ...DEF, ...PREVIEW }, B = board({ W, r, st, u, width: 150 / u, flat: 0 }, 'pencil'), [L, ink] = inkTail(line); drawStmt(B, L, ink); return boxLines(B.it, W, r, u, 0, 0, pen);
+}
+const linesBox = S => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const q of S) for (const [x, y] of q.p) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } return a > c ? [0, 0, 0, 0] : [a, b, c, d]; };
+const pathOf = p => 'M' + thin(p).map(([x, y]) => x.toFixed(2) + ' ' + y.toFixed(2)).join('L');
+const linesSvg = (S, k = 1) => S.map(q => q.mark ? `<path d="${pathOf(q.p)}" stroke="${q.mark}" stroke-width="${(q.w * k).toFixed(2)}" stroke-opacity=".45"/>` : `<path d="${pathOf(q.p)}" stroke="${HEX[q.ink] || HEX.blue}" stroke-width="${((q.ink === 'pencil' ? .36 : .42) * q.w * k).toFixed(2)}"/>`).join('');
+const svgWrap = (S, pad = 1.5, k = 1) => { const [a, b, c, d] = linesBox(S), w = c - a + pad * 2, h = d - b + pad * 2; return { w, h, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${(a - pad).toFixed(2)} ${(b - pad).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${linesSvg(S, k)}</svg>` }; };
+// любой кусок разметки (формула, таблица, график…) → картинка, какой она будет на листе
+function previewSvg(text, W, st, o = {}) {
+  const s = { ...st, ...PREVIEW, paper: 'a4', ...o }, L = layout(text, W, s, 1), P = L.pages[0], S = strokesOf(P, W, s).map(q => ({ p: q.p, w: q.w, ink: P.inks[q.ch], mark: q.kind === 'mark' ? '#ffe100' : 0 })); return S.length ? svgWrap(S) : { w: 0, h: 0, svg: '' };
+}
+// что не так с рисунком: текст ошибки или пустая строка
+function figError(kind, src, W, st) { const u = st.size / 100, B = figBox({ kind, src }, { W, r: rng(1), st: { ...st, ...PREVIEW }, u, width: 140 / u, flat: 0 }); return !B ? 'пока пусто' : B.err || ''; }
+
+/* ───────────── где в тексте лежат рисунки, формулы и таблицы ─────────────
+   a…b — место в тексте целиком, src — содержимое без ограждения */
+function insertsOf(text) {
+  const out = [], N = text.length; let i = 0, open = null, table = null, mathAt = -1;
+  const endTable = e => { if (table) { out.push({ kind: 'table', a: table, b: e, src: text.slice(table, e) }); table = null; } };
+  while (i <= N) {
+    let j = text.indexOf('\n', i); if (j < 0) j = N; const L = text.slice(i, j), t = L.trim();
+    if (open) { if (t === '```') { if (open.kind !== 'code') out.push({ ...open, b: j, src: text.slice(open.c, Math.max(open.c, i - 1)) }); open = null; } }
+    else if (mathAt >= 0) { if (/\$\$\s*$/.test(L)) { out.push({ kind: 'math', a: mathAt, b: j, src: text.slice(mathAt, j).trim().slice(2, -2).trim() }); mathAt = -1; } }
+    else if (t.startsWith('```')) { endTable(i - 1); const m = /^```\s*(\S*)/.exec(t); open = { kind: figKind(m[1]), a: i, c: j + 1, head: t }; }
+    else if (t.startsWith('$$')) { endTable(i - 1); if (t.length > 4 && t.endsWith('$$')) out.push({ kind: 'math', a: i, b: j, src: t.slice(2, -2).trim() }); else mathAt = i; }
+    else if (/^\|.*\|$/.test(t)) { if (table === null) table = i; }
+    else { endTable(i - 1); if (t.includes('$')) { const re = /(^|[^\\$])\$([^$\n]+)\$/g; let m; while ((m = re.exec(L))) { const a = i + m.index + m[1].length; out.push({ kind: 'tex', a, b: a + m[2].length + 2, src: m[2] }); re.lastIndex--; } } }
+    i = j + 1;
+  }
+  endTable(N); return out;
+}
 </script>
 <script id="workerTail" type="text/plain">
 onmessage=e=>{const m=e.data;try{const[r,x]=run(m);postMessage({id:m.id,...r},x);if(m.want==='ink'&&!m.all){const q=extras(m,r.view),y=[q.DB,q.DP].filter(Boolean).map(a=>a.D.buffer);if(m.st.look==='photo')postMessage({extra:m.id,...q},y)}}catch(x){postMessage({id:m.id,err:String(x&&x.message||x)})}};
@@ -2057,6 +2134,7 @@ class GpuPhoto {
 </script>
 <script>
 {
+// ── app/samples.js
 // готовые примеры: каждый показывает свою часть разметки
 const SAMPLES = {
 'Математика: производная': `# Производная функции
@@ -2226,6 +2304,413 @@ $$CH=a\\sin\\beta=\\frac{ab}{c}$$
 `
 };
 
+// ── app/edit-core.js
+/* ───────────── окно редакторов: рисунок, формула, график, таблица, схема, чертёж ─────────────
+   Каждый редактор: { title, fence, open(root, src, changed, at) → { get, empty, focus, close, key, esc } }. В текст попадает обычная разметка. */
+const EDS = {}; let ED = null, EDat = null, EDsrc = '', EDsure = 0, _ew = null, _ewk = '';
+// просмотр пишется тем же почерком, что и весь конспект
+function edWriter() { const w = writerOf(), k = JSON.stringify([w.seed, w.style, w.slant, w.join, w.hand, w.profile?.id, w.profile?.rev]); if (k !== _ewk) { _ewk = k; _ew = handOf(w, w.profile ? profileGlyphs(w.profile) : null); } return _ew; }
+const edSt = () => ({ ...S, accent: 'none' }), edSay = t => { $('edMsg').textContent = t; };
+function openEditor(kind, at) {
+  const D = EDS[kind], src = at ? at.src : ''; EDat = at || null; EDsure = 0; $('edT').textContent = D.title; $('edOk').textContent = at ? 'Сохранить' : 'Вставить'; $('edX').textContent = 'Отмена'; $('edDel').hidden = !at; edSay(''); $('ed').className = 'k-' + kind; $('edB').innerHTML = ''; $('ed').showModal(); EDsrc = null;
+  try { ED = D.open($('edB'), src, () => { EDsure = 0; $('edX').textContent = 'Отмена'; $('edOk').disabled = !ED || ED.empty(); }, at); } catch (e) { $('ed').close(); note('Не получилось открыть редактор: ' + (e.message || e)); console.error(e); return; }
+  EDsrc = JSON.stringify(ED.get()); $('edOk').disabled = ED.empty(); $('edB').scrollTop = 0; ED.focus?.();
+}
+const fenceOf = (kind, s, at) => { const h = at?.head || '```' + EDS[kind].fence; return h + '\n' + s + '\n```'; };
+function edDone() {
+  if (!ED || ED.empty()) return; const kind = $('ed').className.slice(2), g = ED.get(), at = EDat, full = typeof g === 'object' ? g.inline : EDS[kind].fence ? fenceOf(kind, g, at) : g; edClose(); TX.focus({ preventScroll: true });
+  if (at) { TX.setSelectionRange(at.a, at.b); const v = TX.value, block = !(typeof g === 'object'), was = at.kind === 'tex'; if (was && block) { const pre = v[at.a - 1] && v[at.a - 1] !== '\n' ? '\n' : '', post = v[at.b] && v[at.b] !== '\n' ? '\n' : ''; insert(pre + full + post); } else insert(full); }
+  else if (typeof g === 'object') insert(full); else blockS(full)();
+}
+function edClose() { ED?.close?.(); ED = null; $('ed').close(); $('edB').innerHTML = ''; }
+function edCancel() { if (ED && JSON.stringify(ED.get()) !== EDsrc && !EDsure) { EDsure = 1; $('edX').textContent = 'Точно не сохранять?'; return; } edClose(); }
+function initEditors() {
+  $('edOk').onclick = edDone; $('edX').onclick = edCancel; $('edDel').onclick = () => { const at = EDat; edClose(); if (!at) return; TX.focus({ preventScroll: true }); const v = TX.value; let b = at.b; if (at.kind !== 'tex' && v[b] === '\n') b++; TX.setSelectionRange(at.a, b); insert(''); };
+  $('ed').addEventListener('cancel', e => { e.preventDefault(); if (!ED?.esc?.()) edCancel(); }); $('ed').addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); edDone(); return; } ED?.key?.(e); });
+  $('ins').onclick = e => { const b = e.target.closest('[data-n]'); if (b) { const q = INS[+b.dataset.n]; openEditor(q.kind, q); } };
+}
+// вставить новое или, если курсор стоит внутри такого же блока, открыть его
+const editBlock = kind => () => { const p = TX.selectionStart, same = q => q.kind === kind || kind === 'math' && q.kind === 'tex', at = p === TX.selectionEnd && insertsOf(TX.value).find(q => same(q) && p > q.a && p < q.b), s = TX.value.slice(p, TX.selectionEnd); if (!at && kind === 'math' && s && !s.includes('\n')) { openEditor('math', { kind: 'tex', a: p, b: TX.selectionEnd, src: s.replace(/^\$+|\$+$/g, '') }); return; } openEditor(kind, at || null); };
+
+/* список вставок под текстом: миниатюра открывает редактор */
+let INS = [], insT = 0, insSee = null; const NAMES = { draw: 'Рисунок', graph: 'График', scheme: 'Схема', geom: 'Чертёж', table: 'Таблица', math: 'Формула', tex: 'Формула' };
+const insLater = () => { clearTimeout(insT); insT = setTimeout(insShow, 350); };
+function insShow() {
+  INS = insertsOf(TX.value); const box = $('ins'), p = TX.selectionStart, M = 150; let from = 0; if (INS.length > M) { const k = INS.findIndex(q => q.b >= p); from = Math.max(0, Math.min(INS.length - M, (k < 0 ? INS.length : k) - (M >> 1))); } const L = INS.slice(from, from + M); $('insW').hidden = !INS.length; $('insN').textContent = plural(INS.length, 'вставка', 'вставки', 'вставок') + ': нажмите, чтобы изменить';
+  const key = q => q.kind + '\n' + TX.value.slice(q.a, q.b), old = new Map(); for (const b of box.children) old.set(b._k, b); insSee ??= new IntersectionObserver(E => { for (const e of E) if (e.isIntersecting && !e.target._ok) { const b = e.target; b._ok = 1; const q = INS[+b.dataset.n]; if (!q) continue; let s = ''; try { const t = TX.value.slice(q.a, q.b); s = previewSvg(q.kind === 'tex' ? '$' + t + '$' : t, edWriter(), edSt()).svg; } catch (x) {} b.innerHTML = s || '?'; } }, { root: box, rootMargin: '300px' });
+  const kids = L.map((q, i) => { const k = key(q); let b = old.get(k); if (b) old.delete(k); else { b = document.createElement('button'); b.type = 'button'; b._k = k; insSee.observe(b); } b.dataset.n = from + i; b.title = b.ariaLabel = NAMES[q.kind]; return b; }); for (const b of old.values()) insSee.unobserve(b); box.replaceChildren(...kids);
+}
+
+// ── app/edit-draw.js
+/* ───────────── редактор рисунков: фигуры мышью или пальцем, в тексте — блок «рисунок» ───────────── */
+const INKW = { pencil: 'карандашом', blue: 'синим', black: 'чёрным', red: 'красным', green: 'зелёным', violet: 'фиолетовым' };
+const POLY = { t3: [[0, 1], [1, 1], [.5, 0]], t3r: [[0, 0], [0, 1], [1, 1]], t4p: [[.25, 0], [1, 0], [.75, 1], [0, 1]], t4t: [[.22, 0], [.78, 0], [1, 1], [0, 1]], t4r: [[.5, 0], [1, .5], [.5, 1], [0, .5]], t6: [[.25, 0], [.75, 0], [1, .5], [.75, 1], [.25, 1], [0, .5]] };
+const DTOOLS = [
+  ['', [['sel', 'Выбрать'], ['smart', 'Умная линия'], ['pen', 'От руки'], ['текст', 'Надпись']]],
+  ['Линии', [['линия', 'Линия'], ['стрелка', 'Стрелка'], ['пунктир', 'Пунктир'], ['размер', 'Размер'], ['дуга', 'Дуга'], ['пружина', 'Пружина'], ['волна', 'Волна'], ['точка', 'Точка']]],
+  ['Фигуры', [['прямоугольник', 'Прямоугольник'], ['эллипс', 'Круг, овал'], ['t3', 'Треугольник'], ['t3r', 'Прямоугольный треугольник'], ['t4p', 'Параллелограмм'], ['t4t', 'Трапеция'], ['t4r', 'Ромб'], ['t6', 'Шестиугольник'], ['штриховка', 'Штриховка']]],
+  ['Тела', [['куб', 'Куб'], ['параллелепипед', 'Параллелепипед'], ['призма', 'Призма'], ['пирамида', 'Пирамида'], ['тетраэдр', 'Тетраэдр'], ['цилиндр', 'Цилиндр'], ['конус', 'Конус'], ['шар', 'Шар'], ['усечённая пирамида', 'Усечённая пирамида'], ['усечённый конус', 'Усечённый конус']]],
+  ['Готовые', Object.keys(DOODLES).map(k => [k, k[0].toUpperCase() + k.slice(1)])]
+];
+const PTSW = new Set(['линия', 'пунктир', 'стрелка', 'кривая', 'треугольник', 'многоугольник', 'закрасить', 'пружина', 'волна', 'размер']), isPts = e => PTSW.has(e.w) || e.w === 'штриховка' && e.n.length >= 6;
+const SOL1 = new Set(['куб', 'тетраэдр', 'октаэдр', 'шар', 'полушар']), SOLN = new Set(['призма', 'пирамида', 'усечённая пирамида']), isSolid = w => SOL1.has(w) || SOLN.has(w) || ['параллелепипед', 'цилиндр', 'конус', 'усечённый конус'].includes(w);
+const SOLQ = { 'пирамида': ['высота', 'Показать высоту'], 'цилиндр': ['ось радиус', 'Показать ось и радиус'], 'конус': ['ось радиус', 'Показать высоту и радиус'], 'шар': ['радиус', 'Показать радиус'], 'полушар': ['радиус', 'Показать радиус'] };
+const nz = v => String(+v.toFixed(1)), pairsOf = n => { const o = []; for (let i = 0; i + 1 < n.length; i += 2) o.push([n[i], n[i + 1]]); return o; };
+
+// фигура ↔ строка разметки
+function elLine(e) {
+  if (e.raw) return e.raw; const n = e.n.map(nz), tail = e.ink && e.ink !== 'pencil' ? ' | ' + INKW[e.ink] : ''; let s;
+  if (isPts(e)) s = e.w + ' ' + pairsOf(n).map(p => p.join(',')).join(' ') + (e.w === 'размер' && e.s ? ' ' + e.s : ''); else if (e.w === 'текст') s = `текст ${n[0]},${n[1]} ${e.s || '…'}`; else s = `${e.w} ${n[0]},${n[1]}${n.length > 2 ? ' ' + n.slice(2).join(' ') : ''}${e.q ? ' ' + e.q : ''}`;
+  return (splitFigs(s).length > 1 ? s.replace(/;/g, ',') : s) + tail;
+}
+function elOf(L0, def) {
+  const [L, ic] = inkTail(L0), w0 = /^\S+/.exec(L)[0].toLowerCase(), rest = L.slice(w0.length), n = numsOf(rest), ink = ic || def || 'pencil', cut = /^ус[еі]ч/.test(w0), sw = cut ? (rest.trim().split(/\s+/)[0] || '').toLowerCase() : w0, S = SOLID.find(d => d[1].test(sw)), D = DRAW.find(d => d[1].test(w0)), Z = Object.keys(DOODLES).find(k => w0.startsWith(k.slice(0, Math.max(3, k.length - 1))));
+  try { stmtLines(L, 1, edWriter()); } catch (e) { return { raw: L0 }; }
+  if (S) { const w = cut ? (S[0] === 'пирамида' ? 'усечённая пирамида' : 'усечённый конус') : S[0], m = n.slice(2); if (/пирамида/.test(w) && m.length < 3) m.unshift(4); if (w === 'усечённый конус' && m.length > 2) return { raw: L0 }; return { w, n: [n[0], n[1], ...m], ink, q: rest.replace(cut ? /^\s*\S+/ : /^/, '').replace(/-?\d+(?:\.\d+)?/g, ' ').replace(/[,\s]+/g, ' ').trim() }; }
+  if (Z && !D) return { w: Z, n: [n[0], n[1], n[2] || 20], ink }; const w = D[0];
+  if (w === 'текст') return { w, n: n.slice(0, 2), ink, s: rest.replace(/^\s*-?[\d.]+\s*,\s*-?[\d.]+\s*/, '').replace(/^["«]|["»]$/g, '') }; if (w === 'размер') return { w, n: n.slice(0, 4), ink, s: rest.replace(/^\s*(?:-?[\d.]+\s*,\s*-?[\d.]+\s*){2}/, '').trim() };
+  if (w === 'квадрат') return { w: 'прямоугольник', n: [n[0], n[1], n[2], n[2]], ink }; if (w === 'дуга') return { w, n: [n[0], n[1], n[2], n[3] || 0, n[4] ?? 90], ink }; if (w === 'пружина' || w === 'волна') return n.length > 4 ? { raw: L0 } : { w, n, ink }; return { w, n, ink };
+}
+function drawParse(src) {
+  const o = { E: [], cap: '' }; let def = 'pencil', m;
+  for (const L0 of src.split('\n').flatMap(splitFigs)) { const L = L0.trim(); if (!L) continue; if ((m = CAPTION.exec(L))) o.cap = m[1]; else if ((m = /^(?:цвет|колір)\s*:?\s*(\S+)$/i.exec(L))) def = inkByWord(m[1]) || def; else o.E.push(elOf(L, def)); } return o;
+}
+const drawText = (E, cap) => [...E.map(elLine), ...(cap.trim() ? ['подпись: ' + cap.trim()] : [])].join('\n');
+
+// размеры тела при основании 10 и высоте 10: по ним тело подгоняется под рамку
+const _sm = new Map(); function solidK(e) { const k = e.w + (SOLN.has(e.w) ? e.n[2] : ''); if (!_sm.has(k)) { const n = SOL1.has(e.w) ? [10] : e.w === 'параллелепипед' ? [10, 6, 10] : SOLN.has(e.w) ? [e.n[2], 10, 10] : [10, 10], b = linesBox(stmtLines(elLine({ w: e.w, n: [0, 0, ...n] }), 1, edWriter())); _sm.set(k, [(b[2] - b[0]) / 10, (b[3] - b[1]) / 10]); } return _sm.get(k); }
+function fitEl(e, x0, y0, x1, y1, fx = 0, fy = 0) { // fx, fy — какой угол стоит на месте: 0 — левый верхний, 1 — правый нижний
+  const w = Math.max(2, x1 - x0), h = Math.max(2, y1 - y0);
+  if (e.w === 'прямоугольник' || e.w === 'штриховка' && !isPts(e)) e.n = [x0, y0, w, h]; else if (e.w === 'круг' || e.w === 'эллипс') { if (Math.abs(w - h) < 1.3) { e.w = 'круг'; const r = (w + h) / 4; e.n = [x0 + w / 2, y0 + h / 2, r]; } else { e.w = 'эллипс'; e.n = [x0 + w / 2, y0 + h / 2, w / 2, h / 2]; } }
+  else if (e.w === 'дуга') { const r = Math.max(w, h); e.n = [fx ? x1 - r : x0, fy ? y1 : y0 + r, r, e.n[3] ?? 0, e.n[4] ?? 90]; }
+  else if (isSolid(e.w)) { const [kw, kH] = solidK(e); let a, H; if (SOL1.has(e.w)) { a = Math.min(w / kw, h / kH); H = a * kH; e.n = [0, 0, a]; } else { a = w / kw; const kh = kH - 1; H = Math.max(3, h - kh * a); const m = [a, H]; e.n = [0, 0, ...(e.w === 'параллелепипед' ? [a, a * .6, H] : SOLN.has(e.w) ? [e.n[2], ...m] : m)]; H += kh * a; } const W = a * kw; e.n[0] = fx ? x1 - W : x0; e.n[1] = fy ? y1 : y0 + H; }
+  else { const s = Math.max(w, h); e.n = [fx ? x1 - s : x0, fy ? y1 - s : y0, s]; }
+}
+function moveEl(e, dx, dy, n = e.n) { if (e.raw) return; e.n = n.map((v, i) => isPts(e) || i < 2 ? v + (i % 2 ? dy : dx) : v); }
+
+// что человек хотел начертить: прямая, круг, треугольник, прямоугольник, ломаная
+function rdp(P, eps) { if (P.length < 3) return P; const [ax, ay] = P[0], [bx, by] = P[P.length - 1], L = Math.hypot(bx - ax, by - ay); let m = 0, k = 0; for (let i = 1; i < P.length - 1; i++) { const d = L < 1e-6 ? Math.hypot(P[i][0] - ax, P[i][1] - ay) : Math.abs((bx - ax) * (P[i][1] - ay) - (by - ay) * (P[i][0] - ax)) / L; if (d > m) { m = d; k = i; } } return m <= eps ? [P[0], P[P.length - 1]] : [...rdp(P.slice(0, k + 1), eps).slice(0, -1), ...rdp(P.slice(k), eps)]; }
+function guessShape(P, snap) {
+  let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); const xs = P.map(p => p[0]), ys = P.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, h = y1 - y0, diag = Math.hypot(w, h), gap = Math.hypot(P[0][0] - P[P.length - 1][0], P[0][1] - P[P.length - 1][1]), flat = Q => Q.flatMap(p => p.map(snap));
+  if (diag < 2) return { w: 'точка', n: [xs[0], ys[0]] };
+  if (gap > Math.max(4, len * .16)) { const Q = rdp(P, diag * .07); if (Q.length <= 5) return { w: 'линия', n: flat(Q) }; return { w: 'кривая', n: rdp(P, .35).flat() }; }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = P.map(([x, y]) => Math.hypot((x - cx) / (w / 2 || 1), (y - cy) / (h / 2 || 1))), m = R.reduce((a, b) => a + b, 0) / R.length, sd = Math.sqrt(R.reduce((a, b) => a + (b - m) ** 2, 0) / R.length);
+  // углы замкнутой линии: начинаем с самой дальней от центра точки, чтобы она сама оказалась углом
+  let far = 0; R.forEach((v, i) => { if (v > R[far]) far = i; }); const Z = [...P.slice(far), ...P.slice(0, far + 1)], Q = rdp(Z, diag * .085).slice(0, -1);
+  if (sd < .085 && m > .85) { const e = { w: 'эллипс', n: [] }, near = Math.abs(w - h) < .2 * Math.max(w, h), a = snap(x0), b = snap(y0), q = near ? Math.max(snap((w + h) / 2), 2.5) : 0; fitEl(e, a, b, a + (q || Math.max(2.5, snap(w))), b + (q || Math.max(2.5, snap(h)))); return e; }
+  if (Q.length === 3) return { w: 'треугольник', n: flat(Q) };
+  if (Q.length === 4) { const even = Q.every((p, i) => { const q = Q[(i + 1) % 4], dx = Math.abs(p[0] - q[0]), dy = Math.abs(p[1] - q[1]); return Math.min(dx, dy) < .22 * Math.max(dx, dy); }); if (even) { const a = snap(x0), b = snap(y0); return { w: 'прямоугольник', n: [a, b, Math.max(2.5, snap(x1) - a), Math.max(2.5, snap(y1) - b)] }; } return { w: 'многоугольник', n: flat(Q) }; }
+  if (Q.length < 7 && Q.length > 4) return { w: 'многоугольник', n: flat(Q) }; return { w: 'кривая', n: rdp(P, .35).flat() };
+}
+
+const _ico = {}; function toolIcon(t) { // значок рисует сама программа
+  if (_ico[t]) return _ico[t]; let e; if (t === 'sel') return _ico[t] = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3l12 10-5.5.8L15.5 20l-2.6 1.2-3-6.4L6 18.500z"/></svg>'; if (t === 'pen') e = { w: 'кривая', n: [0, 14, 5, 3, 9, 12, 14, 2, 18, 11, 24, 5] }; else if (t === 'smart') return _ico[t] = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9c3-7 9-6 9-1s-7 6-9 1" stroke-dasharray="2 2.6"/><circle cx="16.500" cy="16" r="5"/></svg>'; else if (t === 'текст') e = { w: 'текст', n: [0, 0], s: 'Абв' }; else e = drawMake(t, [0, 0], t === 'размер' ? [26, 0] : /волна|пружина/.test(t) ? [28, 0] : [24, 18]); if (t === 'размер') e.s = '5'; if (t === 'точка') return _ico[t] = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.500" fill="currentColor"/></svg>';
+  return _ico[t] = svgWrap(stmtLines(elLine({ ...e, ink: 'pencil' }), 5, edWriter()), 1.5, t === 'текст' ? .9 : 2.2).svg.replace(/stroke="#[0-9a-f]+"/gi, 'stroke="currentColor"');
+}
+function drawMake(t, a, b) {
+  const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), w = Math.max(2, x1 - x0), h = Math.max(2, y1 - y0);
+  if (POLY[t]) return { w: POLY[t].length === 3 ? 'треугольник' : 'многоугольник', n: POLY[t].flatMap(([x, y]) => [x0 + x * w, y0 + y * h]) }; if (PTSW.has(t)) return { w: t, n: [...a, ...b], s: '' }; if (t === 'точка' || t === 'текст') return { w: t, n: [...a], s: '' };
+  const e = { w: t, n: SOLN.has(t) ? [0, 0, t === 'призма' ? 3 : 4] : [] }; if (SOLQ[t] && t === 'пирамида') e.q = 'высота'; fitEl(e, x0, y0, x0 + w, y0 + h, b[0] < a[0] ? 1 : 0, b[1] < a[1] ? 1 : 0); return e;
+}
+
+EDS.draw = {
+  title: 'Рисунок', fence: 'рисунок',
+  open(root, src, changed) {
+    const d = drawParse(src); let E = d.E, tool = E.length ? 'sel' : 'линия', sel = -1, ink = 'pencil', snapOn = true, drag = null, undo = [], redo = [], F = [140, 100], uid = 1, W = edWriter();
+    for (const e of E) e.id = uid++; { const S = E.flatMap(e => linesE(e)), [a, b, c, f] = linesBox(S); if (S.length) { const dx = a < 0 ? Math.ceil(-a / 5) * 5 : 0, dy = b < 0 ? Math.ceil(-b / 5) * 5 : 0; if ((dx || dy) && E.every(e => !e.raw)) for (const e of E) moveEl(e, dx, dy); F = [Math.max(140, Math.ceil((c + dx) / 10) * 10 + 5), Math.max(100, Math.ceil((f + dy) / 10) * 10 + 5)]; } }
+    root.innerHTML = `<div class="dr"><div class="pal" role="toolbar" aria-label="Чем рисовать">${DTOOLS.map(([g, L]) => `${g ? `<h3>${g}</h3>` : ''}<div>${L.map(([k, n]) => `<button type="button" data-w="${k}" title="${n}" aria-label="${n}">${toolIcon(k)}</button>`).join('')}</div>`).join('')}</div>
+      <div class="stg"><svg id="dS" viewBox="0 0 ${F[0]} ${F[1]}" style="aspect-ratio:${F[0]}/${F[1]}" tabindex="0" role="application" aria-label="Поле рисунка, клетка 5 миллиметров"><defs><pattern id="dG" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="#a9c3e6" stroke-width=".14"/></pattern></defs><rect width="100%" height="100%" fill="#fdfcf7"/><rect width="100%" height="100%" fill="url(#dG)"/><g id="dE" fill="none" stroke-linecap="round" stroke-linejoin="round"></g><g id="dH"></g></svg>
+      <div class="prop"><div class="inks" role="group" aria-label="Чем начерчено">${Object.keys(INKW).map(k => `<button type="button" data-i="${k}" title="${INKW[k]}" aria-label="${INKW[k]}" style="--c:${HEX[k]}"></button>`).join('')}</div><span id="dP"></span><span class="sp"></span><button type="button" class="btn" id="dU" title="Отменить, Ctrl+Z" aria-label="Отменить">↶</button><button type="button" class="btn" id="dR" title="Вернуть, Ctrl+Y" aria-label="Вернуть">↷</button></div>
+      <div class="prop"><label class="ck"><input type="checkbox" id="dN" checked>По клеткам</label><input class="txt" id="dC" placeholder="Подпись под рисунком" aria-label="Подпись под рисунком" maxlength="120" value="${esc(d.cap)}"></div></div></div>`;
+    const q = s => root.querySelector(s), svg = q('#dS'), G = q('#dE'), H = q('#dH'), say = t => edSay(t);
+    function linesE(e) { const L = elLine(e); if (e._l !== L) { e._l = L; try { e._s = stmtLines(L, e.id || 1, W, S.ink); } catch (x) { e._s = []; } e._b = linesBox(e._s); } return e._s; }
+    const mm = () => F[0] / svg.getBoundingClientRect().width, at = ev => { const b = svg.getBoundingClientRect(); return [(ev.clientX - b.left) / b.width * F[0], (ev.clientY - b.top) / b.height * F[1]]; }, g5 = v => snapOn ? Math.round(v / 2.5) * 2.5 : Math.round(v * 10) / 10;
+    // к вершинам других фигур прилипаем раньше, чем к клетке
+    const snap = (p, skip) => { if (snapOn) { let best = Math.min(2.4, mm() * 14), o = null; E.forEach((e, i) => { if (i === skip || e.raw || !isPts(e) || e.w === 'кривая') return; for (const v of pairsOf(e.n)) { const d = Math.hypot(v[0] - p[0], v[1] - p[1]); if (d < best) { best = d; o = v; } } }); if (o) return [...o]; } return [g5(p[0]), g5(p[1])]; };
+    const save = () => { undo.push(JSON.stringify(E.map(pure))); if (undo.length > 200) undo.shift(); redo = []; }, pure = e => { const { _l, _s, _b, ...o } = e; return o; }, back = (a, b) => { if (!a.length) return; b.push(JSON.stringify(E.map(pure))); E = JSON.parse(a.pop()); sel = -1; all(); };
+    const kids = e => { const n = e.n; if (!isPts(e)) return e.w === 'дуга' ? [[n[0] + Math.cos(n[3] * Math.PI / 180) * n[2], n[1] - Math.sin(n[3] * Math.PI / 180) * n[2], 'a', 0], [n[0] + Math.cos(n[4] * Math.PI / 180) * n[2], n[1] - Math.sin(n[4] * Math.PI / 180) * n[2], 'a', 1]] : e.w === 'текст' || e.w === 'точка' ? [] : box4(e._b);
+      const P = pairsOf(n); if (P.length > 14) return box4(e._b); const o = P.map((p, i) => [...p, 'v', i]), ring = /угольник|закрасить|штриховка/.test(e.w); if (!/пружина|волна|размер/.test(e.w)) for (let i = 0; i < P.length - (ring ? 0 : 1); i++) { const a = P[i], b = P[(i + 1) % P.length]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 9) o.push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 'm', i]); } return o; }, box4 = b => [[b[0], b[1], 'c', 0], [b[2], b[1], 'c', 1], [b[2], b[3], 'c', 2], [b[0], b[3], 'c', 3]];
+    const one = i => { const e = E[i]; let g = G.children[i]; if (!g) { g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); G.append(g); } linesE(e); if (g._l !== e._l + e.id) { g._l = e._l + e.id; g.innerHTML = linesSvg(e._s); } };
+    function over() { const e = E[sel]; if (!e) { H.innerHTML = ''; return; } linesE(e); const k = mm(), b = e._b, p = 5 * k; H.innerHTML = `<rect x="${b[0] - p}" y="${b[1] - p}" width="${b[2] - b[0] + 2 * p}" height="${b[3] - b[1] + 2 * p}" rx="${4 * k}" fill="none" stroke="#2b47a8" stroke-width="${1.2 * k}" stroke-dasharray="${5 * k} ${4 * k}"/>` + (e.raw ? '' : kids(e).map(([x, y, t]) => `<circle cx="${x}" cy="${y}" r="${(t === 'm' ? 4 : 6.5) * k}" fill="${t === 'm' ? '#9db0ee' : '#fff'}" stroke="#2b47a8" stroke-width="${1.8 * k}"/>`).join('')); }
+    let shown = null; function props() {
+      const e = E[sel]; for (const b of root.querySelectorAll('[data-i]')) b.setAttribute('aria-pressed', b.dataset.i === (e && !e.raw ? e.ink || 'pencil' : ink)); for (const b of root.querySelectorAll('[data-w]')) b.setAttribute('aria-pressed', b.dataset.w === tool); q('#dU').disabled = !undo.length; q('#dR').disabled = !redo.length; svg.style.cursor = tool === 'sel' ? 'default' : 'crosshair';
+      const key = e ? e.id + e.w : ''; if (key === shown) return; shown = key; const Q = e && SOLQ[e.w]; q('#dP').innerHTML = !e ? '' : (e.w === 'текст' || e.w === 'размер' ? `<input class="txt" id="dT" aria-label="Надпись" placeholder="${e.w === 'текст' ? 'Надпись, формулы в $…$' : 'Длина или буква'}" maxlength="120" value="${esc(e.s || '')}">` : '') + (SOLN.has(e.w) ? `<label class="ck">Углов в основании <select id="dV">${[3, 4, 5, 6, 8].map(v => `<option${v === Math.round(e.n[2]) ? ' selected' : ''}>${v}</option>`).join('')}</select></label>` : '') + (Q ? `<label class="ck"><input type="checkbox" id="dQ"${e.q ? ' checked' : ''}>${Q[1]}</label>` : '') + '<button type="button" class="btn" id="dD" title="Ctrl+D">Копия</button><button type="button" class="btn" id="dX" title="Delete">Удалить</button>';
+      if (q('#dT')) { let first = true; q('#dT').oninput = ev => { if (first) { save(); first = false; } e.s = ev.target.value; one(sel); over(); changed(); }; q('#dT').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); svg.focus(); } }; }
+      if (q('#dV')) q('#dV').onchange = ev => { save(); e.n[2] = +ev.target.value; one(sel); over(); changed(); }; if (q('#dQ')) q('#dQ').onchange = ev => { save(); e.q = ev.target.checked ? Q[0] : ''; one(sel); over(); changed(); }; if (e) { q('#dD').onclick = copy; q('#dX').onclick = del; }
+    }
+    function all() { while (G.children.length > E.length) G.lastChild.remove(); E.forEach((_, i) => one(i)); over(); props(); changed(); say(E.length ? tool === 'sel' ? sel < 0 ? 'Нажмите на фигуру, чтобы сдвинуть её или изменить.' : 'Тяните фигуру целиком или за кружки.' : hint() : 'Выберите фигуру и проведите по полю.'); }
+    const hint = () => tool === 'smart' ? 'Начертите круг, прямую, треугольник или прямоугольник: программа выровняет.' : tool === 'pen' ? 'Рисуйте как карандашом по бумаге.' : tool === 'текст' ? 'Нажмите туда, где начнётся надпись.' : tool === 'точка' ? 'Нажмите, где поставить точку.' : 'Проведите по полю, чтобы задать размер.';
+    const del = () => { if (sel < 0) return; save(); E.splice(sel, 1); sel = -1; [...G.children].forEach(g => g._l = ''); all(); svg.focus(); }, copy = () => { const e = E[sel]; if (!e || e.raw) return; save(); const c = JSON.parse(JSON.stringify(pure(e))); c.id = Math.max(0, ...E.map(q => q.id)) + 1; moveEl(c, 5, 5); E.push(c); sel = E.length - 1; all(); };
+    const hit = p => { const R = Math.max(1.6, mm() * 11); let in1 = -1; for (let i = E.length - 1; i >= 0; i--) { linesE(E[i]); const b = E[i]._b; if (p[0] < b[0] - R || p[0] > b[2] + R || p[1] < b[1] - R || p[1] > b[3] + R) continue; for (const s of E[i]._s) for (let j = 1; j < s.p.length; j++) { const [ax, ay] = s.p[j - 1], [bx, by] = s.p[j], L = (bx - ax) ** 2 + (by - ay) ** 2, t = L ? Math.max(0, Math.min(1, ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / L)) : 0; if (Math.hypot(ax + (bx - ax) * t - p[0], ay + (by - ay) * t - p[1]) < R) return i; } if (in1 < 0 && p[0] > b[0] && p[0] < b[2] && p[1] > b[1] && p[1] < b[3]) in1 = i; } return in1; };
+    const nid = () => Math.max(0, ...E.map(q => q.id)) + 1;
+    svg.onpointerdown = ev => {
+      if (ev.button || drag) return; ev.preventDefault(); svg.focus({ preventScroll: true }); try { svg.setPointerCapture(ev.pointerId); } catch (x) {} const p = at(ev), k = mm() * (ev.pointerType === 'mouse' ? 11 : 22);
+      if (sel >= 0 && !E[sel].raw) { const h = kids(E[sel]).filter(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < k).sort((a, b) => Math.hypot(a[0] - p[0], a[1] - p[1]) - Math.hypot(b[0] - p[0], b[1] - p[1]))[0]; if (h) { save(); const e = E[sel]; if (h[2] === 'm') { e.n.splice(h[3] * 2 + 2, 0, h[0], h[1]); if (e.w === 'треугольник') e.w = 'многоугольник'; h[2] = 'v'; h[3]++; shown = null; } drag = { t: h[2], i: h[3], b: [...e._b], n: [...e.n] }; return; } }
+      if (tool === 'sel') { sel = hit(p); if (sel >= 0 && !E[sel].raw) drag = { t: 'move', p, n: [...E[sel].n], saved: false }; over(); props(); all(); return; }
+      sel = -1; over(); if (tool === 'pen' || tool === 'smart') { drag = { t: 'pen', P: [p] }; save(); H.innerHTML = `<path fill="none" stroke="${HEX[ink]}" stroke-width=".5" stroke-linecap="round" stroke-linejoin="round" d=""/>`; return; }
+      if (tool === 'текст' || tool === 'точка') { save(); E.push({ ...drawMake(tool, tool === 'точка' ? snap(p) : p, p), ink, id: nid() }); sel = E.length - 1; const t = tool; if (t === 'текст') tool = 'sel'; all(); if (t === 'текст') { drag = null; setTimeout(() => q('#dT')?.focus()); } return; }
+      save(); drag = { t: 'new', a: snap(p), p, k: tool, id: nid() };
+    };
+    svg.onpointermove = ev => {
+      if (!drag) return; const p = at(ev);
+      if (drag.t === 'pen') { for (const c of ev.getCoalescedEvents?.() || [ev]) { const z = at(c), l = drag.P[drag.P.length - 1]; if (Math.hypot(z[0] - l[0], z[1] - l[1]) > .25) drag.P.push(z); } H.firstChild.setAttribute('d', 'M' + drag.P.map(v => v[0].toFixed(1) + ' ' + v[1].toFixed(1)).join('L')); return; }
+      if (drag.t === 'new') { let b = snap(p); const a = drag.a; if (!drag.on && Math.hypot(p[0] - drag.p[0], p[1] - drag.p[1]) < 1.5) return; if (ev.shiftKey) b = square(a, b, drag.k); const e = { ...drawMake(drag.k, a, b), ink, id: drag.id }; if (!drag.on) { drag.on = true; E.push(e); } else E[E.length - 1] = e; one(E.length - 1); return; }
+      const e = E[sel]; if (!e) return; if (drag.t === 'move') { let dx = p[0] - drag.p[0], dy = p[1] - drag.p[1]; if (!drag.saved && Math.hypot(dx, dy) < mm() * 4) return; if (!drag.saved) { save(); drag.saved = true; } if (snapOn && e.w !== 'кривая' && e.w !== 'текст') { dx = g5(drag.n[0] + dx) - drag.n[0]; dy = g5(drag.n[1] + dy) - drag.n[1]; } moveEl(e, dx, dy, drag.n); }
+      else if (drag.t === 'v') { const v = snap(p, sel), n = [...drag.n]; n[drag.i * 2] = v[0]; n[drag.i * 2 + 1] = v[1]; e.n = n; }
+      else if (drag.t === 'a') { const n = [...drag.n], an = Math.round(Math.atan2(n[1] - p[1], p[0] - n[0]) * 180 / Math.PI / (snapOn ? 5 : 1)) * (snapOn ? 5 : 1); n[3 + drag.i] = an; if (n[4] <= n[3]) drag.i ? n[4] += 360 : n[3] -= 360; if (n[4] - n[3] > 360) drag.i ? n[4] -= 360 : n[3] += 360; const r = Math.hypot(p[0] - n[0], p[1] - n[1]); n[2] = Math.max(1, g5(r)); e.n = n; }
+      else { const v = [g5(p[0]), g5(p[1])], b = drag.b, L = drag.i === 0 || drag.i === 3, T = drag.i < 2, x0 = L ? Math.min(v[0], b[2] - 2) : b[0], x1 = L ? b[2] : Math.max(v[0], b[0] + 2), y0 = T ? Math.min(v[1], b[3] - 2) : b[1], y1 = T ? b[3] : Math.max(v[1], b[1] + 2);
+        if (isPts(e)) { const sx = (x1 - x0) / (b[2] - b[0] || 1), sy = (y1 - y0) / (b[3] - b[1] || 1); e.n = drag.n.map((z, i) => i % 2 ? y0 + (z - b[1]) * sy : x0 + (z - b[0]) * sx); } else { const s = snapOn && !/^(круг|эллипс)$/.test(e.w) ? 1 : 1; fitEl(e, x0 * s, y0, x1, y1, L ? 1 : 0, T ? 1 : 0); } }
+      one(sel); over();
+    };
+    const square = (a, b, k) => { const dx = b[0] - a[0], dy = b[1] - a[1]; if (PTSW.has(k)) { const L = Math.hypot(dx, dy), t = Math.round(Math.atan2(dy, dx) / (Math.PI / 12)) * Math.PI / 12; return [a[0] + Math.cos(t) * L, a[1] + Math.sin(t) * L]; } const m = Math.max(Math.abs(dx), Math.abs(dy)); return [a[0] + Math.sign(dx || 1) * m, a[1] + Math.sign(dy || 1) * m]; };
+    svg.onpointerup = svg.onpointercancel = ev => {
+      if (!drag) return; const D = drag; drag = null;
+      if (D.t === 'pen') { if (D.P.length < 3) { undo.pop(); H.innerHTML = ''; all(); return; } const e = tool === 'smart' ? guessShape(D.P, g5) : { w: 'кривая', n: rdp(D.P, .3).flat() }; if (isPts(e) && e.n.length < 4) { undo.pop(); H.innerHTML = ''; return; } E.push({ ...e, ink, id: nid() }); H.innerHTML = ''; if (tool === 'smart') sel = E.length - 1; all(); return; }
+      if (D.t === 'new') { if (!D.on) { const [x, y] = D.a, line = PTSW.has(D.k); E.push({ ...drawMake(D.k, line ? [x, y] : [x - 10, y - 10], line ? [x + 25, y] : [x + 10, y + 10]), ink, id: D.id }); } tool = 'sel'; sel = E.length - 1; all(); if (E[sel].w === 'размер') q('#dT')?.focus(); return; }
+      all();
+    };
+    svg.ondblclick = ev => { const i = hit(at(ev)); if (i >= 0 && E[i].w === 'текст') { sel = i; all(); q('#dT')?.focus(); } };
+    root.onclick = ev => { const b = ev.target.closest('[data-w],[data-i]'); if (!b) return; if (b.dataset.w) { tool = b.dataset.w; sel = -1; } else { ink = b.dataset.i; if (E[sel] && !E[sel].raw) { save(); E[sel].ink = ink; one(sel); } } all(); };
+    q('#dU').onclick = () => back(undo, redo); q('#dR').onclick = () => back(redo, undo); q('#dN').onchange = e => { snapOn = e.target.checked; }; q('#dC').oninput = () => changed();
+    all(); const ro = new ResizeObserver(() => over()); ro.observe(svg);
+    return {
+      get: () => drawText(E.filter(e => e.raw || e.w !== 'текст' || (e.s || '').trim()), q('#dC').value), empty: () => !E.length, close: () => ro.disconnect(), focus: () => svg.focus(),
+      esc: () => { if (sel >= 0 || tool !== 'sel') { sel = -1; tool = 'sel'; all(); return true; } return false; },
+      key: e => { if (/INPUT|SELECT/.test(e.target.tagName)) return; const K = e.key, c = e.ctrlKey || e.metaKey; if (c && /^[zя]$/i.test(K)) { e.shiftKey ? back(redo, undo) : back(undo, redo); } else if (c && /^[yн]$/i.test(K)) back(redo, undo); else if (c && /^[dв]$/i.test(K)) copy(); else if ((K === 'Delete' || K === 'Backspace') && sel >= 0) del(); else if (/^Arrow/.test(K) && sel >= 0 && !E[sel].raw) { save(); const s = snapOn && !e.shiftKey ? 2.5 : .5; moveEl(E[sel], K === 'ArrowLeft' ? -s : K === 'ArrowRight' ? s : 0, K === 'ArrowUp' ? -s : K === 'ArrowDown' ? s : 0); all(); } else return; e.preventDefault(); }
+    };
+  }
+};
+
+// ── app/edit-math.js
+/* ───────────── редактор формул: формула собирается из окошек, LaTeX знать не нужно ─────────────
+   Ряд — { a: [узлы] }. Узел: { t: 'c', c } — знак; { t, k: [ряды] } — дробь, корень, степень и так далее. */
+const Row = (a = []) => ({ a }), mc = c => ({ t: 'c', c }), kidsOf = n => (n.k || []).filter(Boolean);
+const TEX_OF = (() => { const o = { '−': '-', '–': '-', '∅': '\\varnothing ', '°': '^\\circ ', '′': "'", '∥': '\\parallel ', '…': '\\ldots ' }; for (const M of [MSYM, MBIN, MREL]) for (const k in M) if (!o[M[k]] && !/^[a-z]$/i.test(M[k])) o[M[k]] = '\\' + k + ' '; for (const c of '{}%$&#_') o[c] = '\\' + c; return o; })();
+const FN_WORDS = new Set([...MFN]), WORDS = { sqrt: 'sqrt', 'корень': 'sqrt', sum: '∑', 'сумма': '∑', prod: '∏', int: '∫', 'интеграл': '∫', inf: '∞', infinity: '∞', 'бесконечность': '∞', pi: 'π', vec: 'vec', 'вектор': 'vec', deg: '°', 'градус': '°', partial: '∂', nabla: '∇', 'дробь': 'frac', frac: 'frac', 'система': 'cases', 'матрица': 'pmatrix' };
+for (const g of 'alpha beta gamma delta epsilon theta lambda mu nu xi rho sigma tau phi psi omega eta zeta Gamma Delta Theta Lambda Sigma Phi Psi Omega'.split(' ')) WORDS[g] = MSYM[g]; Object.assign(WORDS, { 'альфа': 'α', 'бета': 'β', 'гамма': 'γ', 'дельта': 'δ', 'омега': 'ω', 'сигма': 'σ', 'лямбда': 'λ', 'тета': 'θ', 'фи': 'φ' });
+const COMBO = { '<=': '≤', '>=': '≥', '!=': '≠', '->': '→', '=>': '⇒', '+-': '±', '~=': '≈', '...': '…', '<>': '≠' };
+const cyr = c => /[а-яёіїєґ]/i.test(c), tall = n => n.k && (/frac|mat|big|root/.test(n.t) || kidsOf(n).some(r => r.a.some(tall)));
+
+function rowTex(R) {
+  const A = R.a; let s = ''; const cmd = q => { s += q; }; const br = { '(': ')', '[': ']' };
+  // скобки вокруг высокого содержимого растут вместе с ним
+  const open = new Map(), close = new Set(); { const st = []; A.forEach((n, i) => { if (n.t !== 'c') return; if (br[n.c]) st.push(i); else if (st.length && br[A[st[st.length - 1]].c] === n.c) { const j = st.pop(); if (A.slice(j + 1, i).some(tall)) { open.set(j, 1); close.add(i); } } }); }
+  for (let i = 0; i < A.length; i++) {
+    const n = A[i], k = n.k ? n.k.map(r => r ? rowTex(r) : '') : [];
+    if (n.t === 'c') { if (cyr(n.c)) { let w = ''; while (i < A.length && A[i].t === 'c' && (cyr(A[i].c) || /[ .,\-]/.test(A[i].c) && A[i + 1]?.t === 'c' && cyr(A[i + 1].c))) w += A[i++].c; i--; s += `\\text{${w}}`; continue; } if (n.c === ' ') { s += '\\;'; continue; } if (open.has(i)) s += '\\left'; if (close.has(i)) s += '\\right'; s += TEX_OF[n.c] || n.c; continue; }
+    const sc = q => /^[0-9a-zA-Z]$/.test(q) ? q : `{${q}}`, low = (a, b) => (n.k[0] && a ? '_' + sc(a) : '') + (n.k[1] && b ? '^' + sc(b) : '');
+    switch (n.t) {
+      case 'fn': cmd('\\' + n.s + ' '); break; case 'lim': cmd('\\' + n.s + (k[0] ? `_{${k[0]}}` : '') + ' '); break; case 'big': cmd({ '∑': '\\sum', '∏': '\\prod', '∫': '\\int', '∫∫': '\\iint' }[n.c] + low(k[0], k[1]) + ' '); break;
+      case 'frac': cmd(`\\frac{${k[0]}}{${k[1]}}`); break; case 'sqrt': cmd(`\\sqrt{${k[0]}}`); break; case 'root': cmd(`\\sqrt[${k[0]}]{${k[1]}}`); break;
+      case 'ss': if (!s) s += '{}'; cmd(low(k[0], k[1])); break; case 'par': { const d = c => ({ '{': '\\{', '}': '\\}', '∥': '\\|', '': '.' })[c] || c; cmd(`\\left${d(n.l)}${k[0]}\\right${d(n.r)}`); break; }
+      case 'mat': { const o = []; for (let r = 0; r < n.rows; r++) o.push(k.slice(r * n.cols, (r + 1) * n.cols).join(' & ')); cmd(`\\begin{${n.e}}${o.join(' \\\\ ')}\\end{${n.e}}`); break; }
+      case 'acc': cmd(`\\${n.v}{${k[0]}}`); break; case 'box': cmd(`\\boxed{${k[0]}}`); break;
+    }
+  }
+  return s.replace(/ +/g, ' ').replace(/ (?=[}\]&)])/g, '').trim();
+}
+function rowOfAst(L) {
+  const o = [], R = L2 => rowOfAst(L2 || []), txt = s => { for (const c of s) o.push(mc(c)); };
+  for (const n of L) switch (n.t) {
+    case 'num': txt(n.s); break; case 'sym': o.push(mc(n.c === '–' ? '-' : n.c)); break; case 'text': if (o.length && o[o.length - 1].t === 'c' && cyr(o[o.length - 1].c)) txt(' '); txt(n.s); break; case 'fn': o.push({ t: 'fn', s: n.s }); break; case 'lim': o.push({ t: 'lim', s: n.s, k: [R(n.lo)] }); break; case 'big': o.push({ t: 'big', c: n.c, k: [R(n.lo), R(n.hi)] }); break;
+    case 'grp': o.push(...R(n.a).a); break; case 'ss': o.push(...R([n.b]).a, ...(n.hi && !n.lo && n.hi.length === 1 && n.hi[0].c === '∘' ? [mc('°')] : [{ t: 'ss', k: [n.lo ? R(n.lo) : null, n.hi ? R(n.hi) : null] }])); break; case 'frac': o.push({ t: 'frac', k: [R(n.a), R(n.b)] }); break; case 'sqrt': o.push(n.n ? { t: 'root', k: [R(n.n), R(n.a)] } : { t: 'sqrt', k: [R(n.a)] }); break;
+    case 'par': if (/^[()[\]]$/.test(n.l) && /^[()[\]]$/.test(n.r)) { o.push(mc(n.l), ...R(n.a).a, mc(n.r)); break; } o.push({ t: 'par', l: n.l === '.' ? '' : n.l, r: n.r === '.' ? '' : n.r, k: [R(n.a)] }); break; case 'mat': { const cols = Math.max(1, ...n.rows.map(r => r.length)); o.push({ t: 'mat', e: n.e, rows: n.rows.length, cols, k: n.rows.flatMap(r => Array.from({ length: cols }, (_, j) => R(r[j]))) }); break; }
+    case 'acc': o.push({ t: 'acc', v: n.k, k: [R(n.a)] }); break; case 'box': o.push({ t: 'box', k: [R(n.a)] }); break; case 'sp': if (n.w >= 26 && o.length) o.push(mc(' ')); break;
+  }
+  return Row(o);
+}
+const texRow = s => rowOfAst(parseMath(s));
+
+// ряд → HTML; у каждого знака и окошка есть номер, чтобы попасть в него мышью
+function rowHtml(R, X) {
+  const id = X.rows.push(R) - 1, at = X.cur && X.cur.row === R ? X.cur.i : -1, car = '<i class="car"></i>'; let s = '';
+  R.a.forEach((n, i) => { if (i === at) s += car; X.up.set(n, [R, i]); s += `<span class="n" data-r="${id}" data-n="${i}">${nodeHtml(n, X, R, i)}</span>`; }); if (at === R.a.length) s += car;
+  return `<span class="r${R.a.length ? '' : ' e'}" data-r="${id}">${s}</span>`;
+}
+function nodeHtml(n, X, R, i) {
+  const k = (n.k || []).map((r, j) => { if (!r) return ''; X.par.set(r, [n, j, R, i]); return rowHtml(r, X); }), brace = r => `<svg viewBox="0 0 10 40" preserveAspectRatio="none"><path d="${r ? 'M1 .5C6 .5 5 5 5 10s0 9 4.500 10C5 21 5 25 5 30s1 9.500-4 9.500' : 'M9 .5C4 .5 5 5 5 10s0 9-4.500 10C5 21 5 25 5 30s-1 9.500 4 9.500'}"/></svg>`;
+  switch (n.t) {
+    case 'c': { const c = n.c; if (/[a-zα-ω]/i.test(c) && !cyr(c)) return `<em>${esc(c)}</em>`; if (/[=<>≤≥≠≈≡→⇒⇔↔∈∉⊂⊃⊥∥]/.test(c)) return `<b class="re">${esc(c)}</b>`; if (/[-+±∓⋅×÷∪∩]/.test(c)) return `<b class="bi">${c === '-' ? '−' : esc(c)}</b>`; if (c === ',') return ',&thinsp;'; return c === ' ' ? '&nbsp;' : esc(c); }
+    case 'fn': return `<span class="fn">${n.s}</span>`; case 'lim': return `<span class="v"><span class="fn">${n.s}</span><small>${k[0]}</small></span>`; case 'big': return n.c.includes('∫') ? `<span class="in"><span class="op">${n.c}</span><span class="ss"><small>${k[1]}</small><small>${k[0]}</small></span></span>` : `<span class="v"><small>${k[1]}</small><span class="op">${n.c}</span><small>${k[0]}</small></span>`;
+    case 'frac': return `<span class="fr"><span>${k[0]}</span><span>${k[1]}</span></span>`; case 'sqrt': return `<span class="sq"><svg viewBox="0 0 10 20" preserveAspectRatio="none"><path d="M0 12l3-1.500 3 8L10 .5"/></svg><span>${k[0]}</span></span>`; case 'root': return `<small class="ri">${k[0]}</small><span class="sq"><svg viewBox="0 0 10 20" preserveAspectRatio="none"><path d="M0 12l3-1.500 3 8L10 .5"/></svg><span>${k[1]}</span></span>`;
+    case 'ss': return `<span class="ss${k[0] && k[1] ? '' : k[1] ? ' up' : ' dn'}">${k[1] ? `<small>${k[1]}</small>` : ''}${k[0] ? `<small>${k[0]}</small>` : ''}</span>`;
+    case 'par': return `<span class="pa ${{ '|': 'li', '∥': 'li2', '{': 'cu' }[n.l] || (n.l ? '' : 'no')}">${n.l === '{' ? brace(0) : ''}<span>${k[0]}</span>${n.r === '}' ? brace(1) : ''}</span>`;
+    case 'mat': { const c = { pmatrix: 'ro', bmatrix: 'sqb', vmatrix: 'li', cases: 'cs' }[n.e] || ''; return `<span class="ma ${c}">${n.e === 'cases' ? brace(0) : ''}<span style="grid-template-columns:repeat(${n.cols},auto)">${k.map(q => `<span>${q}</span>`).join('')}</span></span>`; }
+    case 'acc': return `<span class="ac ${n.v}">${n.v === 'vec' || n.v === 'overrightarrow' ? '<i>→</i>' : n.v === 'hat' ? '<i>ˆ</i>' : n.v === 'dot' ? '<i>˙</i>' : n.v === 'tilde' ? '<i>˜</i>' : ''}${k[0]}</span>`; case 'box': return `<span class="bx">${k[0]}</span>`;
+  } return '';
+}
+const showRow = R => rowHtml(R, { rows: [], up: new Map(), par: new Map(), cur: null });
+
+// кнопка — это кусок формулы; ? — куда встанет курсор
+const MPAL = {
+  'Главное': ['\\frac{a}{b}', 'x^{n}', 'x_{n}', '\\sqrt{x}', '\\sqrt[3]{x}', '(x)', '\\left|x\\right|', '\\vec{a}', '\\overline{x}', '\\begin{cases}a \\\\ b\\end{cases}', '\\begin{pmatrix}a & b \\\\ c & d\\end{pmatrix}', '\\begin{vmatrix}a & b \\\\ c & d\\end{vmatrix}', '\\boxed{x}', '\\sin ', '\\cos ', '\\tg ', '\\ln ', '\\log_{a}'],
+  'Анализ': ['\\int', '\\int_{a}^{b}', '\\iint', '\\sum_{i=1}^{n}', '\\prod_{i=1}^{n}', '\\lim_{x \\to 0}', '\\frac{dy}{dx}', '\\frac{\\partial f}{\\partial x}', "f'(x)", '\\Delta x', '\\nabla', '\\infty', '\\arcsin ', '\\arccos ', '\\arctg ', '\\ctg ', '\\lg ', '\\exp '],
+  'Знаки': [...'±⋅×÷=≠≈≡≤≥→⇒⇔∈∉⊂∪∩∅∀∃⊥∥∠△°…′{}|[]%'], 'Буквы': [...'αβγδεζηθλμνξπρστφχψωΓΔΘΛΞΠΣΦΨΩ'],
+  'Готовые': ['x_{1,2}=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}', 'a^2+b^2=c^2', '\\sin^2 x+\\cos^2 x=1', 'S=\\frac{1}{2}ab\\sin \\gamma', "(uv)'=u'v+uv'", '\\int_{a}^{b}f(x)dx=F(b)-F(a)', '\\vec{F}=m\\vec{a}', 'E=mc^2', 'S=v_0t+\\frac{at^2}{2}', 'pV=\\nu RT', 'C_n^k=\\frac{n!}{k!(n-k)!}', 'V=\\frac{4}{3}\\pi R^3']
+};
+EDS.math = EDS.tex = {
+  title: 'Формула',
+  open(root, src, changed, at) {
+    let R = texRow(src), cur = { row: R, i: R.a.length }, X, undo = [], redo = [], group = 'Главное', inline = at ? at.kind === 'tex' : false, pvT = 0;
+    root.innerHTML = `<div class="fo"><div class="fpv" id="fV" aria-live="polite" aria-label="Как будет от руки"></div>
+      <div class="fed" id="fE"><div class="fm" id="fM"></div><textarea id="fI" aria-label="Набор формулы" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" rows="1"> </textarea></div>
+      <div class="prop"><div class="seg fg">${Object.keys(MPAL).map(g => `<button type="button" data-g="${g}">${g}</button>`).join('')}</div><span class="sp"></span><button type="button" class="btn" id="fU" aria-label="Отменить" title="Отменить, Ctrl+Z">↶</button><button type="button" class="btn" id="fR" aria-label="Вернуть" title="Вернуть, Ctrl+Y">↷</button></div>
+      <div class="fpal" id="fP"></div><div class="prop" id="fX" hidden></div>
+      <div class="prop"><div class="seg fw"><button type="button" data-in="0">Отдельной строкой</button><button type="button" data-in="1">Внутри текста</button></div><details class="ftx"><summary>Код LaTeX</summary><input class="txt" id="fT" spellcheck="false" aria-label="Код LaTeX"></details></div>
+      <p class="hint">Печатайте как на калькуляторе: <kbd>1/2</kbd>, <kbd>x^2</kbd>, <kbd>a_1</kbd>, <kbd>(a+b)/c</kbd>, <kbd>sqrt(x)</kbd>, <kbd>pi</kbd>, <kbd>&lt;=</kbd>. Пробел или стрелка → выводит из окошка.</p></div>`;
+    const q = s => root.querySelector(s), I = q('#fI'), snap1 = () => { undo.push(state()); if (undo.length > 300) undo.shift(); redo = []; };
+    // состояние для отмены: дерево и путь к курсору
+    const pathTo = row => { const p = []; for (;;) { const u = X.par.get(row); if (!u) return p; p.unshift([u[3], u[1]]); row = u[2]; } }, state = () => JSON.stringify([R, pathTo(cur.row), cur.i]), restore = s => { const [r, p, i] = JSON.parse(s); R = r; let row = R; for (const [a, b] of p) row = row.a[a].k[b]; cur = { row, i }; draw(); }, back = (a, b) => { if (a.length) { b.push(state()); restore(a.pop()); } };
+    function draw(keep) {
+      X = { rows: [], up: new Map(), par: new Map(), cur }; q('#fM').innerHTML = rowHtml(R, X); q('#fU').disabled = !undo.length; q('#fR').disabled = !redo.length; const t = rowTex(R); if (!keep) q('#fT').value = t; I.value = ' '; I.setSelectionRange(1, 1);
+      const m = matAt(); q('#fX').hidden = !m; if (m) q('#fX').innerHTML = `<span class="hint">${m.e === 'cases' ? 'Система' : 'Таблица'}:</span><button type="button" class="btn" data-m="r+">+ строка</button><button type="button" class="btn" data-m="r-"${m.rows < 2 ? ' disabled' : ''}>− строка</button><button type="button" class="btn" data-m="c+">+ столбец</button><button type="button" class="btn" data-m="c-"${m.cols < 2 ? ' disabled' : ''}>− столбец</button>`;
+      const c = q('.car'), E = q('#fE'); if (c) { const a = c.getBoundingClientRect(), b = E.getBoundingClientRect(); if (a.left < b.left + 20) E.scrollLeft -= b.left + 40 - a.left; else if (a.right > b.right - 20) E.scrollLeft += a.right - b.right + 40; }
+      clearTimeout(pvT); pvT = setTimeout(() => { try { const P = t ? previewSvg('$$' + t + '$$', edWriter(), edSt()) : { svg: '' }; q('#fV').innerHTML = P.svg; const s = q('#fV svg'); if (s) { s.style.width = Math.min(100, P.w * 1.15) + '%'; } } catch (e) { q('#fV').textContent = ''; } }, 60); changed();
+    }
+    const matAt = () => { for (let r = cur.row; ;) { const u = X.par.get(r); if (!u) return null; if (u[0].t === 'mat') return u[0]; r = u[2]; } }, exit = () => { const u = X.par.get(cur.row); if (!u) return false; cur = { row: u[2], i: u[3] + 1 }; return true; };
+    const add = (n, into = -1) => { cur.row.a.splice(cur.i, 0, n); if (into >= 0 && n.k?.[into]) { X.par.set(n.k[into], [n, into, cur.row, cur.i]); n.k.forEach((r, j) => r && X.par.set(r, [n, j, cur.row, cur.i])); cur = { row: n.k[into], i: 0 }; } else cur.i++; };
+    const fix = () => { X = { rows: [], up: new Map(), par: new Map(), cur }; rowHtml(R, X); };
+    // слово перед курсором: sqrt, alpha, sin…
+    function word(next = '') {
+      const A = cur.row.a; let j = cur.i; while (j > 0 && A[j - 1].t === 'c' && /[a-zа-яё]/i.test(A[j - 1].c)) j--; const w = A.slice(j, cur.i).map(n => n.c).join(''); if (w.length < 2) return false; let s = w, k = j; while (s.length > 1 && !(WORDS[s] || FN_WORDS.has(s) || MLIM.has(s))) { if (cyr(s[0])) return false; s = s.slice(1); k++; } if (s.length < 2) return false;
+      A.splice(k, cur.i - k); cur.i = k; const v = WORDS[s]; if (FN_WORDS.has(s) && !v) { add({ t: 'fn', s }); return 'fn'; } if (MLIM.has(s)) { const n = { t: 'lim', s, k: [Row()] }; add(n, next === '_' || next === ' ' ? 0 : -1); if (cur.row === n.k[0]) cur.row.auto = 2; return 'in'; }
+      if (v === 'sqrt' || v === 'vec') { const r = Row(); r.auto = 1; add(v === 'sqrt' ? { t: 'sqrt', k: [r] } : { t: 'acc', v, k: [r] }, 0); return 'in'; } if (v === 'frac') { add({ t: 'frac', k: [Row(), Row()] }, 0); return 'in'; } if (v === 'cases' || v === 'pmatrix') { const c = v === 'cases' ? 1 : 2; add({ t: 'mat', e: v, rows: 2, cols: c, k: Array.from({ length: 2 * c }, () => Row()) }, 0); return 'in'; }
+      if ('∑∏∫'.includes(v)) { add({ t: 'big', c: v, k: [Row(), Row()] }); return 'big'; } add(mc(v)); return 'c';
+    }
+    const balance = () => { let d = 0; for (const n of cur.row.a.slice(0, cur.i)) if (n.t === 'c') d += n.c === '(' ? 1 : n.c === ')' ? -1 : 0; return d; };
+    function type(c) {
+      const A = () => cur.row.a, prev = () => A()[cur.i - 1], live = () => cur.row.auto && cur.row.a.length && !cur.row.par;
+      if (!/[a-zа-яё]/i.test(c)) { const w = word(c); if (w === 'in' && c === ' ') return; fix(); }
+      if (c === ' ') { const p = prev(); if (p?.t === 'c' && cyr(p.c)) add(mc(' ')); else if (X.par.get(cur.row) && cur.i === A().length && A().length) exit(); return; }
+      if (c === '(' && cur.row.auto && !A().length && !cur.row.par) { cur.row.par = 1; return; } if (c === ')' && cur.row.par && balance() <= 0) { cur.row.par = 0; cur.row.auto = 0; exit(); return; }
+      // окошко, открытое знаком (степень, индекс, знаменатель), закрывается само, как в калькуляторе; пределы у ∑, ∫ и lim — пробелом
+      if (c === ')') while (live() && balance() <= 0 && X.par.get(cur.row)) { cur.row.auto = 0; exit(); }
+      if (c === '^' || c === '_') { const u = X.par.get(cur.row); if (live() && u && /^(ss|big|lim)$/.test(u[0].t) && u[1] !== (c === '^' ? 1 : 0)) { cur.row.auto = 0; exit(); } }
+      if (/[-+=<>≤≥≠≈→⇒,;/*]/.test(c)) while (cur.row.auto === 1 && live() && balance() <= 0 && !(prev()?.t === 'c' && /[-+=<>!~]/.test(prev().c)) && X.par.get(cur.row)) { cur.row.auto = 0; exit(); }
+      if (c === '/') {
+        let j = cur.i; const a = A(); const step = () => { const n = a[j - 1]; if (!n) return false; if (n.t === 'c' && n.c === ')') { let d = 0, z = j - 1; for (; z >= 0; z--) if (a[z].t === 'c') { if (a[z].c === ')') d++; else if (a[z].c === '(' && !--d) break; } if (z < 0) return false; j = z; if (a[j - 1]?.t === 'fn') j--; return true; } if (n.t === 'c' && !/[0-9a-zα-ω.,!∞°′]/i.test(n.c) || n.t === 'big' || n.t === 'lim') return false; if (n.t === 'c' && n.c === ',' && !/\d/.test(a[j - 2]?.c || '')) return false; j--; return true; }; while (step());
+        let top = a.splice(j, cur.i - j); cur.i = j; if (top.length > 1 && top[0].c === '(' && top[top.length - 1].c === ')') { let d = 0, ok = true; top.forEach((n, i) => { if (n.c === '(') d++; if (n.c === ')') d--; if (!d && i < top.length - 1) ok = false; }); if (ok) top = top.slice(1, -1); } const n = { t: 'frac', k: [Row(top), Row()] }; n.k[1].auto = 1; add(n, top.length ? 1 : 0); return;
+      }
+      if (c === '^' || c === '_') { const s = c === '^' ? 1 : 0; let n = prev(); if (n && (n.t === 'ss' || n.t === 'big' || n.t === 'lim' && !s)) { n.k[s] ??= Row(); X.par.set(n.k[s], [n, s, cur.row, cur.i - 1]); cur = { row: n.k[s], i: n.k[s].a.length }; } else { n = { t: 'ss', k: [null, null] }; n.k[s] = Row(); add(n, s); } cur.row.auto = n.t === 'ss' ? 1 : 2; return; }
+      const two = COMBO[(prev()?.c || '') + c], three = c === '.' && prev()?.c === '.' && A()[cur.i - 2]?.c === '.'; if (three) { A().splice(cur.i - 2, 2); cur.i -= 2; add(mc('…')); return; } if (two) { A().splice(cur.i - 1, 1); cur.i--; add(mc(two)); return; }
+      if (c === '"' || c === '\n' || c === '\\' || c === '`' || c === '~' && 0) return; add(mc(c === '*' ? '⋅' : c === "'" || c === '’' ? '′' : c === '−' || c === '–' ? '-' : c));
+    }
+    const typeAll = s => { snap1(); for (const c of s) { type(c); fix(); } draw(); };
+    const paste = s => { s = s.trim().replace(/^\$+|\$+$/g, ''); if (/\\[a-z]|[{}]/i.test(s)) { snap1(); const n = texRow(s).a; cur.row.a.splice(cur.i, 0, ...n); cur.i += n.length; draw(); } else { typeAll(s); snap1(); if (word()) draw(); } };
+    function erase() {
+      snap1(); const A = cur.row.a, n = A[cur.i - 1]; if (n) { if (kidsOf(n).some(r => r.a.length)) { const j = n.k.map((r, i) => r ? i : -1).filter(i => i >= 0).pop(); cur = { row: n.k[j], i: n.k[j].a.length }; } else { A.splice(cur.i - 1, 1); cur.i--; } }
+      else { const u = X.par.get(cur.row); if (!u) { undo.pop(); return; } const [n1, , row, i] = u, all = n1.t === 'ss' && n1.k[0] && n1.k[1] ? null : kidsOf(n1).flatMap(r => r.a); if (all) { row.a.splice(i, 1, ...all); let k = 0; for (const r of kidsOf(n1)) { if (r === cur.row) break; k += r.a.length; } cur = { row, i: i + k }; } else { const j = u[1]; row.a.splice(i + 1, 0, ...cur.row.a); n1.k[j] = null; cur = { row, i: i + 1 }; } }
+      draw();
+    }
+    const slots = n => n.k.map((_, i) => i).filter(i => n.k[i]);
+    function go(d) { // влево и вправо проходим все окошки подряд
+      const A = cur.row.a; cur.row.auto = 0; if (d > 0 ? cur.i < A.length : cur.i > 0) { const n = A[d > 0 ? cur.i : cur.i - 1]; if (n.k) { const s = slots(n), j = d > 0 ? s[0] : s[s.length - 1]; cur = { row: n.k[j], i: d > 0 ? 0 : n.k[j].a.length }; } else cur.i += d; return; }
+      const u = X.par.get(cur.row); if (!u) return; const s = slots(u[0]), z = s.indexOf(u[1]) + d; if (z >= 0 && z < s.length) { const r = u[0].k[s[z]]; cur = { row: r, i: d > 0 ? 0 : r.a.length }; } else cur = { row: u[2], i: u[3] + (d > 0 ? 1 : 0) };
+    }
+    function vert(d) { let r = cur.row, first = true; for (;;) { const u = X.par.get(r); if (!u) break; const [n, j, row] = u; let z = -1; if (n.t === 'frac') z = j + d; else if (n.t === 'ss' || n.t === 'big') z = j - d; else if (n.t === 'mat') z = j + d * n.cols; if (z >= 0 && z < n.k.length && n.k[z]) { cur = { row: n.k[z], i: first ? Math.min(cur.i, n.k[z].a.length) : 0 }; return; } r = row; first = false; } const n = cur.row.a[cur.i - 1]; if (n && (n.t === 'ss' || n.t === 'big')) { const s = d < 0 ? 1 : 0; if (n.k[s]) cur = { row: n.k[s], i: n.k[s].a.length }; } }
+    function matOp(o) { const m = matAt(); if (!m) return; snap1(); const nr = o === 'r+' ? m.rows + 1 : o === 'r-' ? m.rows - 1 : m.rows, nc = o === 'c+' ? m.cols + 1 : o === 'c-' ? m.cols - 1 : m.cols; if (nr < 1 || nc < 1 || nr > 12 || nc > 12) return; const k = []; for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++) k.push(i < m.rows && j < m.cols ? m.k[i * m.cols + j] : Row()); m.k = k; m.rows = nr; m.cols = nc; const r0 = k.includes(cur.row) ? cur.row : k[k.length - 1]; cur = { row: o === 'r+' ? k[(nr - 1) * nc] : r0, i: 0 }; draw(); }
+    const pal = () => { q('#fP').innerHTML = MPAL[group].map((s, i) => `<button type="button" data-p="${i}" title="${esc(s.trim())}">${showRow(texRow(s))}</button>`).join(''); for (const b of root.querySelectorAll('[data-g]')) b.setAttribute('aria-pressed', b.dataset.g === group); for (const b of root.querySelectorAll('[data-in]')) b.setAttribute('aria-pressed', (b.dataset.in === '1') === inline); };
+    function put(s) { // шаблон: буквы-образцы становятся пустыми окошками
+      snap1(); if (word()) fix(); if (group === 'Готовые' || group === 'Знаки' || group === 'Буквы') { const n = group === 'Готовые' ? texRow(s).a : [mc(s)]; cur.row.a.splice(cur.i, 0, ...n); cur.i += n.length; draw(); return; }
+      const T = texRow(s).a; if (/^\(x\)$/.test(s)) { cur.row.a.splice(cur.i, 0, mc('('), mc(')')); cur.i++; draw(); return; } if (/^x[\^_]/.test(s)) { type(s[1]); cur.row.auto = 0; draw(); return; }
+      const keep = /partial|dy|f'|Delta|nabla|infty|to 0|=1/.test(s), n = T[T.length - 1], hollow = r => { r.a.forEach(q => kidsOf(q).forEach(hollow)); if (r.a.length === 1 && r.a[0].t === 'c' && /[a-dnx]/.test(r.a[0].c)) r.a = []; }; if (!keep && n.k) kidsOf(n).forEach(hollow); cur.row.a.splice(cur.i, 0, ...T); cur.i += T.length; if (n.k) { const j = slots(n).find(j => !n.k[j].a.length); if (j !== undefined) cur = { row: n.k[/big/.test(n.t) && !n.k[0].a.length ? 0 : j], i: 0 }; } draw();
+    }
+    root.onclick = e => { const b = e.target.closest('button'); if (b) { if (b.dataset.g) { group = b.dataset.g; pal(); } else if (b.dataset.p) put(MPAL[group][b.dataset.p]); else if (b.dataset.in) { inline = b.dataset.in === '1'; pal(); } else if (b.dataset.m) matOp(b.dataset.m); else return; I.focus({ preventScroll: true }); } };
+    q('#fU').onclick = () => { back(undo, redo); I.focus(); }; q('#fR').onclick = () => { back(redo, undo); I.focus(); };
+    q('#fE').onpointerdown = e => { e.preventDefault(); I.focus({ preventScroll: true }); let el = e.target.closest?.('.n,.r'); const x = e.clientX; if (!el || el === q('#fM').firstChild) { const S = [...q('#fM').firstChild.children].filter(z => z.classList.contains('n')); let i = S.findIndex(z => { const b = z.getBoundingClientRect(); return x < (b.left + b.right) / 2; }); cur = { row: R, i: i < 0 ? R.a.length : i }; } else { const row = X.rows[+el.dataset.r]; if (el.dataset.n !== undefined) { const b = el.getBoundingClientRect(); cur = { row, i: +el.dataset.n + (x > (b.left + b.right) / 2 ? 1 : 0) }; } else { const S = [...el.children].filter(z => z.classList.contains('n')), i = S.findIndex(z => { const b = z.getBoundingClientRect(); return x < (b.left + b.right) / 2; }); cur = { row, i: i < 0 ? row.a.length : i }; } } cur.row.auto = 0; draw(); };
+    I.oninput = () => { const v = I.value; if (v.startsWith(' ') && v.length > 1) typeAll(v.slice(1)); else if (!v.length) erase(); else if (v !== ' ') typeAll(v); I.value = ' '; I.setSelectionRange(1, 1); }; I.onpaste = e => { e.preventDefault(); paste(e.clipboardData.getData('text/plain')); };
+    I.onfocus = () => q('#fE').classList.add('on'); I.onblur = () => q('#fE').classList.remove('on');
+    I.onkeydown = e => { const K = e.key, c = e.ctrlKey || e.metaKey; if (e.isComposing) return; if (c && /^[zя]$/i.test(K)) e.shiftKey ? back(redo, undo) : back(undo, redo); else if (c && /^[yн]$/i.test(K)) back(redo, undo); else if (c) return; else if (K === 'ArrowLeft') { go(-1); draw(); } else if (K === 'ArrowRight') { if (word()) fix(); else go(1); draw(); } else if (K === 'ArrowUp' || K === 'ArrowDown') { vert(K === 'ArrowUp' ? -1 : 1); draw(); } else if (K === 'Home' || K === 'End') { cur.i = K === 'Home' ? 0 : cur.row.a.length; draw(); } else if (K === 'Backspace') erase(); else if (K === 'Delete') { const n = cur.row.a[cur.i]; if (!n) return e.preventDefault(); snap1(); if (kidsOf(n).some(r => r.a.length)) go(1); else cur.row.a.splice(cur.i, 1); draw(); } else if (K === 'Tab') { let n = 0; do go(e.shiftKey ? -1 : 1); while (++n < 400 && cur.row.a.length && (X.par.get(cur.row) || (e.shiftKey ? cur.i > 0 : cur.i < cur.row.a.length))); draw(); } else if (K === 'Enter') { if (matAt()) matOp('r+'); else { if (word()) draw(); edDone(); } } else return; e.preventDefault(); };
+    q('#fT').oninput = e => { snap1(); R = texRow(e.target.value); cur = { row: R, i: R.a.length }; draw(true); };
+    pal(); draw(); return { get: () => { if (word()) { fix(); draw(); } const t = rowTex(R); return inline ? { inline: '$' + t + '$' } : '$$' + t + '$$'; }, empty: () => !R.a.length, focus: () => I.focus(), close: () => clearTimeout(pvT), tex: () => rowTex(R), type: typeAll, paste };
+  }
+};
+
+// ── app/edit-forms.js
+/* ───────────── формы: график, таблица, схема, чертёж. Сверху — как выйдет от руки ───────────── */
+const inkSel = (v, cls = '') => `<select class="${cls}" aria-label="Цвет">${[['', 'ручкой'], ...Object.entries(INKW).filter(([k]) => k !== 'blue' || v === 'blue')].map(([k, t]) => `<option value="${k}"${k === (v || '') ? ' selected' : ''}>${t}</option>`).join('')}</select>`, tailOf = v => v ? ' | ' + INKW[v] : '';
+// общий просмотр: ошибку показываем словами, старую картинку не стираем
+function liveView(box, kind, text) { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => { try { const s = text(), e = kind ? figError(kind, s.split('\n'), edWriter(), edSt()) : ''; edSay(e && s.trim() ? 'Не получается: ' + e : ''); if (e) { box.classList.add('old'); return; } box.classList.remove('old'); const P = previewSvg(kind ? fenceOf(kind, s) : s, edWriter(), edSt()); box.innerHTML = P.svg; const g = box.querySelector('svg'); if (g) g.style.width = `min(100%, ${(P.w * 5).toFixed(0)}px)`; } catch (x) { edSay(''); } }, 90); }; }
+
+EDS.graph = {
+  title: 'График', fence: 'график',
+  open(root, src, changed) {
+    const d = { f: [], p: [], x: ['', ''], y: ['', ''], ax: ['', ''], cap: '', rest: [] };
+    for (const L0 of src.split('\n').flatMap(l => l.split(';'))) { const [L, ink] = inkTail(L0); let m; if (!L) continue; if ((m = /^([xyху])\s*:\s*(-?[\d.,]+)\s*\.\.+\s*(-?[\d.,]+)$/i.exec(L))) d[/[xх]/i.test(m[1]) ? 'x' : 'y'] = [m[2], m[3]]; else if ((m = /^(?:точка|point)\s+(-?[\d.]+)\s*[,;]\s*(-?[\d.]+)\s*(.*)$/i.exec(L))) d.p.push({ x: m[1], y: m[2], s: m[3], ink }); else if ((m = CAPTION.exec(L)) || (m = /^title\s*:\s*(.+)$/i.exec(L))) d.cap = m[1]; else if ((m = /^(?:оси|осі|axes)\s*:\s*(.+?)\s*,\s*(.+)$/i.exec(L))) d.ax = [m[1], m[2]]; else d.f.push({ s: L, ink }); }
+    if (!src.trim()) { d.f.push({ s: 'y = x^2 - 2', ink: '' }); d.x = ['-3', '3']; }
+    root.innerHTML = `<div class="fm2"><div class="pv" id="gV" aria-live="polite"></div><div class="fl"><h3>Функции</h3><div id="gF"></div><div class="chips" id="gC">${['x^2', 'x^3', '1/x', 'sqrt(x)', 'sin(x)', 'cos(x)', 'tg(x)', 'e^x', 'ln(x)', '|x|', '2x + 1'].map(s => `<button type="button" data-f="${s}">${s}</button>`).join('')}</div>
+      <h3>Точки</h3><div id="gP"></div><button type="button" class="btn" id="gA">Добавить точку</button>
+      <h3>Оси</h3><div class="gr4"><label>x от<input class="txt" id="x0" inputmode="text" value="${esc(d.x[0])}" placeholder="−5"></label><label>до<input class="txt" id="x1" value="${esc(d.x[1])}" placeholder="5"></label><label>y от<input class="txt" id="y0" value="${esc(d.y[0])}" placeholder="сам"></label><label>до<input class="txt" id="y1" value="${esc(d.y[1])}" placeholder="сам"></label></div>
+      <div class="two"><label class="lb">Ось →<input class="txt" id="a0" value="${esc(d.ax[0])}" placeholder="x"></label><label class="lb">Ось ↑<input class="txt" id="a1" value="${esc(d.ax[1])}" placeholder="y"></label></div><label class="lb">Подпись<input class="txt" id="gT" value="${esc(d.cap)}"></label></div></div>`;
+    const q = s => root.querySelector(s), v = s => q(s).value.trim(), num = s => s.replace(',', '.').replace('−', '-');
+    const text = () => { const o = d.f.filter(f => f.s.trim()).map(f => (/=/.test(f.s) ? '' : 'y = ') + f.s.trim() + tailOf(f.ink)); for (const p of d.p) if (p.x !== '' && p.y !== '') o.push(`точка ${num(p.x)},${num(p.y)}${p.s ? ' ' + p.s : ''}${tailOf(p.ink)}`); for (const a of 'xy') { const m = num(v(`#${a}0`)), k = num(v(`#${a}1`)); if (m !== '' && k !== '') o.push(`${a}: ${m}..${k}`); } if (v('#a0') || v('#a1')) o.push(`оси: ${v('#a0') || 'x'}, ${v('#a1') || 'y'}`); if (v('#gT')) o.push('подпись: ' + v('#gT')); return o.join('\n'); };
+    const live = liveView(q('#gV'), 'graph', text), upd = () => { live(); changed(); };
+    const rows = () => { q('#gF').innerHTML = d.f.map((f, i) => `<div class="ln" data-i="${i}"><input class="txt" data-k="s" aria-label="Функция ${i + 1}" value="${esc(f.s)}" placeholder="y = x^2" spellcheck="false">${inkSel(f.ink)}<button type="button" class="btn" data-x aria-label="Убрать">×</button></div>`).join(''); q('#gP').innerHTML = d.p.map((f, i) => `<div class="ln pt" data-i="${i}"><input class="txt" data-k="x" aria-label="x" placeholder="x" value="${esc(f.x)}"><input class="txt" data-k="y" aria-label="y" placeholder="y" value="${esc(f.y)}"><input class="txt" data-k="s" aria-label="Имя точки" placeholder="A" value="${esc(f.s)}">${inkSel(f.ink)}<button type="button" class="btn" data-x aria-label="Убрать">×</button></div>`).join(''); };
+    for (const [id, L] of [['#gF', d.f], ['#gP', d.p]]) { q(id).oninput = e => { const r = L[e.target.closest('.ln').dataset.i]; if (e.target.tagName === 'SELECT') r.ink = e.target.value; else r[e.target.dataset.k] = e.target.value; upd(); }; q(id).onclick = e => { if (e.target.closest('[data-x]')) { L.splice(e.target.closest('.ln').dataset.i, 1); rows(); upd(); } }; }
+    q('#gC').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; const E = d.f.find(f => !f.s.trim()); if (E) E.s = 'y = ' + b.dataset.f; else d.f.push({ s: 'y = ' + b.dataset.f, ink: d.f.length === 1 ? 'red' : d.f.length === 2 ? 'green' : '' }); rows(); upd(); }; q('#gA').onclick = () => { d.p.push({ x: '', y: '', s: '', ink: '' }); rows(); q('#gP .ln:last-child input').focus(); };
+    for (const id of ['#x0', '#x1', '#y0', '#y1', '#a0', '#a1', '#gT']) q(id).addEventListener('input', upd); rows(); upd(); return { get: text, empty: () => !d.f.some(f => f.s.trim()) && !d.p.length, focus: () => q('#gF input')?.focus() };
+  }
+};
+
+EDS.table = {
+  title: 'Таблица',
+  open(root, src, changed) {
+    let head = true, R = src.split('\n').map(s => s.trim()).filter(Boolean).map(s => splitCells(s).map(c => c.trim())); if (R.length) { const i = R.findIndex(r => r.every(c => /^:?-{2,}:?$/.test(c))); head = i === 1; if (i >= 0) R.splice(i, 1); } else R = [['', '', ''], ['', '', ''], ['', '', '']];
+    root.innerHTML = `<div class="tb"><div class="pv" id="tV"></div><div class="tw"><table class="tg" id="tG"></table></div><div class="prop"><button type="button" class="btn" data-o="r+">+ строка</button><button type="button" class="btn" data-o="r-">− строка</button><button type="button" class="btn" data-o="c+">+ столбец</button><button type="button" class="btn" data-o="c-">− столбец</button><label class="ck"><input type="checkbox" id="tH"${head ? ' checked' : ''}>Первая строка — заголовок</label></div><p class="hint">Можно вставить кусок таблицы из Excel или Word: встаньте в ячейку и нажмите Ctrl+V. Формулы в ячейках пишутся в долларах: $x^2$.</p></div>`;
+    const q = s => root.querySelector(s); let at = [0, 0]; const cols = () => Math.max(1, ...R.map(r => r.length)), norm = () => { const n = cols(); for (const r of R) while (r.length < n) r.push(''); }, cell = c => c.replace(/\n/g, ' ').trim().replace(/\|/g, '¦') || ' ', text = () => { norm(); const L = R.map(r => '| ' + r.map(cell).join(' | ') + ' |'); if (head) L.splice(1, 0, '|' + '---|'.repeat(cols())); return L.join('\n'); }, live = liveView(q('#tV'), '', text), upd = () => { live(); changed(); };
+    const draw = f => { norm(); q('#tG').innerHTML = R.map((r, i) => `<tr${head && !i ? ' class="h"' : ''}>${r.map((c, j) => `<td><input data-r="${i}" data-c="${j}" aria-label="Строка ${i + 1}, столбец ${j + 1}" value="${esc(c)}"></td>`).join('')}</tr>`).join(''); for (const [o, b] of [['r-', R.length < 2], ['c-', cols() < 2]]) q(`[data-o="${o}"]`).disabled = b; if (f) go(...at); upd(); }, go = (r, c) => { r = Math.max(0, Math.min(R.length - 1, r)); c = Math.max(0, Math.min(cols() - 1, c)); const i = q(`[data-r="${r}"][data-c="${c}"]`); i.focus(); i.select(); };
+    q('#tG').oninput = e => { R[e.target.dataset.r][e.target.dataset.c] = e.target.value; upd(); }; q('#tG').addEventListener('focusin', e => { if (e.target.dataset.r) at = [+e.target.dataset.r, +e.target.dataset.c]; });
+    q('#tG').onkeydown = e => { const [r, c] = at, K = e.key; if (e.ctrlKey || e.metaKey) return; if (K === 'Enter') { if (r === R.length - 1) { R.push(R[0].map(() => '')); at = [r + 1, c]; draw(1); } else go(r + 1, c); } else if (K === 'ArrowDown') go(r + 1, c); else if (K === 'ArrowUp') go(r - 1, c); else if (K === 'Tab' && !e.shiftKey && r === R.length - 1 && c === cols() - 1) { R.push(R[0].map(() => '')); at = [r + 1, 0]; draw(1); } else return; e.preventDefault(); };
+    q('#tG').onpaste = e => { const s = e.clipboardData.getData('text/plain').replace(/\r/g, '').replace(/\n$/, ''); if (!/[\t\n]/.test(s)) return; e.preventDefault(); s.split('\n').forEach((l, i) => l.split('\t').forEach((v, j) => { while (R.length <= at[0] + i) R.push([]); const r = R[at[0] + i]; while (r.length <= at[1] + j) r.push(''); r[at[1] + j] = v; })); draw(1); };
+    root.onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; const [r, c] = at; if (b.dataset.o === 'r+') { R.splice(r + 1, 0, R[0].map(() => '')); at = [r + 1, c]; } else if (b.dataset.o === 'r-') R.splice(r, 1); else if (b.dataset.o === 'c+') { norm(); for (const q2 of R) q2.splice(c + 1, 0, ''); at = [r, c + 1]; } else { norm(); for (const q2 of R) q2.splice(c, 1); } draw(1); };
+    q('#tH').onchange = e => { head = e.target.checked; draw(); }; draw(); return { get: text, empty: () => R.every(r => r.every(c => !c.trim())), focus: () => go(0, 0) };
+  }
+};
+
+EDS.scheme = {
+  title: 'Схема', fence: 'схема',
+  open(root, src, changed) {
+    const N = [], E = [], d = { dir: '', cap: '' }; let id = 0; const node = s => { s = s.trim(); let k = 'box', m; if ((m = /^\((.+)\)$/.exec(s))) { k = 'oval'; s = m[1]; } else if ((m = /^<(.+)>$/.exec(s))) { k = 'rhomb'; s = m[1]; } else if ((m = /^\[(.+)\]$/.exec(s))) s = m[1]; let ink; [s, ink] = inkTail(s); let q = N.find(n => n.s === s); if (!q) N.push(q = { id: ++id, s, k, ink }); else if (k !== 'box') q.k = k; return q.id; };
+    for (const L of src.split('\n').map(s => s.trim()).filter(Boolean)) { let m; if (/^(вниз|down)$/i.test(L)) d.dir = 'вниз'; else if (/^(вправо|right)$/i.test(L)) d.dir = 'вправо'; else if ((m = CAPTION.exec(L))) d.cap = m[1]; else { const P = L.split(/\s*(->|→|=>|<->|--)\s*/); if (P.length === 1) { node(P[0]); continue; } for (let i = 0; i + 2 < P.length; i += 2) { let b = P[i + 2], s = ''; const q = /^(.*?[^:\s])\s*:\s+(.+)$/.exec(b); if (q) { b = q[1]; s = q[2]; P[i + 2] = b; } E.push({ a: node(P[i]), b: node(b), s, k: P[i + 1] === '<->' || P[i + 1] === '--' ? P[i + 1] : '->' }); } } }
+    if (!N.length) { for (const s of ['Начало', 'Условие?', 'Итог']) node(s); N[0].k = 'oval'; N[1].k = 'rhomb'; E.push({ a: 1, b: 2, s: '', k: '->' }, { a: 2, b: 3, s: 'да', k: '->' }); }
+    root.innerHTML = `<div class="fm2"><div class="pv" id="sV"></div><div class="fl"><h3>Блоки</h3><div id="sN"></div><button type="button" class="btn" id="sA">Добавить блок</button><h3>Связи</h3><div id="sE"></div><button type="button" class="btn" id="sB">Добавить связь</button><div class="two"><label class="lb">Направление<select id="sD">${['', 'вправо', 'вниз'].map(v => `<option value="${v}"${v === d.dir ? ' selected' : ''}>${v || 'само'}</option>`).join('')}</select></label><label class="lb">Подпись<input class="txt" id="sT" value="${esc(d.cap)}"></label></div></div></div>`;
+    const q = s => root.querySelector(s), clean = s => s.replace(/->|→|=>|<->|--|[:<>()[\]|]/g, ' ').replace(/\s+/g, ' ').trim(), name = n => { const s = clean(n.s) || 'блок ' + n.id, i = n.ink ? ' | ' + INKW[n.ink] : ''; return (n.k === 'oval' ? `(${s}${i})` : n.k === 'rhomb' ? `<${s}${i}>` : `[${s}${i}]`).replace(/^\[([^|]+)\]$/, '$1'); }, by = i => N.find(n => n.id === +i);
+    const text = () => { const o = E.filter(e => by(e.a) && by(e.b)).map(e => `${name(by(e.a))} ${e.k} ${name(by(e.b))}${e.s.trim() ? ': ' + e.s.trim() : ''}`), used = new Set(E.flatMap(e => [+e.a, +e.b])); for (const n of N) if (!used.has(n.id)) o.push(name(n)); if (d.dir) o.push(d.dir); if (d.cap.trim()) o.push('подпись: ' + d.cap.trim()); return o.join('\n'); }, live = liveView(q('#sV'), 'scheme', text), upd = () => { live(); changed(); };
+    const opt = v => N.map(n => `<option value="${n.id}"${n.id === +v ? ' selected' : ''}>${esc(n.s || 'блок ' + n.id)}</option>`).join(''), rows = () => {
+      q('#sN').innerHTML = N.map((n, i) => `<div class="ln" data-i="${i}"><input class="txt" data-k="s" aria-label="Текст блока" value="${esc(n.s)}"><select data-k="k" aria-label="Форма"><option value="box">прямоугольник</option><option value="oval"${n.k === 'oval' ? ' selected' : ''}>овал</option><option value="rhomb"${n.k === 'rhomb' ? ' selected' : ''}>ромб</option></select>${inkSel(n.ink, 'c').replace('<select', '<select data-k="ink"')}<button type="button" class="btn" data-x aria-label="Убрать блок">×</button></div>`).join('');
+      q('#sE').innerHTML = E.map((e, i) => `<div class="ln ed3" data-i="${i}"><select data-k="a" aria-label="Откуда">${opt(e.a)}</select><select data-k="k" aria-label="Вид стрелки" class="ar">${[['->', '→'], ['<->', '↔'], ['--', '—']].map(([v, t]) => `<option value="${v}"${v === e.k ? ' selected' : ''}>${t}</option>`).join('')}</select><select data-k="b" aria-label="Куда">${opt(e.b)}</select><input class="txt" data-k="s" aria-label="Подпись стрелки" placeholder="подпись" value="${esc(e.s)}"><button type="button" class="btn" data-x aria-label="Убрать связь">×</button></div>`).join(''); };
+    const labels = () => { for (const s of q('#sE').querySelectorAll('[data-k=a],[data-k=b]')) for (const o of s.options) o.textContent = by(o.value)?.s || 'блок ' + o.value; };
+    for (const [box, L] of [['#sN', N], ['#sE', E]]) { q(box).oninput = e => { const r = L[e.target.closest('.ln').dataset.i], k = e.target.dataset.k; r[k] = e.target.value; if (L === N && k === 's') labels(); upd(); }; q(box).onclick = e => { if (!e.target.closest('[data-x]')) return; const [r] = L.splice(e.target.closest('.ln').dataset.i, 1); if (L === N) for (let i = E.length - 1; i >= 0; i--) if (+E[i].a === r.id || +E[i].b === r.id) E.splice(i, 1); rows(); upd(); }; }
+    q('#sA').onclick = () => { const l = N[N.length - 1]; N.push({ id: ++id, s: 'Блок ' + id, k: 'box' }); if (l) E.push({ a: l.id, b: id, s: '', k: '->' }); rows(); upd(); const i = q('#sN .ln:last-child input'); i.focus(); i.select(); }; q('#sB').onclick = () => { if (N.length < 2) return; E.push({ a: N[0].id, b: N[N.length - 1].id, s: '', k: '->' }); rows(); upd(); };
+    q('#sD').onchange = e => { d.dir = e.target.value; upd(); }; q('#sT').oninput = e => { d.cap = e.target.value; upd(); }; rows(); upd(); return { get: text, empty: () => !N.length, focus: () => q('#sN input')?.focus() };
+  }
+};
+
+/* чертёж: заготовка плюс построения, в которых буквы выбираются из списка */
+const GEOM = {
+  'Треугольник': 'треугольник ABC 40 46 56', 'Прямоугольный': 'прямоугольный треугольник ABC 50 34', 'Равнобедренный': 'равнобедренный треугольник ABC 40 45', 'Равносторонний': 'равносторонний треугольник ABC 42', 'Прямоугольник': 'прямоугольник ABCD 50 30', 'Квадрат': 'квадрат ABCD 34', 'Ромб': 'ромб ABCD 50 32', 'Параллелограмм': 'параллелограмм ABCD 45 28 60', 'Трапеция': 'трапеция ABCD 55 30 28', 'Шестиугольник': 'шестиугольник ABCDEF 20', 'Окружность': 'окружность O 20',
+  'Куб': 'куб ABCDA1B1C1D1 26', 'Параллелепипед': 'параллелепипед ABCDA1B1C1D1 38 24 20', 'Призма': 'призма 3 26 30', 'Пирамида': 'пирамида SABCD 28 34 с высотой', 'Цилиндр': 'цилиндр 12 30 с осью и радиусом', 'Конус': 'конус 14 32 с осью и радиусом', 'Шар': 'шар 16 с радиусом'
+};
+// [название, сколько точек, строка: 1,2,3 — выбранные точки, * — новая буква, t — надпись]
+const BUILD = [['Высота', ['из'], 'высота 1*', 'H'], ['Медиана', ['из'], 'медиана 1*', 'M'], ['Биссектриса', ['из'], 'биссектриса 1*', 'L'], ['Отрезок', ['от', 'до'], 'отрезок 12t', '', ' = '], ['Пунктир', ['от', 'до'], 'пунктир 12'], ['Угол', ['сторона', 'вершина', 'сторона'], 'угол 123t', '', ' = '], ['Прямой угол', ['сторона', 'вершина', 'сторона'], 'прямой угол 123'], ['Равные отрезки', ['', '', 'и', ''], 'равны 12 34'], ['Параллельны', ['', '', 'и', ''], 'параллельны 12 34'], ['Середина', ['от', 'до'], 'середина * 12', 'M'], ['Пересечение', ['', '', 'и', ''], 'пересечение * 12 34', 'O'], ['Вписанная окружность', ['', '', ''], 'вписанная 123 *', 'O'], ['Описанная окружность', ['', '', ''], 'описанная 123 *', 'O'], ['Закрасить', ['', '', ''], 'закрасить 123'], ['Сечение', ['', '', ''], 'сечение 1 2 3'], ['Вектор', ['от', 'до'], 'вектор 12']];
+EDS.geom = {
+  title: 'Чертёж', fence: 'геометрия',
+  open(root, src, changed) {
+    let L = src.split('\n').map(s => s.trim()).filter(Boolean), cap = ''; L = L.filter(s => { const m = CAPTION.exec(s); if (m) cap = m[1]; return !m; }); if (!L.length) L = [GEOM['Треугольник']];
+    root.innerHTML = `<div class="fm2"><div class="pv" id="eV"></div><div class="fl"><h3>Фигура</h3><div class="chips" id="eF">${Object.keys(GEOM).map(k => `<button type="button" data-g="${k}">${k}</button>`).join('')}</div><h3>Построения</h3><div class="ln bl"><select id="eK" aria-label="Что построить">${BUILD.map((b, i) => `<option value="${i}">${b[0]}</option>`).join('')}</select><span id="eA"></span><button type="button" class="btn main" id="eB">Добавить</button></div><h3>Строки чертежа</h3><div id="eL"></div><button type="button" class="btn" id="eN">Добавить строку</button><label class="lb">Подпись<input class="txt" id="eT" value="${esc(cap)}"></label></div></div>`;
+    const q = s => root.querySelector(s), text = () => [...L.map(s => s.trim()).filter(Boolean), ...(q('#eT').value.trim() ? ['подпись: ' + q('#eT').value.trim()] : [])].join('\n'), live = liveView(q('#eV'), 'geom', text), upd = () => { live(); changed(); };
+    // имена точек, которые уже есть на чертеже
+    const points = () => { const o = new Set(); for (const s of L) { const h = s.split(/[=|]/)[0].replace(/^\S+/, w => /^[A-ZА-Я]\d*$/.test(w) ? w : ''); for (const p of h.match(PT) || []) o.add(ptName(p)); if (/^цилиндр|^конус|^шар/.test(s) && !o.size) o.add('O'); } return [...o]; };
+    const args = () => { const b = BUILD[q('#eK').value], P = points(); q('#eA').innerHTML = b[1].map((t, i) => `${t ? `<span>${t}</span>` : ''}<select data-a="${i}" aria-label="Точка ${i + 1}">${P.map((p, j) => `<option${j === i % (P.length || 1) ? ' selected' : ''}>${p}</option>`).join('')}</select>`).join('') + (b[4] ? `<input class="txt" id="eS" placeholder="${b[0] === 'Угол' ? '60° или $\\alpha$' : '5 см или $a$'}" aria-label="Обозначение">` : ''); q('#eB').disabled = !P.length; };
+    const rows = () => { q('#eL').innerHTML = L.map((s, i) => { const [t, ink] = inkTail(s); return `<div class="ln" data-i="${i}"><input class="txt" aria-label="Строка ${i + 1}" value="${esc(t)}" spellcheck="false">${inkSel(ink)}<button type="button" class="btn" data-x aria-label="Убрать">×</button></div>`; }).join(''); args(); };
+    q('#eL').oninput = e => { const r = e.target.closest('.ln'), [a, b] = [r.querySelector('input').value, r.querySelector('select').value]; L[r.dataset.i] = a + tailOf(b); args(); upd(); }; q('#eL').onclick = e => { if (e.target.closest('[data-x]')) { L.splice(e.target.closest('.ln').dataset.i, 1); rows(); upd(); } };
+    q('#eF').onclick = e => { const b = e.target.closest('[data-g]'); if (!b) return; const s = GEOM[b.dataset.g], solidN = k => SOLID.some(d => d[1].test(k.split(' ')[0])); const all = L.length && L.every(l => solidN(l)); if (all && solidN(s)) L.push(s.replace(/ [A-Z][A-Z0-9]*/, '')); else L = [s]; rows(); upd(); };
+    q('#eK').onchange = args; q('#eB').onclick = () => { const b = BUILD[q('#eK').value], P = points(), A = [...root.querySelectorAll('[data-a]')].map(s => s.value); let nw = ''; if (b[3]) { const c = b[3] + 'HMLKNPQRTOEFGDSUVW'; nw = [...c].find(x => !P.includes(x)) || 'X1'; } const t = q('#eS')?.value.trim(); L.push(b[2].replace(/[1-4*t]/g, c => c === '*' ? nw : c === 't' ? (t ? b[4] + t : '') : A[c - 1])); rows(); upd(); };
+    q('#eN').onclick = () => { L.push(''); rows(); q('#eL .ln:last-child input').focus(); }; q('#eT').oninput = upd; rows(); upd(); return { get: text, empty: () => !L.some(s => s.trim()), focus: () => q('#eF button').focus() };
+  }
+};
+
+// ── app/ui.js
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const KEY = 'konspekt3', HKEY = 'konspekt3-hand', pc = v => Math.round(v * 100) + '%';
 
@@ -2304,7 +2789,7 @@ async function paint(fine) {
   if (painting) { again = true; return; } painting = true; painted = k; clearTimeout(idle);
   try {
     const st = stOf({ leaf: ink.leaf }), R = ph ? gpu.photo(st, w, { flip: ink.flip, low: ink.low, quick: w < full }) : gpu.scan(st, scanS(), { verso: ink.flip }); cv.style.width = zoom ? (ph ? full * AR() : R.w) + 'px' : ''; $('wrap').classList.toggle('land', isSpread());
-    const ms = await gpu.done1(); if (ph && w > 300) { const q = ms / (w * w * 4 / 3); cost = cost ? cost * .6 + q * .4 : q; } toSpot(); if (w < full) idle = setTimeout(() => paint(true), 160);
+    const ms = await gpu.done1(); if (ph && w > 300) { const q = ms / (w * w * 4 / 3); cost = cost ? cost * .6 + q * .4 : q; } toSpot(); $('wrap').classList.toggle('draft', w < full); if (w < full) idle = setTimeout(() => paint(true), 160);
   } catch (e) { console.error(e); painting = false; toCPU(); return; }
   painting = false; if (again) { again = false; request(); }
 }
@@ -2338,7 +2823,7 @@ async function cpuDraw() {
   toSpot(); cpuOn = false; if (!exporting) $('wrap').classList.remove('busy');
 }
 function toCPU() { gpu = null; mode = 'cpu'; const c = cv.cloneNode(); cv.replaceWith(c); cv = c; bindCv(); request(); }
-async function boot() { mode = 'boot'; early = null; say('Готовлю видеокарту…'); request(); try { const g = new GpuPhoto(cv); await g.ready(); gpu = g; mode = 'gpu'; ink = null; painted = ''; if (early) { early(); early = null; } } catch (e) { console.warn(e); toCPU(); return; } request(); }
+async function boot() { mode = 'boot'; early = null; noteT = -1e9; say('Готовлю видеокарту…'); request(); try { const g = new GpuPhoto(cv); await g.ready(); gpu = g; mode = 'gpu'; ink = null; painted = ''; if (early) { early(); early = null; } } catch (e) { console.warn(e); toCPU(); return; } request(); }
 function change() { if (gridOn) grid(false); noteT = -1e9; if (mode !== 'boot') info(); $('wrap').classList.toggle('clear', S.look === 'clear'); $('wrap').classList.toggle('zoom', zoom); clearTimeout(saveT); saveT = setTimeout(persist, 400); request(); }
 addEventListener('resize', request); addEventListener('pagehide', () => { clearTimeout(saveT); persist(); });
 
@@ -2349,8 +2834,8 @@ const group = g => SEG.filter(x => x[2] === g).map(segH).join('') + (SL.some(x =
 $('p-hand').innerHTML = `<div class="row"><span id="l-pre">Кто пишет</span><div class="seg q" role="group" aria-labelledby="l-pre">${Object.keys(PRESETS).map(n => `<button type="button" data-p="${n}">${n}</button>`).join('')}</div></div><div class="num" id="r-writer"><label for="writer">Почерк №</label><input type="number" id="writer" min="1" max="999999" inputmode="numeric"><span class="hint">один номер — один человек</span></div>` + group('hand').replace('<div class="sls">', '<button class="btn" id="ownOpen">Записать мой почерк</button><div class="sls">');
 $('p-page').innerHTML = group('page'); $('p-shot').innerHTML = group('shot') + `<div id="g-photo" class="tab">${group('photo')}</div><p class="hint" id="noPhoto">Скан и чернила без фона не зависят от света и стола. «Без фона» удобно накладывать на свою фотографию или бланк.</p>`;
 function sync() {
-  if ($('text').value !== S.text) $('text').value = S.text; $('writer').value = S.writer;
-  for (const b of document.querySelectorAll('.panel [data-k][data-v]')) b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v); for (const b of document.querySelectorAll('[data-c]')) b.checked = S[b.dataset.c]; for (const b of document.querySelectorAll('[data-p]')) b.setAttribute('aria-pressed', Object.entries(PRESETS[b.dataset.p]).every(([k, v]) => S[k] === v));
+  if ($('text').value !== S.text) { $('text').value = S.text; insLater(); } $('writer').value = S.writer;
+  for (const b of document.querySelectorAll('.panel [data-k][data-v]')) b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v); for (const b of document.querySelectorAll('.panel [data-c]')) b.checked = S[b.dataset.c]; for (const b of document.querySelectorAll('.panel [data-p]')) b.setAttribute('aria-pressed', Object.entries(PRESETS[b.dataset.p]).every(([k, v]) => S[k] === v));
   for (const [k, , , , , f] of SL) { $('s-' + k).value = S[k]; $('o-' + k).textContent = f(+S[k]); }
   const f = isPhoto(); $('g-photo').hidden = !f; $('noPhoto').hidden = f; $('newShot').hidden = !f; $('newWriter').hidden = $('r-writer').hidden = $('r-slant').hidden = isMine(); $('ownOpen').textContent = mine && Object.keys(mine.letters).length ? 'Дописать мой почерк' : 'Записать мой почерк'; $('undo').disabled = !hist.length;
   for (const b of document.querySelectorAll('[data-k=scene]')) b.hidden = !PAPERS[S.paper].book && (b.dataset.v === 'note' || b.dataset.v === 'spread');
@@ -2359,7 +2844,7 @@ function sync() {
 const hist = []; function remember() { hist.push({ writer: S.writer, slant: S.slant, join: S.join, take: S.take, shot: S.shot }); if (hist.length > 60) hist.shift(); }
 $('panel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) { S[b.dataset.k] = b.dataset.v; if (b.dataset.k === 'style' || b.dataset.k === 'hand') Object.assign(S, bend()); sync(); change(); if (b.dataset.v === 'mine' && !isMine()) openOwn(); } else if (b.dataset.p) { Object.assign(S, PRESETS[b.dataset.p]); sync(); change(); } });
 $('panel').addEventListener('input', e => { const t = e.target; if (t.dataset.k) S[t.dataset.k] = +t.value; else if (t.dataset.c) S[t.dataset.c] = t.checked; else return; sync(); change(); });
-$('text').oninput = e => { S.text = e.target.value; change(); };
+$('text').oninput = e => { S.text = e.target.value; insLater(); change(); };
 const rnd = n => 1 + Math.floor(Math.random() * n);
 const bend = () => { const q = natural(S.writer, styleArg()); if (S.hand === 'print') q.slant = Math.round(q.slant * .45); return q; }; // наклон и слитность этого человека
 function setWriter(n) { remember(); S.writer = Math.max(1, Math.min(999999, Math.round(n) || 1)); Object.assign(S, bend()); sync(); change(); }
@@ -2374,14 +2859,15 @@ bindCv();
 /* ── редактор: кнопки разметки ── */
 const TX = $('text');
 function insert(s, a, b) { // через execCommand, чтобы работала отмена Ctrl+Z
-  TX.focus(); const p = TX.selectionStart; let ok = false; try { ok = document.execCommand('insertText', false, s); } catch (e) {} if (!ok) TX.setRangeText(s, TX.selectionStart, TX.selectionEnd, 'end'); if (a !== undefined) TX.setSelectionRange(p + a, p + (b ?? a)); S.text = TX.value; change();
+  TX.focus(); const p = TX.selectionStart; let ok = false; try { ok = document.execCommand('insertText', false, s); } catch (e) {} if (!ok) TX.setRangeText(s, TX.selectionStart, TX.selectionEnd, 'end'); if (a !== undefined) TX.setSelectionRange(p + a, p + (b ?? a)); S.text = TX.value; insLater(); change();
 }
 const wrapS = (l, r, ph) => () => { const s = TX.value.slice(TX.selectionStart, TX.selectionEnd), t = s || ph; insert(l + t + r, l.length, l.length + t.length); };
 const lines = f => () => { const v = TX.value; let a = TX.selectionStart, b = TX.selectionEnd; a = v.lastIndexOf('\n', a - 1) + 1; b = v.indexOf('\n', Math.max(a, b - 1)); if (b < 0) b = v.length; TX.setSelectionRange(a, b); const s = f(v.slice(a, b)); insert(s, 0, s.length); };
 const blockS = s => () => { const v = TX.value, a = TX.selectionEnd; TX.setSelectionRange(a, a); const pre = a && v[a - 1] !== '\n' ? '\n\n' : a > 1 && v[a - 2] !== '\n' ? '\n' : ''; insert(pre + s + '\n'); };
 const TOOLS = [['Заголовок', lines(s => /^# /.test(s) ? s.replace(/^#+ /, '## ') : /^## /.test(s) ? s.replace(/^#+ /, '') : '# ' + (s || 'Тема')), 'Ещё одно нажатие делает подзаголовок'], ['<b>Ж</b>', wrapS('**', '**', 'важное'), 'Обвести, сделать жирнее'], ['<u>Ч</u>', wrapS('__', '__', 'подчеркнуть'), 'Подчеркнуть'], ['<mark>Маркер</mark>', wrapS('==', '==', 'выделить'), 'Выделить маркером'], ['<s>Зач</s>', wrapS('~~', '~~', 'лишнее'), 'Зачеркнуть'], ['<span style="color:#d2392f">Красным</span>', wrapS('{красным: ', '}', 'внимание'), 'Другой ручкой: красным, зелёным, синим, чёрным, карандашом'],
-  ['Список', lines(s => (s || 'пункт').split('\n').map(l => /^\s*- /.test(l) ? l.replace(/- /, '') : '- ' + l).join('\n')), 'Список'], ['Рамка', lines(s => '::: рамка\n' + (s || 'Определение') + '\n:::'), 'Обвести рамкой'], ['На полях', wrapS('[[', ']]', 'пометка'), 'Пометка на полях'], ['Вставка', wrapS('{+', '+}', 'слово'), 'Пропущенное слово, вписанное сверху'], ['Формула', wrapS('$', '$', '\\frac{a}{b}'), 'Формула в строке'],
-  ['Таблица', blockS('| Слово | Значение |\n|---|---|\n| один | первое |\n| два | второе |'), 'Таблица'], ['График', blockS('```график\ny = x^2 - 2\nx: -3..3\nподпись: парабола\n```'), 'График функции'], ['Схема', blockS('```схема\nПричина -> Событие\nСобытие -> Следствие: потом\n```'), 'Блоки и стрелки'], ['Рисунок', blockS('```рисунок\nкруг 30,20 14\nстрелка 60,20 45,20\nтекст 62,21 подпись\n```'), 'Рисунок карандашом, размеры в миллиметрах'], ['Новая страница', blockS('==='), 'Начать с новой страницы']];
+  ['Список', lines(s => (s || 'пункт').split('\n').map(l => /^\s*- /.test(l) ? l.replace(/- /, '') : '- ' + l).join('\n')), 'Список'], ['Рамка', lines(s => '::: рамка\n' + (s || 'Определение') + '\n:::'), 'Обвести рамкой'], ['На полях', wrapS('[[', ']]', 'пометка'), 'Пометка на полях'], ['Над строкой', wrapS('{+', '+}', 'слово'), 'Пропущенное слово, вписанное сверху'], ['Новая страница', blockS('==='), 'Начать новую страницу']];
+const ADD = [['math', 'Формула', 'Дроби, корни, степени, интегралы, системы'], ['draw', 'Рисунок', 'Фигуры, тела, стрелки, от руки'], ['graph', 'График', 'График функции'], ['table', 'Таблица', 'Таблица'], ['scheme', 'Схема', 'Блоки и стрелки'], ['geom', 'Чертёж', 'Геометрия: треугольники, высоты, углы, тела']];
+$('add').innerHTML = ADD.map(([k, n, t]) => `<button type="button" data-e="${k}" title="${t}">${n}</button>`).join(''); $('add').onclick = e => { const b = e.target.closest('[data-e]'); if (b) editBlock(b.dataset.e)(); };
 $('tools').innerHTML = TOOLS.map(([n, , t], i) => `<button type="button" data-t="${i}" title="${t}">${n}</button>`).join(''); $('tools').onclick = e => { const b = e.target.closest('[data-t]'); if (b) TOOLS[b.dataset.t][1](); };
 $('cheat').innerHTML = [['# Тема\n## Подтема', 'заголовки'], ['>> 25 декабря\n>< по центру', 'справа, по центру'], ['**жирно** __черта__\n==маркер== ~~нет~~', 'выделение'], ['{красным: текст}\n{карандашом: текст}', 'другой ручкой'], ['- пункт\n  1) вложенный', 'списки, вложенность двумя пробелами'], ['> мысль', 'черта слева'], ['[[пометка]]', 'на полях'], ['не {+очень+} просто', 'слово вписано сверху'], ['$x^2$ и $$\\int_a^b f(x)dx$$', 'формулы LaTeX, вторая на своей строке'], ['A -> B: да\nA -> (овал)\nA -> <ромб>', 'внутри блока «схема»'], ['линия 0,0 40,0\nпрямоугольник 5,5 20 10\nдуга 20,20 9 0 90\nштриховка 5,5 20 10', 'внутри блока «рисунок», мм'], ['---', 'черта через лист'], ['===', 'новая страница']].map(([a, b]) => `<tr><td><code>${esc(a)}</code></td><td>${b}</td></tr>`).join('');
 
@@ -2471,7 +2957,7 @@ async function start(d) {
   if (!docs.length) { const n = Object.keys(SAMPLES)[0], old = get('hand1'); docs = [{ id: newId(), name: n, text: SAMPLES[n], set: clean({}) }]; if (old && typeof old.text === 'string' && old.text.trim()) docs.push({ id: newId(), name: 'Прошлый текст', text: old.text, set: clean({ ...old, page: 0 }) }); v = { cur: 0 }; }
   boot(); use(Math.min(docs.length - 1, Math.max(0, v.cur | 0)));
 }
-const hot = window.claude?.hot; hot?.snapshot?.(() => { stash(); return { docs, cur }; }); if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+initEditors(); const hot = window.claude?.hot; hot?.snapshot?.(() => { stash(); return { docs, cur }; }); if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
 }
 </script>
 </body>
