@@ -38,7 +38,7 @@ js 'document.getElementById("msg").textContent'; shot saved
 step 'назад'
 # «Назад» закрывает окно, а не приложение
 js 'document.getElementById("t-hand").click(), document.getElementById("ownOpen").click(), document.getElementById("own").open' | grep -q true || fail "окно почерка не открылось"
-shot own
+sleep 3; shot own
 adb shell input keyevent BACK; sleep 2
 [ "$(js 'document.getElementById("own").open')" = false ] || fail "«Назад» не закрывает окно"
 log 30

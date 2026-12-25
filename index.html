@@ -8,8 +8,9 @@
 <meta name="claude:search" content="Генератор рукописных конспектов: текст с простой разметкой превращается в исписанные ручкой страницы тетради и их фото с тенями, бликами и столом. Формулы, таблицы, графики, схемы, поля, маркер, свой почерк. Русский, украинский, английский. Выгрузка в JPG, PNG, PDF, ZIP, SVG и G-code. Синее поле, белая панель с вкладками, тетрадный лист. Text to handwriting, handwritten notes generator, Cyrillic cursive.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--field:light-dark(#2b47a8,#16245c);--panel:light-dark(#fff,#1b2133);--ink:light-dark(#141a2e,#e9ecf6);--dim:light-dark(#565f7a,#a4adc6);--line:light-dark(#d3d9ea,#343d59);--soft:light-dark(#eef1fa,#262e47);--acc:#e0483e;--key:light-dark(#2b47a8,#8fa5f5)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--field:#2b47a8;--panel:#fff;--ink:#141a2e;--dim:#565f7a;--line:#d3d9ea;--soft:#eef1fa;--key:#2b47a8;--acc:#e0483e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--field:#16245c;--panel:#1b2133;--ink:#e9ecf6;--dim:#a4adc6;--line:#343d59;--soft:#262e47;--key:#8fa5f5}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--field:#16245c;--panel:#1b2133;--ink:#e9ecf6;--dim:#a4adc6;--line:#343d59;--soft:#262e47;--key:#8fa5f5}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--field);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 button,input,textarea,select{font:inherit;color:inherit}
