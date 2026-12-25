@@ -114,7 +114,7 @@ async function cpuDraw() {
   toSpot(); cpuOn = false; if (!exporting) $('wrap').classList.remove('busy');
 }
 function toCPU() { gpu = null; mode = 'cpu'; const c = cv.cloneNode(); cv.replaceWith(c); cv = c; bindCv(); request(); }
-async function boot() { mode = 'boot'; early = null; noteT = -1e9; say('Готовлю видеокарту…'); request(); try { const g = new GpuPhoto(cv); await g.ready(); gpu = g; mode = 'gpu'; ink = null; painted = ''; if (early) { early(); early = null; } } catch (e) { console.warn(e); toCPU(); return; } request(); }
+async function boot() { mode = 'boot'; early = null; noteT = -1e9; say('Готовлю видеокарту…'); request(); try { if (/[?&]cpu\b/.test(location.search)) throw Error('просили без видеокарты'); const g = new GpuPhoto(cv); await g.ready(); gpu = g; mode = 'gpu'; ink = null; painted = ''; if (early) { early(); early = null; } } catch (e) { console.warn(e); toCPU(); return; } request(); }
 function change() { if (gridOn) grid(false); noteT = -1e9; if (mode !== 'boot') info(); $('wrap').classList.toggle('clear', S.look === 'clear'); $('wrap').classList.toggle('zoom', zoom); clearTimeout(saveT); saveT = setTimeout(persist, 400); request(); }
 addEventListener('resize', request); addEventListener('pagehide', () => { clearTimeout(saveT); persist(); });
 

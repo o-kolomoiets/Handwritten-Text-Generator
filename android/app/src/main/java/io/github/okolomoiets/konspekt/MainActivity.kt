@@ -60,7 +60,8 @@ class MainActivity : Activity() {
         web.webViewClient = Pages()
         web.webChromeClient = Chrome()
         take(intent)
-        web.loadUrl("https://$HOST/")
+        // эмулятор не тянет WebGL, поэтому проверка просит рисовать процессором
+        web.loadUrl("https://$HOST/" + if (BuildConfig.DEBUG && intent.getBooleanExtra("cpu", false)) "?cpu" else "")
     }
 
     override fun onNewIntent(i: Intent) {

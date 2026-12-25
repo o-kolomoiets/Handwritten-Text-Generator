@@ -2,9 +2,9 @@
 """Выполнить выражение на странице внутри приложения: python3 js.py 'document.title'. Нужна отладочная сборка."""
 import base64, json, os, re, socket, struct, subprocess, sys, urllib.request
 
-pid = subprocess.run(['adb', 'shell', 'pidof', 'io.github.okolomoiets.konspekt'], capture_output=True, text=True).stdout.strip()
+pid = subprocess.run(['adb', 'shell', 'pidof', 'io.github.okolomoiets.konspekt'], capture_output=True, text=True, timeout=20).stdout.strip()
 if not pid: print(''); sys.exit()
-subprocess.run(['adb', 'forward', 'tcp:9333', f'localabstract:webview_devtools_remote_{pid}'], capture_output=True)
+subprocess.run(['adb', 'forward', 'tcp:9333', f'localabstract:webview_devtools_remote_{pid}'], capture_output=True, timeout=20)
 try: url = json.load(urllib.request.urlopen('http://127.0.0.1:9333/json', timeout=5))[0]['webSocketDebuggerUrl']
 except Exception: print(''); sys.exit()
 s = socket.create_connection(('127.0.0.1', 9333), timeout=30); path = re.sub(r'^ws://[^/]+', '', url)

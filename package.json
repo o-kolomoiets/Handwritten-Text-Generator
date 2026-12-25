@@ -1,6 +1,6 @@
 {
   "name": "konspekt-ot-ruki",
-  "version": "3.1.0",
+  "version": "4.0.0",
   "private": true,
   "description": "Превращает текст в рукописный конспект и его фотографию. Без шрифтов, сервера и зависимостей.",
   "license": "GPL-3.0-only",
