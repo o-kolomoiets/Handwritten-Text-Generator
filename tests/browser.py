@@ -132,6 +132,8 @@ def suite(p, args, gl):
         with g.expect_download(timeout=200000) as d: g.click('[data-o="1"]')
         data = Path(d.value.path()).read_bytes(); check('выгрузка страниц 5–8', data.count(b'/Type/Page/') == 4 and '-5-8' in d.value.suggested_filename, f'{len(data) / 1e6:.1f} МБ, {time.time() - t0:.1f} с'); idle(g); g.click('#save'); g.fill('#r0', '1'); g.fill('#r1', ''); g.click('[data-o="1"]'); time.sleep(3); g.click('#stop'); g.wait_for_function("/отменена/.test(document.getElementById('msg').textContent)", timeout=30000); check('отмена выгрузки', True); idle(g)
     if gl:
+        g.click('#t-shot'); g.click('#slow'); g.wait_for_function("/Рисует процессор/.test(document.getElementById('msg').textContent)", timeout=30000); idle(g); g.click('#t-shot'); check('рисование процессором по просьбе', g.is_checked('#slow') and np.asarray(pic(g)).std() > 12); g.click('#slow'); idle(g); g.click('#t-shot'); check('снова видеокартой', not g.is_checked('#slow') and 'роцессор' not in msg(g))
+    if gl:
         g.evaluate("() => { const x = document.getElementById('cv').getContext('webgl2').getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 300); }"); time.sleep(.8); check('видеокарта пропала и вернулась', idle(g) and np.asarray(pic(g)).std() > 12)
     check('ошибок в консоли нет', not g.errs, g.errs[:3]); b.close()
 
