@@ -49,7 +49,8 @@ details summary{cursor:pointer;font-weight:500;min-height:32px}details table{bor
     <textarea id="text" spellcheck="false"></textarea>
     <div class="two"><button class="btn" id="open">Открыть файл</button><select id="sample" aria-label="Готовые примеры"><option value="">Готовый пример…</option></select></div>
     <input type="file" id="file" accept=".txt,.md,.markdown,.docx,.json" hidden>
-    <p class="hint">Подойдут .txt, .md, .docx и файл проекта. Их можно перетащить прямо сюда.</p>
+    <p class="hint" id="stat"></p>
+    <p class="hint">Вставляйте сколько угодно текста: программа сама разложит его по страницам. Файлы .txt, .md, .docx и проекты можно перетащить прямо сюда.</p>
     <details><summary>Как размечать</summary><table id="cheat"></table></details>
   </div>
   <div class="tab" role="tabpanel" id="p-hand" aria-labelledby="t-hand" hidden></div>
@@ -66,14 +67,15 @@ input[type=range]{width:100%;height:32px;accent-color:var(--key);margin:0}
 .ck{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;cursor:pointer}.ck input{width:20px;height:20px;accent-color:var(--key);flex:none}
 .desk{padding:22px 28px 32px;display:flex;flex-direction:column;gap:14px;align-items:center;background:var(--field)}
 .bar{width:100%;max-width:980px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:#fff}
-.bar .btn{background:rgb(255 255 255/.16);color:#fff}.bar .btn.main{background:#fff;color:#1d3078}.bar .sp{flex:1}.pg{display:flex;align-items:center;gap:8px;white-space:nowrap}.pg .btn{width:44px;padding:0;font-size:20px}
+.bar .btn{background:rgb(255 255 255/.16);color:#fff}.bar .btn.main{background:#fff;color:#1d3078}.bar .sp{flex:1}.pg{display:flex;align-items:center;gap:8px;white-space:nowrap}.pg .btn{width:44px;padding:0;font-size:20px}#pn{display:flex;align-items:center;gap:6px}#pageNo{width:52px;height:36px;text-align:center;border:1px solid rgb(255 255 255/.35);border-radius:7px;background:rgb(255 255 255/.12);color:#fff;font-size:16px;padding:0}#all[aria-pressed=true]{background:#fff;color:#1d3078}
+.grid{width:100%;max-width:1200px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;overflow:auto;max-height:calc(100vh - 150px);padding:4px;align-content:start}.th{border:0;padding:0;background:transparent;color:#fff;cursor:pointer;display:grid;gap:4px;justify-items:center;font-size:14px}.th canvas{width:100%;background:#fbfaf5;border-radius:3px;box-shadow:0 5px 14px rgb(0 0 0/.3)}.th:hover canvas,.th[aria-current=true] canvas{outline:3px solid #fff}
 .wrap{width:100%;max-width:980px;overflow:auto;border-radius:2px;position:relative}
 .wrap.zoom{max-width:none;max-height:86vh}
 .wrap::before{content:'';position:sticky;display:block;left:0;top:0;width:100%;height:3px;margin-bottom:-3px;z-index:1;opacity:0;background:linear-gradient(90deg,transparent,var(--acc),transparent) 0 0/40% 100% no-repeat}.wrap.busy::before{opacity:1;transition:opacity .1s .15s;animation:run 1s linear infinite}@keyframes run{from{background-position:-60% 0}to{background-position:160% 0}}
 canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 14px 34px rgb(0 0 0/.35);cursor:zoom-in}
 .wrap.zoom canvas{max-width:none;cursor:zoom-out}.wrap.clear canvas{background:repeating-conic-gradient(#e3e6ee 0 25%,#fff 0 50%) 0 0/22px 22px}
 #msg{min-height:22px;font-size:14px;color:#dfe5fb;width:100%;max-width:980px}
-.save{position:relative}.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(330px,88vw);background:var(--panel);color:var(--ink);border-radius:10px;box-shadow:0 14px 40px rgb(0 0 0/.4);padding:6px;display:grid}.menu button{display:grid;text-align:left;padding:9px 12px;border:0;border-radius:7px;background:transparent;cursor:pointer}.menu button:hover{background:var(--soft)}.menu small{color:var(--dim);font-size:13px}
+.save{position:relative}.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(330px,88vw);background:var(--panel);color:var(--ink);border-radius:10px;box-shadow:0 14px 40px rgb(0 0 0/.4);padding:6px;display:grid}.menu button{display:grid;text-align:left;padding:9px 12px;border:0;border-radius:7px;background:transparent;cursor:pointer}.menu button:hover{background:var(--soft)}.menu small{color:var(--dim);font-size:13px}.rng{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:15px}.rng input{width:62px;height:38px;text-align:center;border:1px solid var(--line);border-radius:7px;background:var(--soft);font-size:16px}.rng select{min-height:38px;width:100%}#stop{background:#fff;color:#1d3078}
 @media(min-width:901px) and (max-width:1330px){.bar{gap:6px}.bar .btn{padding:7px 10px;font-size:15px}.pg .btn{width:36px;padding:0;font-size:20px}}
 @media(min-width:901px) and (max-width:1130px){.pg{flex:1 1 55%;order:-2}.save{flex:1 1 30%;order:-1}.save>.btn{width:100%}.bar .btn{flex:1 1 auto}.pg .btn{flex:none}.bar .sp{display:none}#undo{flex:0 0 44px}}
 @media(min-width:901px) and (max-width:1235px){.bar .w{display:none}.bar .c{display:inline-block}.bar .c::first-letter{text-transform:uppercase}}
@@ -82,12 +84,13 @@ canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 1
 </style>
 <section class="desk" aria-label="Лист">
   <div class="bar">
-    <div class="pg"><button class="btn" id="prev" aria-label="Предыдущая страница">‹</button><span id="pn">Стр. 1 из 1</span><button class="btn" id="next" aria-label="Следующая страница">›</button></div>
+    <div class="pg"><button class="btn" id="prev" aria-label="Предыдущая страница">‹</button><label id="pn"><input id="pageNo" inputmode="numeric" aria-label="Номер страницы" value="1"><span id="pageOf">из 1</span></label><button class="btn" id="next" aria-label="Следующая страница">›</button><button class="btn" id="all" aria-label="Все страницы" aria-pressed="false" title="Все страницы">▦</button></div>
     <span class="sp"></span>
     <button class="btn" id="undo" aria-label="Вернуть прошлый вариант" title="Вернуть прошлый вариант" disabled>↶</button><button class="btn" id="newWriter" aria-label="Другой почерк"><span class="w">Другой&nbsp;</span><span class="c">почерк</span></button><button class="btn" id="newTake">Переписать</button><button class="btn" id="newShot" aria-label="Другой снимок"><span class="w">Другой&nbsp;</span><span class="c">снимок</span></button>
-    <div class="save"><button class="btn main" id="save" aria-haspopup="true" aria-expanded="false">Скачать</button><div class="menu" id="menu" hidden></div></div>
+    <div class="save"><button class="btn" id="stop" hidden>Отменить</button><button class="btn main" id="save" aria-haspopup="true" aria-expanded="false">Скачать</button><div class="menu" id="menu" hidden></div></div>
   </div>
   <div class="wrap" id="wrap"><canvas id="cv" width="900" height="1200" role="img" aria-label="Лист с рукописным текстом"></canvas></div>
+  <div class="grid" id="grid" hidden></div>
   <div id="msg" role="status">Готовлю…</div>
 </section>
 </div>

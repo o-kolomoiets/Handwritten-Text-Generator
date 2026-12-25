@@ -49,7 +49,8 @@ details summary{cursor:pointer;font-weight:500;min-height:32px}details table{bor
     <textarea id="text" spellcheck="false"></textarea>
     <div class="two"><button class="btn" id="open">Открыть файл</button><select id="sample" aria-label="Готовые примеры"><option value="">Готовый пример…</option></select></div>
     <input type="file" id="file" accept=".txt,.md,.markdown,.docx,.json" hidden>
-    <p class="hint">Подойдут .txt, .md, .docx и файл проекта. Их можно перетащить прямо сюда.</p>
+    <p class="hint" id="stat"></p>
+    <p class="hint">Вставляйте сколько угодно текста: программа сама разложит его по страницам. Файлы .txt, .md, .docx и проекты можно перетащить прямо сюда.</p>
     <details><summary>Как размечать</summary><table id="cheat"></table></details>
   </div>
   <div class="tab" role="tabpanel" id="p-hand" aria-labelledby="t-hand" hidden></div>
@@ -66,14 +67,15 @@ input[type=range]{width:100%;height:32px;accent-color:var(--key);margin:0}
 .ck{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;cursor:pointer}.ck input{width:20px;height:20px;accent-color:var(--key);flex:none}
 .desk{padding:22px 28px 32px;display:flex;flex-direction:column;gap:14px;align-items:center;background:var(--field)}
 .bar{width:100%;max-width:980px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:#fff}
-.bar .btn{background:rgb(255 255 255/.16);color:#fff}.bar .btn.main{background:#fff;color:#1d3078}.bar .sp{flex:1}.pg{display:flex;align-items:center;gap:8px;white-space:nowrap}.pg .btn{width:44px;padding:0;font-size:20px}
+.bar .btn{background:rgb(255 255 255/.16);color:#fff}.bar .btn.main{background:#fff;color:#1d3078}.bar .sp{flex:1}.pg{display:flex;align-items:center;gap:8px;white-space:nowrap}.pg .btn{width:44px;padding:0;font-size:20px}#pn{display:flex;align-items:center;gap:6px}#pageNo{width:52px;height:36px;text-align:center;border:1px solid rgb(255 255 255/.35);border-radius:7px;background:rgb(255 255 255/.12);color:#fff;font-size:16px;padding:0}#all[aria-pressed=true]{background:#fff;color:#1d3078}
+.grid{width:100%;max-width:1200px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px;overflow:auto;max-height:calc(100vh - 150px);padding:4px;align-content:start}.th{border:0;padding:0;background:transparent;color:#fff;cursor:pointer;display:grid;gap:4px;justify-items:center;font-size:14px}.th canvas{width:100%;background:#fbfaf5;border-radius:3px;box-shadow:0 5px 14px rgb(0 0 0/.3)}.th:hover canvas,.th[aria-current=true] canvas{outline:3px solid #fff}
 .wrap{width:100%;max-width:980px;overflow:auto;border-radius:2px;position:relative}
 .wrap.zoom{max-width:none;max-height:86vh}
 .wrap::before{content:'';position:sticky;display:block;left:0;top:0;width:100%;height:3px;margin-bottom:-3px;z-index:1;opacity:0;background:linear-gradient(90deg,transparent,var(--acc),transparent) 0 0/40% 100% no-repeat}.wrap.busy::before{opacity:1;transition:opacity .1s .15s;animation:run 1s linear infinite}@keyframes run{from{background-position:-60% 0}to{background-position:160% 0}}
 canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 14px 34px rgb(0 0 0/.35);cursor:zoom-in}
 .wrap.zoom canvas{max-width:none;cursor:zoom-out}.wrap.clear canvas{background:repeating-conic-gradient(#e3e6ee 0 25%,#fff 0 50%) 0 0/22px 22px}
 #msg{min-height:22px;font-size:14px;color:#dfe5fb;width:100%;max-width:980px}
-.save{position:relative}.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(330px,88vw);background:var(--panel);color:var(--ink);border-radius:10px;box-shadow:0 14px 40px rgb(0 0 0/.4);padding:6px;display:grid}.menu button{display:grid;text-align:left;padding:9px 12px;border:0;border-radius:7px;background:transparent;cursor:pointer}.menu button:hover{background:var(--soft)}.menu small{color:var(--dim);font-size:13px}
+.save{position:relative}.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(330px,88vw);background:var(--panel);color:var(--ink);border-radius:10px;box-shadow:0 14px 40px rgb(0 0 0/.4);padding:6px;display:grid}.menu button{display:grid;text-align:left;padding:9px 12px;border:0;border-radius:7px;background:transparent;cursor:pointer}.menu button:hover{background:var(--soft)}.menu small{color:var(--dim);font-size:13px}.rng{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:15px}.rng input{width:62px;height:38px;text-align:center;border:1px solid var(--line);border-radius:7px;background:var(--soft);font-size:16px}.rng select{min-height:38px;width:100%}#stop{background:#fff;color:#1d3078}
 @media(min-width:901px) and (max-width:1330px){.bar{gap:6px}.bar .btn{padding:7px 10px;font-size:15px}.pg .btn{width:36px;padding:0;font-size:20px}}
 @media(min-width:901px) and (max-width:1130px){.pg{flex:1 1 55%;order:-2}.save{flex:1 1 30%;order:-1}.save>.btn{width:100%}.bar .btn{flex:1 1 auto}.pg .btn{flex:none}.bar .sp{display:none}#undo{flex:0 0 44px}}
 @media(min-width:901px) and (max-width:1235px){.bar .w{display:none}.bar .c{display:inline-block}.bar .c::first-letter{text-transform:uppercase}}
@@ -82,12 +84,13 @@ canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 1
 </style>
 <section class="desk" aria-label="Лист">
   <div class="bar">
-    <div class="pg"><button class="btn" id="prev" aria-label="Предыдущая страница">‹</button><span id="pn">Стр. 1 из 1</span><button class="btn" id="next" aria-label="Следующая страница">›</button></div>
+    <div class="pg"><button class="btn" id="prev" aria-label="Предыдущая страница">‹</button><label id="pn"><input id="pageNo" inputmode="numeric" aria-label="Номер страницы" value="1"><span id="pageOf">из 1</span></label><button class="btn" id="next" aria-label="Следующая страница">›</button><button class="btn" id="all" aria-label="Все страницы" aria-pressed="false" title="Все страницы">▦</button></div>
     <span class="sp"></span>
     <button class="btn" id="undo" aria-label="Вернуть прошлый вариант" title="Вернуть прошлый вариант" disabled>↶</button><button class="btn" id="newWriter" aria-label="Другой почерк"><span class="w">Другой&nbsp;</span><span class="c">почерк</span></button><button class="btn" id="newTake">Переписать</button><button class="btn" id="newShot" aria-label="Другой снимок"><span class="w">Другой&nbsp;</span><span class="c">снимок</span></button>
-    <div class="save"><button class="btn main" id="save" aria-haspopup="true" aria-expanded="false">Скачать</button><div class="menu" id="menu" hidden></div></div>
+    <div class="save"><button class="btn" id="stop" hidden>Отменить</button><button class="btn main" id="save" aria-haspopup="true" aria-expanded="false">Скачать</button><div class="menu" id="menu" hidden></div></div>
   </div>
   <div class="wrap" id="wrap"><canvas id="cv" width="900" height="1200" role="img" aria-label="Лист с рукописным текстом"></canvas></div>
+  <div class="grid" id="grid" hidden></div>
   <div id="msg" role="status">Готовлю…</div>
 </section>
 </div>
@@ -1043,26 +1046,32 @@ function hyphen(w) {
 
 // отложенная страница → готовые траектории в мм (результат запоминается)
 // у штриха: p — точки [x, y, нажим, скорость], ch — номер чернил, w — толщина, kind — перо или маркер
+const _recent = [];                                          // готовые траектории держим только для последних страниц
 function strokesOf(page, W, st) {
-  if (!page) return null; if (page.done) return page.done; const tan0 = Math.tan(W.slant * Math.PI / 180);
+  if (!page) return null; if (page.done) return page.done; _recent.push(page); if (_recent.length > 8) _recent.shift().done = null; const tan0 = Math.tan(W.slant * Math.PI / 180);
   return page.done = page.items.map(q => {
-    const t = trajectory(q.K, W, rng(q.seed), { mess: q.mess, speed: q.speed, line: q.line }), tan = q.line ? 0 : tan0, { x0, y0, x, y, s, u, ws, slope } = q;
+    const t = trajectory(keysOf(page, q), W, rng(q.seed), { mess: q.mess, speed: q.speed, line: q.line }), tan = q.line ? 0 : tan0, { x0, y0, x, y, s, u, ws, slope } = q;
     for (const p of t) { const X = x + s * (p[0] + p[1] * tan), Y = y + s * p[1], px = x0 + X * u; p[1] = y0 - Y * u - ws * X * u - slope * X * u; p[0] = px; if (q.line) p[2] = .55 + .45 * p[2]; }
     return { p: t, ch: q.ch, w: q.w || 1, kind: q.kind };
   });
 }
 
 /* ───────────── вёрстка ───────────── */
-function layout(text, W, st) {
+// limit — сколько страниц нужно прямо сейчас: на огромном тексте не ждём последней
+const FULL = {};                                              // так прерывается вёрстка, когда нужные страницы готовы
+const packPage = p => { if (!p.pack) { let n = 0; for (const q of p.items) n += q.K.length; const a = new Float32Array(n * 3); n = 0; for (const q of p.items) { const o = n; for (const k of q.K) { a[n++] = k[0]; a[n++] = k[1]; a[n++] = k[2] || 0; } q.K = null; q.at = o; q.n = (n - o) / 3; } p.pack = a; } };
+const keysOf = (p, q) => { if (q.K) return q.K; const o = new Array(q.n), a = p.pack; for (let i = 0, j = q.at; i < q.n; i++, j += 3) o[i] = [a[j], a[j + 1], a[j + 2]]; return o; };
+function layout(text, W, st, limit = 0) {
   const pg = PAPERS[st.paper], r = rng(hash(st.take + '|' + W.seed)), ra = rng(hash('abbr' + st.take)), u = st.size / 100, doc = parseMarkup(text), grid = pg.rule === 'grid' || pg.rule === 'dot', free = pg.rule === 'none';
   const unit = free ? 0 : pg.rp, step = grid ? (st.size <= 2.1 || st.dense ? 5 : 10) : free ? Math.max(6.2, st.size * 3.3) * (st.dense ? .84 : 1) : pg.step;
-  const hasNote = c => c && c.some(q => q.t === 'note'), notes = JSON.stringify(doc).includes('"t":"note"'), ownMargin = notes && !pg.margin, right = pg.right + (ownMargin ? 20 : 0), width = pg.w - pg.left - right, bottom = pg.h - (pg.rule === 'line' ? 4 : 6.5);
+  const hasNote = c => c && c.some(q => q.t === 'note'), notes = text.includes('[[') && JSON.stringify(doc).includes('"t":"note"'), ownMargin = notes && !pg.margin, right = pg.right + (ownMargin ? 20 : 0), width = pg.w - pg.left - right, bottom = pg.h - (pg.rule === 'line' ? 4 : 6.5);
   const flat = st.ruler ? .88 : .05, pages = [], accent = st.accent && st.accent !== 'none' ? st.accent : null, tablePencil = r.p(.35);
   let P = null, y = 0, dn = 0, fresh = true, slope = 0, drift = r.n(.4), wob = 0, lines = 0, frame = null, noteY = 0, cur = st, off = 0;
   const X0 = () => (P.verso ? right : pg.left);                          // у левой страницы поля слева
   const mood = () => { const t = (st.tired || 0) * Math.min(1, lines / 90); cur = t ? { ...st, mess: Math.min(1, st.mess + t * .42), speed: Math.min(1.25, st.speed + t * .4), wave: Math.min(1.2, st.wave + t * .35) } : st; };
   const newPage = () => {
     if (frame && P && (frame.segs.length || P.items.length > frame.n0)) frame.segs.push([P, frame.y0, Math.min(y + dn + 2, pg.h - 2.5)]); // рамка, не начатая на прошлой странице, туда и не попадает
+    if (limit && pages.length >= limit) throw FULL; if (!frame && pages.length > 2) packPage(pages[pages.length - 2]);
     P = { items: [], inks: [st.ink], mark: null, verso: !!(pg.book && st.sides && pages.length % 2), low: 0 }; pages.push(P); y = 0; dn = 0; fresh = true; noteY = 0; if (frame) frame.y0 = pg.top - 7;
     if (ownMargin) { const x = P.verso ? right - 5 : pg.w - right + 5; put([{ K: drawLine(0, 0, r.n(6), -(pg.h - 6) / u, r, flat), x: 0, y: 0, s: 1, line: 3, ink: 'pencil', rim: 1 }], x, 3); }
   };
@@ -1187,7 +1196,7 @@ function layout(text, W, st) {
       switch (b.t) {
         case 'break': if (P && P.items.length) newPage(); break;
         case 'rule': { advance(20 * u, 10 * u); put([{ K: drawLine(0, 0, (width - 2) / u, r.n(30), r, flat), x: 0, y: 0, s: 1, line: 3 }], X0() + 1, y - step * .35); break; }
-        case 'head': { const k = b.n, sz = [1.36, 1.17, 1][k - 1], kind = k === 1 ? W.rule : 'one'; if (!fresh && prev && prev.t !== 'head' && k < 3) space(k === 1 ? 1 : grid && step === 10 ? .5 : free ? .5 : 0);
+        case 'head': { const k = b.n, sz = [1.36, 1.17, 1][k - 1], kind = k === 1 ? W.rule : 'one'; if (st.chap && k === 1 && P && P.items.length > (ownMargin ? 1 : 0)) newPage(); if (!fresh && prev && prev.t !== 'head' && k < 3) space(k === 1 ? 1 : grid && step === 10 ? .5 : free ? .5 : 0);
           paragraph(toWords(b.c, true), { x, sz, align: k === 1 ? 'center' : null, ink: accent || undefined, neat: 1, keep: 3, bold: k === 1 && W.seed % 3 === 0, each: (l, x0, y0) => { if (l.w) put(underline(0, l.w, sz, kind, null, k === 3 ? -26 : -34), x0, y0, { ink: accent || undefined, slope }); } }); break; }
         case 'par': paragraph(toWords(b.c), { x, xr: inset, align: b.align, first: b.align || !st.indent ? 0 : 8 + r.n(1.4), neat: !!b.align }); break;
         case 'item': { const d = 3.5 + b.d * 7, dash = b.mark === '-', mark = dash ? (b.d % 2 ? '•' : W.lists) : b.mark, B = wordBox(mark, W, r, cur), hang = Math.max(6.2, B.w * u + 2.4); paragraph(toWords(b.c), { x: x + d + hang, xr: inset, before: (x0, y0) => put(B.items, x0 - hang + r.n(.5), y0) }); break; }
@@ -1202,9 +1211,9 @@ function layout(text, W, st) {
       prev = b; blank = 0;
     }
   };
-  blocks(doc); if (!P) newPage();
-  if (st.nums) pages.forEach((p, i) => { P = p; const B = wordBox(String(i + 1), W, r, st, { s: .85 }); put(B.items, p.verso ? 6 + r.n(1) : pg.w - 7 - B.w * u + r.n(1), 9 + r.n(.8)); });
-  return { pages, paper: pg };
+  let more = false; try { blocks(doc); } catch (e) { if (e !== FULL) throw e; more = true; } if (!P) newPage();
+  cur = st; if (st.nums) pages.forEach((p, i) => { P = p; const r = rng(hash('num' + st.take + '|' + i)), B = wordBox(String(i + 1), W, r, st, { s: .85 }); const n0 = p.items.length; put(B.items, p.verso ? 6 + r.n(1) : pg.w - 7 - B.w * u + r.n(1), 9 + r.n(.8)); for (let k = n0; k < p.items.length; k++) p.items[k].seed = hash('num' + st.take + '|' + i + '|' + k) >>> 0; });
+  pages.forEach(packPage); return { pages, paper: pg, more };
 }
 
 // ── src/08-ink.js
@@ -1677,16 +1686,19 @@ function finishPhoto(px, W, H, st, Q, nk, tilt, yaw, N) {
 /* ───────────── задания: одинаковы для фонового потока, страницы и командной строки ─────────────
    m = { text, st, w: { seed, slant, join, hand, profile }, view, want: 'ink' | 'image' | 'svg' | 'gcode' | 'info', dpi, size } */
 let _key = '', _L = null, _W = null, _pk = '', _own = null;
-const LAYOUT_KEYS = ['paper', 'size', 'mess', 'speed', 'wave', 'space', 'errors', 'take', 'indent', 'dense', 'sides', 'tired', 'abbr', 'ink', 'mark', 'accent', 'ruler', 'nums'];
+const LAYOUT_KEYS = ['paper', 'size', 'mess', 'speed', 'wave', 'space', 'errors', 'take', 'indent', 'dense', 'sides', 'tired', 'abbr', 'ink', 'mark', 'accent', 'ruler', 'nums', 'chap'];
+// need — сколько страниц нужно сейчас. Полная вёрстка огромного текста идёт отдельно, картинка её не ждёт
+const needOf = m => { const v = m.view || 0, spread = m.st.look === 'photo' && resolveShot(m.st).scene === 'spread'; return (spread && m.st.sides ? 2 * v : v) + 3; };
+const writerOf = (w, own) => { const o = {}; for (const q of ['style', 'slant', 'join', 'hand']) if (w[q] !== undefined) o[q] = w[q]; if (w.hand === 'mine' && own) { o.own = own; o.slant = 0; } return makeWriter(w.seed, o); };
 function pageSet(m) {
   const s = m.st, pk = m.w.profile ? String(m.w.profile.id || 1) + (m.w.profile.rev || 0) : ''; if (pk !== _pk) { _own = m.w.profile ? profileGlyphs(m.w.profile) : null; _pk = pk; }
   const k = JSON.stringify([m.text, m.w.seed, m.w.style, m.w.slant, m.w.join, m.w.hand, pk, LAYOUT_KEYS.map(q => s[q])]);
-  if (k !== _key) { const o = {}; for (const q of ['style', 'slant', 'join', 'hand']) if (m.w[q] !== undefined) o[q] = m.w[q]; if (m.w.hand === 'mine' && _own) { o.own = _own; o.slant = 0; } _W = makeWriter(m.w.seed, o); _L = layout(m.text, _W, s); _key = k; }
+  const lim = m.quick && m.text.length > 12000 ? needOf(m) : 0; if (k !== _key || (_L.more && (!lim || _L.pages.length < lim))) { _W = writerOf(m.w, _own); _L = layout(m.text, _W, s, lim); _key = k; }
   return _L;
 }
 function inkOf(m, i, dpi) { const L = _L, p = L.pages[i]; if (!p) return null; const s = dpi / 25.4, w = Math.round(L.paper.w * s), h = Math.round(L.paper.h * s); return { D: inkLayer(strokesOf(p, _W, m.st), p, m.st, s, w, h), w, h, s }; }
 function run(m) {
-  const L = pageSet(m), V = viewOf(m.st, L.pages.length, m.view || 0), st = { ...m.st, leaf: V.v }, P = L.pages[V.main] || L.pages[0], out = { pages: L.pages.length, view: V, paper: st.paper, low: V.main < 0 ? 25 : P.low };
+  const L = pageSet(m), V = viewOf(m.st, L.pages.length, m.view || 0), st = { ...m.st, leaf: V.v }, P = L.pages[V.main] || L.pages[0], out = { pages: L.pages.length, more: L.more, view: V, paper: st.paper, low: V.main < 0 ? 25 : P.low };
   if (m.want === 'info') return [out, []];
   if (m.want === 'svg' || m.want === 'gcode') { const i = V.main >= 0 ? V.main : V.left, S = strokesOf(L.pages[i], _W, st); return [{ ...out, text: m.want === 'svg' ? toSVG(S, L.pages[i], L.paper) : toGcode(S, L.pages[i], L.paper) }, []]; }
   if (m.want === 'ink') { out.D = V.main >= 0 ? inkOf(m, V.main, m.dpi) : null; if (V.spread) out.DP = V.left >= 0 ? inkOf(m, V.left, m.dpi) : null; if (m.all) Object.assign(out, extras(m, V)); return [out, [out.D, out.DP, out.DB].filter(Boolean).map(q => q.D.buffer)]; }
@@ -1703,18 +1715,22 @@ function crc32(u8, a = 0, b = u8.length) { let x = ~0; for (let i = a; i < b; i+
 const _utf = s => typeof s === 'string' ? new TextEncoder().encode(s) : s;
 function joinBytes(parts) { let n = 0; for (const p of parts) n += p.length; const o = new Uint8Array(n); n = 0; for (const p of parts) { o.set(p, n); n += p.length; } return o; }
 
-// картинки уже сжаты, поэтому архив без сжатия: files = [{ name, data }]
-function zipStore(files) {
-  const parts = [], dir = []; let off = 0;
-  for (const f of files) {
-    const name = _utf(f.name), d = _utf(f.data), c = crc32(d), h = new DataView(new ArrayBuffer(30)), e = new DataView(new ArrayBuffer(46));
-    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(12, 0x5a21, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, name.length, true);
-    e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x800, true); e.setUint16(14, 0x5a21, true); e.setUint32(16, c, true); e.setUint32(20, d.length, true); e.setUint32(24, d.length, true); e.setUint16(28, name.length, true); e.setUint32(42, off, true);
-    parts.push(new Uint8Array(h.buffer), name, d); dir.push(new Uint8Array(e.buffer), name); off += 30 + name.length + d.length;
-  }
-  const D = joinBytes(dir), z = new DataView(new ArrayBuffer(22)); z.setUint32(0, 0x06054b50, true); z.setUint16(8, files.length, true); z.setUint16(10, files.length, true); z.setUint32(12, D.length, true); z.setUint32(16, off, true);
-  return joinBytes([...parts, D, new Uint8Array(z.buffer)]);
+// Файлы собираются по кускам: hold(u8) убирает кусок из памяти (в браузере — new Blob), поэтому сотни страниц не мешают.
+// картинки уже сжаты, поэтому архив без сжатия
+function zipOut(hold = x => x) {
+  const parts = [], dir = []; let off = 0, n = 0;
+  return {
+    take: () => parts.splice(0), // готовые куски можно сразу писать на диск
+    add(name, data) {
+      const nm = _utf(name), d = _utf(data), c = crc32(d), h = new DataView(new ArrayBuffer(30)), e = new DataView(new ArrayBuffer(46));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(12, 0x5a21, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nm.length, true);
+      e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x800, true); e.setUint16(14, 0x5a21, true); e.setUint32(16, c, true); e.setUint32(20, d.length, true); e.setUint32(24, d.length, true); e.setUint16(28, nm.length, true); e.setUint32(42, off, true);
+      parts.push(new Uint8Array(h.buffer), nm, hold(d)); dir.push(new Uint8Array(e.buffer), nm); off += 30 + nm.length + d.length; n++; if (off > 4e9) throw Error('архив больше 4 ГБ, выгрузите страницы частями');
+    },
+    end() { const D = joinBytes(dir), z = new DataView(new ArrayBuffer(22)); z.setUint32(0, 0x06054b50, true); z.setUint16(8, n, true); z.setUint16(10, n, true); z.setUint32(12, D.length, true); z.setUint32(16, off, true); return [...parts, D, new Uint8Array(z.buffer)]; }
+  };
 }
+const zipStore = files => { const z = zipOut(); for (const f of files) z.add(f.name, f.data); return joinBytes(z.end()); };
 // inflate(u8) → u8 (или обещание) — распаковщик среды; want(name) выбирает нужные файлы
 async function unzip(u8, inflate, want) {
   const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = {}; let i = u8.length - 22; while (i >= 0 && v.getUint32(i, true) !== 0x06054b50) i--; if (i < 0) throw Error('это не архив');
@@ -1726,18 +1742,20 @@ async function unzip(u8, inflate, want) {
   return out;
 }
 
-// images = [{ data, w, h, mm: [ш, в], filter: 'DCTDecode' | 'FlateDecode' }]
-function pdfOf(images) {
-  const parts = [], off = []; let len = 0; const put = x => { const b = _utf(x); parts.push(b); len += b.length; }, obj = (n, f) => { off[n] = len; put(n + ' 0 obj\n'); f(); put('\nendobj\n'); };
-  put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10])); const kids = [];
-  images.forEach((q, i) => { const a = 3 + i * 3, w = (q.mm[0] / 25.4 * 72).toFixed(2), h = (q.mm[1] / 25.4 * 72).toFixed(2), cs = `q ${w} 0 0 ${h} 0 0 cm /I Do Q`; kids.push(a + ' 0 R');
-    obj(a, () => put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</I ${a + 1} 0 R>>>>/Contents ${a + 2} 0 R>>`));
-    obj(a + 1, () => { put(`<</Type/XObject/Subtype/Image/Width ${q.w}/Height ${q.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/${q.filter || 'DCTDecode'}/Length ${q.data.length}>>stream\n`); put(q.data); put('\nendstream'); });
-    obj(a + 2, () => put(`<</Length ${cs.length}>>stream\n${cs}\nendstream`)); });
-  obj(1, () => put('<</Type/Catalog/Pages 2 0 R>>')); obj(2, () => put(`<</Type/Pages/Count ${images.length}/Kids[${kids.join(' ')}]>>`));
-  const x = len, N = 3 + images.length * 3; put('xref\n0 ' + N + '\n0000000000 65535 f \n' + Array.from({ length: N - 1 }, (_, i) => String(off[i + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer<</Size ${N}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
-  return joinBytes(parts);
+// страница: { data, w, h, mm: [ш, в], filter: 'DCTDecode' | 'FlateDecode' }
+function pdfOut(hold = x => x) {
+  const parts = [], off = [], kids = []; let len = 0; const put = (x, big) => { const b = _utf(x); parts.push(big ? hold(b) : b); len += b.length; }, obj = (n, f) => { off[n] = len; put(n + ' 0 obj\n'); f(); put('\nendobj\n'); };
+  put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  return {
+    take: () => parts.splice(0),
+    add(q) { const a = 3 + kids.length * 3, w = (q.mm[0] / 25.4 * 72).toFixed(2), h = (q.mm[1] / 25.4 * 72).toFixed(2), cs = `q ${w} 0 0 ${h} 0 0 cm /I Do Q`; kids.push(a + ' 0 R');
+      obj(a, () => put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</I ${a + 1} 0 R>>>>/Contents ${a + 2} 0 R>>`));
+      obj(a + 1, () => { put(`<</Type/XObject/Subtype/Image/Width ${q.w}/Height ${q.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/${q.filter || 'DCTDecode'}/Length ${q.data.length}>>stream\n`); put(q.data, true); put('\nendstream'); });
+      obj(a + 2, () => put(`<</Length ${cs.length}>>stream\n${cs}\nendstream`)); },
+    end() { obj(1, () => put('<</Type/Catalog/Pages 2 0 R>>')); obj(2, () => put(`<</Type/Pages/Count ${kids.length}/Kids[${kids.join(' ')}]>>`)); const x = len, N = 3 + kids.length * 3; put('xref\n0 ' + N + '\n0000000000 65535 f \n' + Array.from({ length: N - 1 }, (_, i) => String(off[i + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer<</Size ${N}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`); return parts; }
+  };
 }
+const pdfOf = images => { const d = pdfOut(); for (const q of images) d.add(q); return joinBytes(d.end()); };
 
 const pngChunk = (type, d) => { const o = new Uint8Array(12 + d.length), v = new DataView(o.buffer); v.setUint32(0, d.length); o.set(_utf(type), 4); o.set(d, 8); v.setUint32(8 + d.length, crc32(o, 4, 8 + d.length)); return o; };
 const pngDpi = dpi => { const d = new Uint8Array(9), v = new DataView(d.buffer), m = Math.round(dpi / .0254); v.setUint32(0, m); v.setUint32(4, m); d[8] = 1; return pngChunk('pHYs', d); };
@@ -1812,7 +1830,7 @@ const PRESETS = {
 };
 const DEF = {
   writer: 54, style: 'propis', take: 4, page: 0, hand: 'cursive', paper: 'gridm', pen: 'ball', ink: 'blue', accent: 'none', mark: 'yellow', look: 'photo',
-  size: 2.6, slant: 15, join: .9, space: 1, nib: 1, ...PRESETS['Обычный студент'], sides: true, nums: true, indent: true, dense: false, objects: true,
+  size: 2.6, slant: 15, join: .9, space: 1, nib: 1, ...PRESETS['Обычный студент'], sides: true, nums: true, indent: true, dense: false, chap: false, objects: true,
   shot: 101, scene: 'any', light: 'any', desk: 'any', bend: .5, crump: .3, shade: .6, tilt: .4, cam: .35
 };
 // наклон и слитность, с которыми пишет человек с этим номером
@@ -2226,19 +2244,25 @@ const SL = [
   ['wear', 'Потёртость и пятна', 0, 1, .05, pc, 'page'],
   ['bend', 'Изгибы листа', 0, 1, .05, pc, 'photo'], ['crump', 'Помятость', 0, 1, .05, pc, 'photo'], ['shade', 'Тени от рук и окна', 0, 1, .05, pc, 'photo'], ['tilt', 'Угол съёмки', 0, 1, .05, pc, 'photo'], ['cam', 'Шум и размытие', 0, 1, .05, pc, 'photo']
 ];
-const CK = [['sides', 'Писать на обеих сторонах листа', 'page'], ['nums', 'Номера страниц', 'page'], ['ruler', 'Таблицы и рамки по линейке', 'page'], ['indent', 'Красная строка', 'page'], ['dense', 'Плотно: писать на каждой линии', 'page'], ['objects', 'Ручка или карандаш рядом', 'photo']];
+const CK = [['sides', 'Писать на обеих сторонах листа', 'page'], ['nums', 'Номера страниц', 'page'], ['ruler', 'Таблицы и рамки по линейке', 'page'], ['chap', 'Каждую тему — с новой страницы', 'page'], ['indent', 'Красная строка', 'page'], ['dense', 'Плотно: писать на каждой линии', 'page'], ['objects', 'Ручка или карандаш рядом', 'photo']];
 /* ── конспекты: у каждого свой текст и свои настройки ── */
 let docs = [], cur = 0, S = { ...DEF, text: '' }, mine = null, pages = 1, zoom = false, saveT = 0;
 const clean = o => { const r = {}; for (const k in DEF) r[k] = o && typeof o[k] === typeof DEF[k] ? o[k] : DEF[k]; for (const [k, , , v] of SEG) if (!(r[k] in v)) r[k] = DEF[k]; for (const [k, , a, b] of SL) r[k] = Math.max(a, Math.min(b, r[k])); r.page = Math.max(0, Math.floor(r.page) || 0); return r; };
 const newId = () => Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
 function stash() { const { text, ...set } = S; docs[cur] = { ...docs[cur], text, set }; }
-function persist() { stash(); try { localStorage.setItem(KEY, JSON.stringify({ docs, cur })); } catch (e) { say('Браузер не дал сохранить конспект: место закончилось. Скачайте проект файлом.'); noteT = performance.now(); } }
-function use(i) { cur = i; const d = docs[i]; S = { ...clean(d.set), text: d.text }; hist.length = 0; sync(); change(); }
+// большие тексты и картинки не помещаются в localStorage, поэтому основное хранилище — IndexedDB, а небольшое дублируется
+const db = new Promise(res => { try { const q = indexedDB.open('konspekt', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = q.onblocked = () => res(null); } catch (e) { res(null); } });
+const idb = async (rw, f) => { const d = await db; return d && new Promise(res => { try { const t = d.transaction('kv', rw), q = f(t.objectStore('kv')); t.oncomplete = () => res(q.result === undefined ? true : q.result); t.onerror = t.onabort = () => res(null); } catch (e) { res(null); } }); };
+async function persist() {
+  stash(); const v = { docs, cur, t: Date.now() }; let ok = false; try { if (docs.reduce((s, d) => s + d.text.length, 0) < 1e6) { localStorage.setItem(KEY, JSON.stringify(v)); ok = true; } else localStorage.removeItem(KEY); } catch (e) {}
+  const w = await idb('readwrite', s => s.put(v, KEY)); if (!w && !ok) note('Браузер не дал сохранить конспект: место закончилось. Скачайте проект файлом.');
+}
+function use(i) { cur = i; range = [0, 0]; const d = docs[i]; S = { ...clean(d.set), text: d.text }; hist.length = 0; sync(); change(); }
 function addDoc(name, text, set) { stash(); docs.push({ id: newId(), name: uniq(name), text, set: clean(set || { ...S, page: 0 }) }); zoom = false; use(docs.length - 1); }
 const uniq = n => { n = String(n).trim().slice(0, 80) || 'Без названия'; let k = n, i = 2; while (docs.some(d => d.name === k)) k = n + ' ' + i++; return k; };
 
 /* ── фоновый поток раскладывает текст и пишет чернила; если он недоступен, считаем здесь ── */
-let W = null, seq = 0; const wait = new Map(), src = ['engine', 'workerTail'].map(i => $(i).textContent).join('\n');
+let W = null, W2 = null, seq = 0; const wait = new Map(), src = ['engine', 'workerTail'].map(i => $(i).textContent).join('\n');
 function mk() { try { const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); w.onmessage = e => { const d = e.data; if (d.extra) { if (d.extra === inkId && gpu && !exporting) { upExtras(d); request(); } return; } const f = wait.get(d.id); wait.delete(d.id); f && f(d); }; w.onerror = () => { W = null; const q = [...wait]; wait.clear(); for (const [, f] of q) f({ retry: true }); }; return w; } catch (e) { return null; } }
 W = mk();
 const local = m => { try { return { id: m.id, ...run({ ...m, all: true })[0] }; } catch (e) { return { err: e.message }; } };
@@ -2246,22 +2270,27 @@ const INKK = [...new Set([...LAYOUT_KEYS, 'pen', 'nib', 'wear'])], SHOTK = ['loo
 function stOf(x) { const st = {}; for (const k of [...INKK, ...SHOTK]) st[k] = S[k]; return { ...st, ...x }; }
 const isMine = () => S.hand === 'mine' && !!mine && Object.keys(mine.letters).length > 0, isPhoto = () => S.look === 'photo', isSpread = () => isPhoto() && S.scene === 'spread' && !!PAPERS[S.paper].book, pairs = () => isSpread() && S.sides, viewIx = () => pairs() ? Math.ceil(S.page / 2) : S.page;
 const styleArg = () => S.style === 'any' ? undefined : S.style, writerOf = () => ({ seed: S.writer, style: styleArg(), slant: S.slant, join: S.join, hand: S.hand === 'mine' && !isMine() ? 'cursive' : S.hand, profile: isMine() ? mine : null });
-function ask(o) { const m = { id: ++seq, text: S.text.trim() ? S.text : ' ', st: stOf(), w: writerOf(), view: viewIx(), ...o }; return new Promise(res => { if (!W) { setTimeout(() => res(local(m)), 10); return; } wait.set(m.id, r => res(r.retry ? local(m) : r)); W.postMessage(m); }); }
+function ask(o) { const m = { id: ++seq, text: S.text.trim() ? S.text : ' ', st: stOf(), w: writerOf(), view: viewIx(), ...o }; const w = o.back ? W2 ??= mk() || W : W; return new Promise(res => { if (!w) { setTimeout(() => res(local(m)), 10); return; } wait.set(m.id, r => res(r.retry ? local(m) : r)); w.postMessage(m); }); }
 
 /* ── показ: видеокарта рисует снимок, чернила приходят из фонового потока ── */
 let mode = 'boot', early = null, gpu = null, cv = $('cv'), raf = 0, zoomAt = null, exporting = false, ink = null, inkId = 0, inkBusy = false, painted = '', painting = false, again = false, cost = 0, idle = 0, noteT = -1e9;
+let _lt = null, _ti = 0; const tid = () => { if (S.text !== _lt) { _lt = S.text; _ti++; } return _ti; }; // номер правки: огромный текст не сравниваем целиком
 const say = t => { $('msg').textContent = t; }, note = t => { say(t); noteT = performance.now(); };
-const inkKey = () => JSON.stringify([S.text, S.writer, S.style, S.slant, S.join, S.hand, isMine() ? mine.id + '.' + mine.rev : '', isPhoto(), isSpread(), viewIx(), ...INKK.map(k => S[k])]), needDpi = () => zoom ? 300 : isSpread() ? 170 : 200;
+const layKey = () => JSON.stringify([tid(), S.writer, S.style, S.slant, S.join, S.hand, isMine() ? mine.id + '.' + mine.rev : '', ...LAYOUT_KEYS.map(k => S[k])]);
+const inkKey = () => JSON.stringify([tid(), S.writer, S.style, S.slant, S.join, S.hand, isMine() ? mine.id + '.' + mine.rev : '', isPhoto(), isSpread(), viewIx(), ...INKK.map(k => S[k])]), needDpi = () => zoom ? 300 : isSpread() ? 170 : 200;
 function upInk(r, k, dpi) { gpu.ink('D', r.D); gpu.ink('DB', null); gpu.ink('DP', null); ink = { key: k, paper: r.paper, spread: r.view.spread, flip: r.view.flip, leaf: r.view.v, low: r.low, dpi, n: (ink?.n || 0) + 1 }; upExtras(r); }
 function upExtras(r) { for (const k of ['DB', 'DP']) if (k in r) gpu.ink(k, r[k]); if (ink) ink.n++; }
 function request() { if (!raf) raf = requestAnimationFrame(frame); }
 function frame() { raf = 0; if (exporting) return; if (mode === 'cpu') return void cpuDraw(); if (mode === 'boot') { if (!early) getInk(); return; } if (ink?.key !== inkKey() || ink.dpi < needDpi()) getInk(); if (ink && ink.paper === S.paper && ink.spread === isSpread()) paint(false); }
-const seen = r => { pages = r.pages; S.page = Math.min(S.page, pages - 1); };
+// сколько всего страниц: на большом тексте это считает второй поток, картинка его не ждёт
+let more = false, counted = '', counting = false, countT = 0; const pend = () => more || S.text.length > 12000 && counted !== layKey();
+const seen = r => { const k = layKey(); if (!r.more) { pages = r.pages; more = false; counted = k; S.page = Math.min(S.page, pages - 1); } else if (counted === k) { more = false; } else { more = true; pages = Math.max(r.pages, S.page + 1); clearTimeout(countT); countT = setTimeout(count, 500); } };
+async function count() { if (counting) return; counting = true; const k = layKey(), r = await ask({ want: 'info', back: true }); counting = false; if (layKey() !== k) { if (more) countT = setTimeout(count, 300); return; } if (r.err) return; const far = S.page > r.pages - 1; pages = r.pages; more = false; counted = k; if (far) { S.page = pages - 1; request(); } info(); }
 // чернила: в работе всегда один запрос, готовый результат показываем обязательно, затем берём самый свежий
 async function getInk() {
-  if (inkBusy) return; inkBusy = true; $('wrap').classList.add('busy'); const dpi = needDpi(), key = inkKey(), p = ask({ want: 'ink', dpi, all: mode === 'boot' }); inkId = seq; const r = await p; inkBusy = false;
+  if (inkBusy) return; inkBusy = true; $('wrap').classList.add('busy'); const dpi = needDpi(), key = inkKey(), p = ask({ want: 'ink', dpi, quick: true, all: mode === 'boot' }); inkId = seq; const r = await p; inkBusy = false;
   if (r.err) { say('Не получилось написать: ' + r.err); $('wrap').classList.remove('busy'); return; }
-  const put = () => { const same = key === inkKey(); if (same) seen(r); upInk(r, same ? inkKey() : key, dpi); info(); request(); };
+  const put = () => { const same = key === inkKey(); if (same) seen(r); upInk(r, same ? inkKey() : key, dpi); if (ink.key === inkKey()) $('wrap').classList.remove('busy'); info(); request(); };
   if (mode === 'boot') { early = put; return; } if (exporting || !gpu) return; put(); if (ink.key === inkKey()) $('wrap').classList.remove('busy');
 }
 const boxW = () => cv.parentNode.clientWidth * Math.min(3, devicePixelRatio || 1), AR = () => isSpread() ? 4 / 3 : 1;
@@ -2279,24 +2308,38 @@ async function paint(fine) {
   } catch (e) { console.error(e); painting = false; toCPU(); return; }
   painting = false; if (again) { again = false; request(); }
 }
-const SKIP = new Set([...'\\{}^_&#|`$~[]']), missing = () => [...new Set([...S.text].filter(c => !/\s/.test(c) && !SKIP.has(c) && !G[c] && !G[c.toLowerCase()] && !(isMine() && mine.letters[c])))];
+const SKIP = new Set([...'\\{}^_&#|`$~[]']); let _miss = [-1, []]; const missing = () => { if (_miss[0] !== tid()) _miss = [tid(), [...new Set(S.text)].filter(c => !/\s/.test(c) && !SKIP.has(c) && !G[c] && !G[c.toLowerCase()] && !(isMine() && mine.letters[c]))]; return _miss[1]; };
+const plural = (n, a, b, c) => { const d = n % 100, e = n % 10; return `${n.toLocaleString('ru')} ${d > 10 && d < 20 || e > 4 || !e ? c : e === 1 ? a : b}`; };
 function info() {
-  const two = pairs(), a = two ? Math.ceil(S.page / 2) * 2 : S.page + 1, lab = two ? (a === 0 ? 'Стр. 1' : a >= pages ? 'Стр. ' + a : `Стр. ${a} и ${a + 1}`) : 'Стр. ' + (S.page + 1); $('pn').textContent = lab + ' из ' + pages;
-  $('prev').disabled = viewIx() < 1; $('next').disabled = viewIx() >= (two ? Math.floor(pages / 2) : pages - 1);
+  const two = pairs(), a = two ? Math.ceil(S.page / 2) * 2 : S.page + 1; if (document.activeElement !== $('pageNo')) $('pageNo').value = two ? Math.max(1, Math.min(a, pages)) : a; $('pageOf').textContent = (two && a && a < pages ? `и ${a + 1} ` : '') + 'из ' + (pend() ? '…' : pages);
+  $('prev').disabled = viewIx() < 1; $('next').disabled = !pend() && viewIx() >= (two ? Math.floor(pages / 2) : pages - 1);
+  const sheets = S.sides ? Math.ceil(pages / 2) : pages, book = PAPERS[S.paper].book, n = [12, 18, 24, 36, 48, 60, 80, 96].find(q => q >= sheets); $('stat').textContent = plural(S.text.length, 'знак', 'знака', 'знаков') + (pend() ? ', считаю страницы…' : `, ${plural(pages, 'страница', 'страницы', 'страниц')}, ${plural(sheets, 'лист', 'листа', 'листов')}` + (book && pages > 6 ? n ? `: войдёт в тетрадь на ${n} листов` : `: это ${plural(Math.ceil(sheets / 96), 'тетрадь', 'тетради', 'тетрадей')} по 96 листов` : ''));
   if (performance.now() - noteT < 5000) return; let t = zoom ? 'Крупный план. Нажмите на лист, чтобы вернуться.' : 'Нажмите на лист, чтобы рассмотреть вблизи.'; const no = missing(); if (no.length) t += ' Эти символы писать не умею, пропустил: ' + no.slice(0, 12).join(' '); if (mode === 'cpu') t += ' Видеокарта браузеру недоступна, поэтому рисую медленнее.'; say(t);
 }
+function goPage(n) { S.page = Math.max(0, pend() ? n - 1 : Math.min(pages, n) - 1) || 0; change(); }
+$('pageNo').onfocus = e => e.target.select(); $('pageNo').onchange = e => { const n = parseInt(e.target.value, 10); e.target.blur(); if (n > 0) goPage(n); else info(); }; $('pageNo').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+
+/* ── все страницы: миниатюры рисуются, когда до них докрутили ── */
+let gridOn = false, gridSee = null, gridQ = [], gridBusy = false;
+async function gridNext() { if (gridBusy) return; gridBusy = true; while (gridOn && gridQ.length) { const b = gridQ.pop(); if (b.done) continue; b.done = true; const k = b.key, r = await ask({ want: 'image', back: true, view: +b.dataset.g, dpi: 36, st: stOf({ look: 'scan' }) }); if (!r.err && gridOn && b.key === k) { const c = b.firstChild; c.width = r.w; c.height = r.h; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.buf), r.w, r.h), 0, 0); } } gridBusy = false; }
+async function grid(on) {
+  gridOn = on; $('all').setAttribute('aria-pressed', on); $('grid').hidden = !on; $('wrap').hidden = on; gridSee?.disconnect(); gridQ = []; if (!on) { $('grid').innerHTML = ''; request(); return; }
+  if (pend()) { say('Считаю страницы…'); while (pend() && gridOn) await new Promise(f => setTimeout(f, 100)); } if (!gridOn) return; const pg = PAPERS[S.paper], cur1 = S.page; $('grid').innerHTML = Array.from({ length: pages }, (_, i) => `<button class="th" type="button" data-g="${i}" aria-current="${i === cur1}" aria-label="Страница ${i + 1}"><canvas width="${pg.w}" height="${pg.h}"></canvas>${i + 1}</button>`).join('');
+  gridSee = new IntersectionObserver(E => { for (const e of E) if (e.isIntersecting && !e.target.done) gridQ.unshift(e.target); gridNext(); }, { root: $('grid'), rootMargin: '200px' }); for (const b of $('grid').children) { b.key = layKey(); gridSee.observe(b); } $('grid').children[cur1]?.scrollIntoView({ block: 'center' }); say('Нажмите на страницу, чтобы открыть её.');
+}
+$('all').onclick = () => { zoom = false; $('wrap').classList.remove('zoom'); grid(!gridOn); }; $('grid').onclick = e => { const b = e.target.closest('.th'); if (b) { grid(false); goPage(+b.dataset.g + 1); } };
 
 /* запасной путь: всё рисует процессор */
 let cpuOn = false, cpuDirty = false;
 async function cpuDraw() {
   if (cpuOn) { cpuDirty = true; return; } cpuOn = true; $('wrap').classList.add('busy');
   do { cpuDirty = false; const f = isSpread() ? .75 : 1; for (const q of isPhoto() ? [360 * f, zoom ? 1600 * f : Math.min(900 * f, width())] : [zoom ? 300 : 150]) {
-    const r = await ask({ want: 'image', dpi: q, size: Math.round(q) }); if (exporting) break; if (r.err) { say('Не получилось нарисовать: ' + r.err); break; } seen(r); cv.width = r.w; cv.height = r.h; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.buf), r.w, r.h), 0, 0); $('wrap').classList.toggle('land', r.w > r.h); cv.style.width = zoom ? (isPhoto() ? 1600 : r.w) + 'px' : ''; info(); if (cpuDirty) break; } } while (cpuDirty && !exporting);
+    const key = inkKey(), r = await ask({ want: 'image', quick: true, dpi: q, size: Math.round(q) }); if (exporting) break; if (r.err) { say('Не получилось нарисовать: ' + r.err); break; } if (key === inkKey()) seen(r); cv.width = r.w; cv.height = r.h; cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.buf), r.w, r.h), 0, 0); $('wrap').classList.toggle('land', r.w > r.h); cv.style.width = zoom ? (isPhoto() ? 1600 : r.w) + 'px' : ''; info(); if (cpuDirty) break; } } while (cpuDirty && !exporting);
   toSpot(); cpuOn = false; if (!exporting) $('wrap').classList.remove('busy');
 }
 function toCPU() { gpu = null; mode = 'cpu'; const c = cv.cloneNode(); cv.replaceWith(c); cv = c; bindCv(); request(); }
 async function boot() { mode = 'boot'; early = null; say('Готовлю видеокарту…'); request(); try { const g = new GpuPhoto(cv); await g.ready(); gpu = g; mode = 'gpu'; ink = null; painted = ''; if (early) { early(); early = null; } } catch (e) { console.warn(e); toCPU(); return; } request(); }
-function change() { noteT = -1e9; if (mode !== 'boot') info(); $('wrap').classList.toggle('clear', S.look === 'clear'); $('wrap').classList.toggle('zoom', zoom); clearTimeout(saveT); saveT = setTimeout(persist, 400); request(); }
+function change() { if (gridOn) grid(false); noteT = -1e9; if (mode !== 'boot') info(); $('wrap').classList.toggle('clear', S.look === 'clear'); $('wrap').classList.toggle('zoom', zoom); clearTimeout(saveT); saveT = setTimeout(persist, 400); request(); }
 addEventListener('resize', request); addEventListener('pagehide', () => { clearTimeout(saveT); persist(); });
 
 /* ── панель ── */
@@ -2322,7 +2365,7 @@ const bend = () => { const q = natural(S.writer, styleArg()); if (S.hand === 'pr
 function setWriter(n) { remember(); S.writer = Math.max(1, Math.min(999999, Math.round(n) || 1)); Object.assign(S, bend()); sync(); change(); }
 $('newWriter').onclick = () => setWriter(rnd(99999)); $('writer').onchange = e => setWriter(+e.target.value);
 $('newTake').onclick = () => { remember(); S.take = rnd(1e6); sync(); change(); }; $('newShot').onclick = () => { remember(); S.shot = rnd(1e6); sync(); change(); }; $('undo').onclick = () => { const h = hist.pop(); if (h) { Object.assign(S, h); sync(); change(); } };
-const step = d => { S.page = Math.max(0, pairs() ? (viewIx() + d) * 2 : S.page + d); if (pairs() && S.page >= pages) S.page = pages - 1; change(); }; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
+const step = d => { S.page = Math.max(0, pairs() ? (viewIx() + d) * 2 : S.page + d); if (pairs() && !pend() && S.page >= pages) S.page = pages - 1; change(); }; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 const tabs = [...document.querySelectorAll('[role=tab]')]; function tab(b, focus) { for (const t of tabs) { const on = t === b; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $(t.getAttribute('aria-controls')).hidden = !on; } if (focus) b.focus(); }
 for (const t of tabs) { t.onclick = () => tab(t); t.onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) tab(tabs[(tabs.indexOf(t) + d + 4) % 4], true); }; } tab(tabs[0]);
 function bindCv() { cv.onclick = e => { const b = cv.getBoundingClientRect(); zoom = !zoom; zoomAt = zoom ? [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height] : null; change(); }; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gpu = null; mode = 'boot'; }); cv.addEventListener('webglcontextrestored', () => boot()); }
@@ -2392,31 +2435,38 @@ let dl = null; try { window.claude?.use?.('downloads').then(d => { dl = d; }).ca
 async function save(filename, blob) { try { if (dl) await dl.save({ filename, data: blob }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); } note('Готово: ' + filename); } catch (e) { note('Файл не сохранён.'); } }
 const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'yi', є: 'ye', ґ: 'g' };
 const fname = () => ([...docs[cur].name.toLowerCase()].map(c => TR[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'konspekt');
+const QUAL = { 2250: 'Высокое, 2250 × 3000', 1500: 'Среднее, 1500 × 2000', 1100: 'Компактное, 1100 × 1467' }; let qual = 2250;
 async function sheet(view, type, q) {
-  let r; if (gpu) { const m = await ask({ want: 'ink', dpi: 300, view, all: true }); if (m.err) throw Error(m.err); upInk(m, 'export', 300); const st = stOf({ leaf: ink.leaf }), o = { flip: m.view.flip, verso: m.view.flip, low: m.low, out: true }; r = { ...(isPhoto() ? gpu.photo(st, 2250, o) : gpu.scan(st, 300 / 25.4, o)), pages: m.pages, view: m.view }; } else r = await ask({ want: 'image', view, dpi: 300, size: 2250 }); if (r.err) throw Error(r.err);
+  const size = qual, dpi = qual === 2250 ? 300 : qual === 1500 ? 200 : 150; let r; if (gpu) { const m = await ask({ want: 'ink', dpi: Math.min(300, size / 6.6 | 0), view, all: true }); if (m.err) throw Error(m.err); upInk(m, 'export', 300); const st = stOf({ leaf: ink.leaf }), o = { flip: m.view.flip, verso: m.view.flip, low: m.low, out: true }; r = { ...(isPhoto() ? gpu.photo(st, size, o) : gpu.scan(st, dpi / 25.4, o)), pages: m.pages, view: m.view }; } else r = await ask({ want: 'image', view, dpi, size }); if (r.err) throw Error(r.err);
   const c = document.createElement('canvas'); c.width = r.w; c.height = r.h; const x = c.getContext('2d'); x.putImageData(new ImageData(new Uint8ClampedArray(r.buf), r.w, r.h), 0, 0); if (type === 'image/jpeg' && S.look === 'clear') { x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, r.w, r.h); }
-  const b = await new Promise(f => c.toBlob(f, type, q)); c.width = c.height = 0; if (!b) throw Error('браузеру не хватило памяти'); return { data: new Uint8Array(await b.arrayBuffer()), w: r.w, h: r.h, mm: r.mm, count: r.view.count };
+  const b = await new Promise(f => c.toBlob(f, type, q)); c.width = c.height = 0; if (!b) throw Error('браузеру не хватило памяти'); return { data: new Uint8Array(await b.arrayBuffer()), w: r.w, h: r.h, mm: r.mm, dpi };
 }
-async function busy(f) { if (exporting) return; exporting = true; $('save').disabled = true; say('Готовлю файл…'); $('wrap').classList.add('busy'); while (painting || inkBusy || cpuOn) await new Promise(f => setTimeout(f, 10)); try { await f(); } catch (e) { note('Не получилось: ' + (e.message || e)); } $('save').disabled = false; exporting = false; painted = ''; if (ink) ink.key = ''; $('wrap').classList.remove('busy'); request(); }
-async function each(f) { const o = []; let n = 1; for (let i = 0; i < n; i++) { say(`Лист ${i + 1}${n > 1 ? ' из ' + n : ''}…`); const r = await f(i); n = r.count; o.push(r); } return o; }
-const pic = async i => { const r = await sheet(i, isPhoto() ? 'image/jpeg' : 'image/png', .92); if (!isPhoto()) r.data = withDpi(r.data, 300); return r; }, two = n => String(n).padStart(2, '0'), ext = () => isPhoto() ? 'jpg' : 'png';
-const texts = want => each(async i => { const r = await ask({ want, view: i, st: stOf({ look: 'scan' }) }); if (r.err) throw Error(r.err); return { data: r.text, count: r.pages }; });
+let stopped = false; $('stop').onclick = () => { stopped = true; say('Останавливаю…'); };
+async function busy(f) { if (exporting) return; exporting = true; stopped = false; $('save').hidden = true; $('stop').hidden = false; say('Готовлю файл…'); $('wrap').classList.add('busy'); while (painting || inkBusy || cpuOn) await new Promise(f => setTimeout(f, 10)); try { await f(); } catch (e) { note(e.message === 'stop' ? 'Выгрузка отменена.' : 'Не получилось: ' + (e.message || e)); } $('save').hidden = false; $('stop').hidden = true; exporting = false; painted = ''; if (ink) ink.key = ''; $('wrap').classList.remove('busy'); request(); }
+// f(лист, порядковый номер) для выбранного диапазона; два — листы разворота, иначе страницы
+async function each(f, single) {
+  const q = await ask({ want: 'info', st: stOf(single ? { look: 'scan' } : {}) }); if (q.err) throw Error(q.err); pages = q.pages; more = false; const two = !single && pairs(), lim = v => Math.max(1, Math.min(pages, parseInt(v, 10) || 0)), a = lim(range[0] || 1), b = Math.max(a, lim(range[1] || pages)), V = []; for (let p = a; p <= b; p++) { const v = two ? Math.ceil((p - 1) / 2) : p - 1; if (V[V.length - 1] !== v) V.push(v); }
+  const t0 = performance.now(); for (let i = 0; i < V.length; i++) { if (stopped) throw Error('stop'); const left = i > 2 ? (performance.now() - t0) / i * (V.length - i) / 1000 : 0; say(`Лист ${i + 1} из ${V.length}…${left > 8 ? ` осталось примерно ${left > 90 ? Math.round(left / 60) + ' мин' : Math.round(left) + ' с'}` : ''}`); await f(V[i], i); } return V.length;
+}
+let range = [0, 0]; const hold = u8 => new Blob([u8]), pic = async i => { const r = await sheet(i, isPhoto() ? 'image/jpeg' : 'image/png', .92); if (!isPhoto()) r.data = withDpi(r.data, r.dpi); return r; }, num = n => String(n).padStart(3, '0'), ext = () => isPhoto() ? 'jpg' : 'png', span = () => range[0] > 1 || range[1] && range[1] < pages ? `-${range[0] || 1}-${range[1] || pages}` : '';
+const texts = async want => { const z = zipOut(hold); await each(async v => { const r = await ask({ want, view: v, st: stOf({ look: 'scan' }) }); if (r.err) throw Error(r.err); z.add(`${num(v + 1)}.${want}`, r.text); }, true); return new Blob(z.end(), { type: 'application/zip' }); };
 const OUT = [
-  [() => isPhoto() ? 'Этот снимок, JPG' : 'Этот лист, PNG', () => isPhoto() ? (isSpread() ? '3000 × 2250 точек' : '2250 × 3000 точек') : S.look === 'clear' ? '300 dpi, прозрачный фон' : '300 dpi, печатать в масштабе 100%', async () => { const r = await pic(viewIx()); await save(`${fname()}-${viewIx() + 1}.${ext()}`, new Blob([r.data], { type: isPhoto() ? 'image/jpeg' : 'image/png' })); }],
-  [() => 'Весь конспект, PDF', () => 'страницы такие же, как на экране', async () => { const I = await each(i => sheet(i, 'image/jpeg', .92)); await save(fname() + '.pdf', new Blob([pdfOf(I)], { type: 'application/pdf' })); }],
-  [() => 'Все листы картинками, ZIP', () => isPhoto() ? 'JPG' : 'PNG, 300 dpi', async () => { const I = await each(pic); await save(fname() + '-listy.zip', new Blob([zipStore(I.map((r, i) => ({ name: `${two(i + 1)}.${ext()}`, data: r.data })))], { type: 'application/zip' })); }],
-  [() => 'Линии пера, SVG в ZIP', () => 'для печати, гравера и Inkscape', async () => { const I = await texts('svg'); await save(fname() + '-svg.zip', new Blob([zipStore(I.map((r, i) => ({ name: two(i + 1) + '.svg', data: r.data })))], { type: 'application/zip' })); }],
-  [() => 'Для плоттера, G-code в ZIP', () => 'настоящая ручка на настоящей бумаге', async () => { const I = await texts('gcode'); await save(fname() + '-gcode.zip', new Blob([zipStore(I.map((r, i) => ({ name: two(i + 1) + '.gcode', data: r.data })))], { type: 'application/zip' })); }],
+  [() => isPhoto() ? 'Этот снимок, JPG' : 'Этот лист, PNG', () => isPhoto() ? 'только страница на экране' : S.look === 'clear' ? 'прозрачный фон' : 'печатать в масштабе 100%', async () => { const r = await pic(viewIx()); await save(`${fname()}-${viewIx() + 1}.${ext()}`, new Blob([r.data], { type: isPhoto() ? 'image/jpeg' : 'image/png' })); }],
+  [() => 'Страницы одним файлом, PDF', () => 'такие же, как на экране', async () => { const d = pdfOut(hold); await each(async v => d.add(await sheet(v, 'image/jpeg', qual === 2250 ? .92 : .86))); await save(fname() + span() + '.pdf', new Blob(d.end(), { type: 'application/pdf' })); }],
+  [() => 'Страницы картинками, ZIP', () => isPhoto() ? 'JPG' : 'PNG', async () => { const z = zipOut(hold); await each(async v => z.add(`${num(v + 1)}.${ext()}`, (await pic(v)).data)); await save(fname() + span() + '-listy.zip', new Blob(z.end(), { type: 'application/zip' })); }],
+  [() => 'Линии пера, SVG в ZIP', () => 'для печати, гравера и Inkscape', async () => save(fname() + span() + '-svg.zip', await texts('svg'))],
+  [() => 'Для плоттера, G-code в ZIP', () => 'настоящая ручка на настоящей бумаге', async () => save(fname() + span() + '-gcode.zip', await texts('gcode'))],
   [() => 'Файл проекта, JSON', () => 'текст и настройки, чтобы открыть позже', async () => { stash(); const d = docs[cur]; await save(fname() + '.json', new Blob([JSON.stringify({ app: 'konspekt', v: 3, name: d.name, text: d.text, set: d.set, profile: isMine() ? mine : undefined }, null, 1)], { type: 'application/json' })); }]
 ];
-function menuH() { $('menu').innerHTML = OUT.map(([a, b], i) => `<button type="button" data-o="${i}"><span>${a()}</span><small>${b()}</small></button>`).join(''); }
-const menu = on => { $('menu').hidden = !on; $('save').setAttribute('aria-expanded', on); if (on) $('menu').firstElementChild.focus(); };
+function menuH() { $('menu').innerHTML = `<div class="rng">Страницы с <input id="r0" inputmode="numeric" aria-label="С какой страницы" value="${range[0] || 1}"> по <input id="r1" inputmode="numeric" aria-label="По какую страницу" value="${range[1] || (more ? '' : pages)}" placeholder="все"><select id="qual" aria-label="Качество">${Object.entries(QUAL).map(([v, t]) => `<option value="${v}"${+v === qual ? ' selected' : ''}>${t}</option>`).join('')}</select></div>` + OUT.map(([a, b], i) => `<button type="button" data-o="${i}"><span>${a()}</span><small>${b()}</small></button>`).join(''); }
+$('menu').onchange = e => { if (e.target.id === 'qual') qual = +e.target.value; else { const v = [+$('r0').value | 0, +$('r1').value | 0]; range = [v[0] > 1 ? v[0] : 0, v[1] && v[1] < pages ? v[1] : 0]; } };
+const menu = on => { if (on) menuH(); $('menu').hidden = !on; $('save').setAttribute('aria-expanded', on); if (on) $('menu').querySelector('[data-o]').focus(); };
 $('save').onclick = () => menu($('menu').hidden); $('menu').onclick = e => { const b = e.target.closest('[data-o]'); if (b) { menu(false); busy(OUT[b.dataset.o][2]); } }; addEventListener('click', e => { if (!e.target.closest('.save')) menu(false); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { menu(false); $('save').focus(); } });
 
 /* ── запуск ── */
-function start(d) {
+async function start(d) {
   let v = d && Array.isArray(d.docs) ? d : null; const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-  v ??= get(KEY); mine = checkProfile(get(HKEY));
+  if (!v) { v = get(KEY); const q = await Promise.race([idb('readonly', s => s.get(KEY)), new Promise(f => setTimeout(f, 1500))]); if (q && Array.isArray(q.docs) && (!v || (q.t || 0) >= (v.t || 0))) v = q; } mine = checkProfile(get(HKEY));
   if (v && Array.isArray(v.docs)) docs = v.docs.filter(q => q && typeof q.text === 'string').map(q => ({ id: q.id || newId(), name: String(q.name || 'Без названия'), text: q.text, set: clean(q.set) }));
   if (!docs.length) { const n = Object.keys(SAMPLES)[0], old = get('hand1'); docs = [{ id: newId(), name: n, text: SAMPLES[n], set: clean({}) }]; if (old && typeof old.text === 'string' && old.text.trim()) docs.push({ id: newId(), name: 'Прошлый текст', text: old.text, set: clean({ ...old, page: 0 }) }); v = { cur: 0 }; }
   boot(); use(Math.min(docs.length - 1, Math.max(0, v.cur | 0)));

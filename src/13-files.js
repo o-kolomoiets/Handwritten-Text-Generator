@@ -4,18 +4,22 @@ function crc32(u8, a = 0, b = u8.length) { let x = ~0; for (let i = a; i < b; i+
 const _utf = s => typeof s === 'string' ? new TextEncoder().encode(s) : s;
 function joinBytes(parts) { let n = 0; for (const p of parts) n += p.length; const o = new Uint8Array(n); n = 0; for (const p of parts) { o.set(p, n); n += p.length; } return o; }
 
-// картинки уже сжаты, поэтому архив без сжатия: files = [{ name, data }]
-function zipStore(files) {
-  const parts = [], dir = []; let off = 0;
-  for (const f of files) {
-    const name = _utf(f.name), d = _utf(f.data), c = crc32(d), h = new DataView(new ArrayBuffer(30)), e = new DataView(new ArrayBuffer(46));
-    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(12, 0x5a21, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, name.length, true);
-    e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x800, true); e.setUint16(14, 0x5a21, true); e.setUint32(16, c, true); e.setUint32(20, d.length, true); e.setUint32(24, d.length, true); e.setUint16(28, name.length, true); e.setUint32(42, off, true);
-    parts.push(new Uint8Array(h.buffer), name, d); dir.push(new Uint8Array(e.buffer), name); off += 30 + name.length + d.length;
-  }
-  const D = joinBytes(dir), z = new DataView(new ArrayBuffer(22)); z.setUint32(0, 0x06054b50, true); z.setUint16(8, files.length, true); z.setUint16(10, files.length, true); z.setUint32(12, D.length, true); z.setUint32(16, off, true);
-  return joinBytes([...parts, D, new Uint8Array(z.buffer)]);
+// Файлы собираются по кускам: hold(u8) убирает кусок из памяти (в браузере — new Blob), поэтому сотни страниц не мешают.
+// картинки уже сжаты, поэтому архив без сжатия
+function zipOut(hold = x => x) {
+  const parts = [], dir = []; let off = 0, n = 0;
+  return {
+    take: () => parts.splice(0), // готовые куски можно сразу писать на диск
+    add(name, data) {
+      const nm = _utf(name), d = _utf(data), c = crc32(d), h = new DataView(new ArrayBuffer(30)), e = new DataView(new ArrayBuffer(46));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x800, true); h.setUint16(12, 0x5a21, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nm.length, true);
+      e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(8, 0x800, true); e.setUint16(14, 0x5a21, true); e.setUint32(16, c, true); e.setUint32(20, d.length, true); e.setUint32(24, d.length, true); e.setUint16(28, nm.length, true); e.setUint32(42, off, true);
+      parts.push(new Uint8Array(h.buffer), nm, hold(d)); dir.push(new Uint8Array(e.buffer), nm); off += 30 + nm.length + d.length; n++; if (off > 4e9) throw Error('архив больше 4 ГБ, выгрузите страницы частями');
+    },
+    end() { const D = joinBytes(dir), z = new DataView(new ArrayBuffer(22)); z.setUint32(0, 0x06054b50, true); z.setUint16(8, n, true); z.setUint16(10, n, true); z.setUint32(12, D.length, true); z.setUint32(16, off, true); return [...parts, D, new Uint8Array(z.buffer)]; }
+  };
 }
+const zipStore = files => { const z = zipOut(); for (const f of files) z.add(f.name, f.data); return joinBytes(z.end()); };
 // inflate(u8) → u8 (или обещание) — распаковщик среды; want(name) выбирает нужные файлы
 async function unzip(u8, inflate, want) {
   const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = {}; let i = u8.length - 22; while (i >= 0 && v.getUint32(i, true) !== 0x06054b50) i--; if (i < 0) throw Error('это не архив');
@@ -27,18 +31,20 @@ async function unzip(u8, inflate, want) {
   return out;
 }
 
-// images = [{ data, w, h, mm: [ш, в], filter: 'DCTDecode' | 'FlateDecode' }]
-function pdfOf(images) {
-  const parts = [], off = []; let len = 0; const put = x => { const b = _utf(x); parts.push(b); len += b.length; }, obj = (n, f) => { off[n] = len; put(n + ' 0 obj\n'); f(); put('\nendobj\n'); };
-  put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10])); const kids = [];
-  images.forEach((q, i) => { const a = 3 + i * 3, w = (q.mm[0] / 25.4 * 72).toFixed(2), h = (q.mm[1] / 25.4 * 72).toFixed(2), cs = `q ${w} 0 0 ${h} 0 0 cm /I Do Q`; kids.push(a + ' 0 R');
-    obj(a, () => put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</I ${a + 1} 0 R>>>>/Contents ${a + 2} 0 R>>`));
-    obj(a + 1, () => { put(`<</Type/XObject/Subtype/Image/Width ${q.w}/Height ${q.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/${q.filter || 'DCTDecode'}/Length ${q.data.length}>>stream\n`); put(q.data); put('\nendstream'); });
-    obj(a + 2, () => put(`<</Length ${cs.length}>>stream\n${cs}\nendstream`)); });
-  obj(1, () => put('<</Type/Catalog/Pages 2 0 R>>')); obj(2, () => put(`<</Type/Pages/Count ${images.length}/Kids[${kids.join(' ')}]>>`));
-  const x = len, N = 3 + images.length * 3; put('xref\n0 ' + N + '\n0000000000 65535 f \n' + Array.from({ length: N - 1 }, (_, i) => String(off[i + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer<</Size ${N}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
-  return joinBytes(parts);
+// страница: { data, w, h, mm: [ш, в], filter: 'DCTDecode' | 'FlateDecode' }
+function pdfOut(hold = x => x) {
+  const parts = [], off = [], kids = []; let len = 0; const put = (x, big) => { const b = _utf(x); parts.push(big ? hold(b) : b); len += b.length; }, obj = (n, f) => { off[n] = len; put(n + ' 0 obj\n'); f(); put('\nendobj\n'); };
+  put('%PDF-1.4\n'); put(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  return {
+    take: () => parts.splice(0),
+    add(q) { const a = 3 + kids.length * 3, w = (q.mm[0] / 25.4 * 72).toFixed(2), h = (q.mm[1] / 25.4 * 72).toFixed(2), cs = `q ${w} 0 0 ${h} 0 0 cm /I Do Q`; kids.push(a + ' 0 R');
+      obj(a, () => put(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${w} ${h}]/Resources<</XObject<</I ${a + 1} 0 R>>>>/Contents ${a + 2} 0 R>>`));
+      obj(a + 1, () => { put(`<</Type/XObject/Subtype/Image/Width ${q.w}/Height ${q.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/${q.filter || 'DCTDecode'}/Length ${q.data.length}>>stream\n`); put(q.data, true); put('\nendstream'); });
+      obj(a + 2, () => put(`<</Length ${cs.length}>>stream\n${cs}\nendstream`)); },
+    end() { obj(1, () => put('<</Type/Catalog/Pages 2 0 R>>')); obj(2, () => put(`<</Type/Pages/Count ${kids.length}/Kids[${kids.join(' ')}]>>`)); const x = len, N = 3 + kids.length * 3; put('xref\n0 ' + N + '\n0000000000 65535 f \n' + Array.from({ length: N - 1 }, (_, i) => String(off[i + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer<</Size ${N}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`); return parts; }
+  };
 }
+const pdfOf = images => { const d = pdfOut(); for (const q of images) d.add(q); return joinBytes(d.end()); };
 
 const pngChunk = (type, d) => { const o = new Uint8Array(12 + d.length), v = new DataView(o.buffer); v.setUint32(0, d.length); o.set(_utf(type), 4); o.set(d, 8); v.setUint32(8 + d.length, crc32(o, 4, 8 + d.length)); return o; };
 const pngDpi = dpi => { const d = new Uint8Array(9), v = new DataView(d.buffer), m = Math.round(dpi / .0254); v.setUint32(0, m); v.setUint32(4, m); d[8] = 1; return pngChunk('pHYs', d); };
