@@ -49,7 +49,8 @@ function parseMarkup(text) {
   block(0, null, out); return out;
 }
 const splitCells = t => { const o = []; let b = '', m = false; for (const c of t.slice(1, -1)) { if (c === '$') m = !m; if (c === '|' && !m) { o.push(b); b = ''; } else b += c; } o.push(b); return o; };
-const figKind = w => { w = (w || '').toLowerCase(); return /^(граф|graph|plot)/.test(w) ? 'graph' : /^(схем|scheme|mermaid|flow)/.test(w) ? 'scheme' : /^(рис|малюн|draw)/.test(w) ? 'draw' : 'code'; };
+const FIG_WORDS = [['graph', /^(граф|graph|plot)/], ['scheme', /^(схема|scheme|mermaid|flow|блок)/], ['draw', /^(рис|малюн|draw)/], ['geom', /^(геом|чертеж|чертёж|кресл|фигур|фігур|тело|тіло|geom)/]];
+const figKind = w => { w = (w || '').toLowerCase(); const k = FIG_WORDS.find(q => q[1].test(w)); return k ? k[0] : 'code'; };
 
 /* ───────────── сокращения, как пишут на лекции ───────────── */
 const ABBR = [ // [слово, сокращение, насколько это привычно: 1 — почти всегда]
