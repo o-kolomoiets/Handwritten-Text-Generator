@@ -4,11 +4,11 @@ let _key = '', _L = null, _W = null, _pk = '', _own = null;
 const LAYOUT_KEYS = ['paper', 'size', 'mess', 'speed', 'wave', 'space', 'errors', 'take', 'indent', 'dense', 'sides', 'tired', 'abbr', 'ink', 'mark', 'accent', 'ruler', 'nums', 'chap'];
 // need — сколько страниц нужно сейчас. Полная вёрстка огромного текста идёт отдельно, картинка её не ждёт
 const needOf = m => { const v = m.view || 0, spread = m.st.look === 'photo' && resolveShot(m.st).scene === 'spread'; return (spread && m.st.sides ? 2 * v : v) + 3; };
-const writerOf = (w, own) => { const o = {}; for (const q of ['style', 'slant', 'join', 'hand']) if (w[q] !== undefined) o[q] = w[q]; if (w.hand === 'mine' && own) { o.own = own; o.slant = 0; } return makeWriter(w.seed, o); };
+const handOf = (w, own) => { const o = {}; for (const q of ['style', 'slant', 'join', 'hand']) if (w[q] !== undefined) o[q] = w[q]; if (w.hand === 'mine' && own) { o.own = own; o.slant = 0; } return makeWriter(w.seed, o); };
 function pageSet(m) {
   const s = m.st, pk = m.w.profile ? String(m.w.profile.id || 1) + (m.w.profile.rev || 0) : ''; if (pk !== _pk) { _own = m.w.profile ? profileGlyphs(m.w.profile) : null; _pk = pk; }
   const k = JSON.stringify([m.text, m.w.seed, m.w.style, m.w.slant, m.w.join, m.w.hand, pk, LAYOUT_KEYS.map(q => s[q])]);
-  const lim = m.quick && m.text.length > 12000 ? needOf(m) : 0; if (k !== _key || (_L.more && (!lim || _L.pages.length < lim))) { _W = writerOf(m.w, _own); _L = layout(m.text, _W, s, lim); _key = k; }
+  const lim = m.quick && m.text.length > 12000 ? needOf(m) : 0; if (k !== _key || (_L.more && (!lim || _L.pages.length < lim))) { _W = handOf(m.w, _own); _L = layout(m.text, _W, s, lim); _key = k; }
   return _L;
 }
 function inkOf(m, i, dpi) { const L = _L, p = L.pages[i]; if (!p) return null; const s = dpi / 25.4, w = Math.round(L.paper.w * s), h = Math.round(L.paper.h * s); return { D: inkLayer(strokesOf(p, _W, m.st), p, m.st, s, w, h), w, h, s }; }

@@ -37,7 +37,25 @@ def pervyi(p):
     g.fill('#text', text); f.idle(); f.shot(5)
     sel = lambda a, b: g.evaluate("([a, b]) => { const t = document.getElementById('text'); t.focus(); t.setSelectionRange(a, b); }", [a, b])
     sel(0, 0); f.shot(2); f.click('[data-t="0"]'); v = g.input_value('#text'); i = v.index('ядро'); sel(i, v.index('энергию') + 7); f.shot(2); f.click('[data-t="6"]')
-    v = g.input_value('#text'); i = v.index('Клетка —'); sel(i, i + 29); f.shot(2); f.click('[data-t="7"]'); g.evaluate("() => { const t = document.getElementById('text'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }"); f.click('[data-t="13"]', hold=10); f.done()
+    v = g.input_value('#text'); i = v.index('Клетка —'); sel(i, i + 29); f.shot(2); f.click('[data-t="7"]'); g.evaluate("() => { const t = document.getElementById('text'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); }"); f.click('[data-e=scheme]', hold=6, wait=False); f.click('#edOk', hold=10); f.done()
+def risunok(p):
+    f = Film(p, 'risunok'); g = f.g; f.click('#docNew', hold=2); f.click('[data-e=draw]', hold=3, wait=False)
+    q = g.locator('#dS').bounding_box(); X = lambda x, y: (q['x'] + x / 140 * q['width'], q['y'] + y / 100 * q['height'])
+    def drag(tool, P, every=2):
+        if tool: f.click(f'[data-w="{tool}"]', hold=1, wait=False, k=3)
+        g.mouse.move(*X(*P[0])); f.cur(*X(*P[0])); f.shot(); g.mouse.down()
+        for i in range(1, len(P)): g.mouse.move(*X(*P[i])); f.cur(*X(*P[i])); (i % every == 0 or i == len(P) - 1) and f.shot()
+        g.mouse.up(); f.shot(3)
+    line = lambda a, b, n=6: [(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(n + 1)]
+    import math; ring = [(100 + 13 * math.cos(t * .13 - 1.4) + .5 * math.sin(t * .9), 26 + 12.4 * math.sin(t * .13 - 1.4)) for t in range(50)]; drag('пирамида', line((12, 12), (50, 52))); drag('smart', ring, 5); drag('стрелка', line((85, 75), (125, 60)))
+    f.click('[data-i=red]', hold=3, wait=False, k=3); f.click('[data-w="текст"]', hold=1, wait=False, k=3); g.mouse.move(*X(98, 80)); f.cur(*X(98, 80)); g.mouse.click(*X(98, 80)); time.sleep(.2); [(g.keyboard.type(c), f.shot()) for c in 'сила']; g.keyboard.press('Enter'); f.shot(2)
+    f.click('[data-w=sel]', hold=1, wait=False, k=3); drag(None, line((31, 30), (36, 40), 5), 1); f.click('#edOk', hold=12); f.done()
+def formula(p):
+    f = Film(p, 'formula'); g = f.g; f.click('#docNew', hold=2); f.click('[data-e=math]', hold=3, wait=False)
+    for c in 'x=(-b+-sqrt(b^2-4ac))/(2a)': g.keyboard.type(c); time.sleep(.1); f.shot()
+    f.shot(6); f.click('#edOk', hold=8); f.click('[data-e=math]', hold=2, wait=False); f.click('[data-g="Анализ"]', hold=2, wait=False); f.click('[data-p="1"]', hold=2, wait=False)
+    for k in ['0', 'ArrowRight', '1', 'ArrowRight', 'x', '^', '2', ' ', 'd', 'x', '=', '1', '/', '3']: g.keyboard.press('Space' if k == ' ' else k); time.sleep(.1); f.shot(2)
+    f.shot(4); f.click('#edOk', hold=12); f.done()
 def stili(p):
     f = Film(p, 'stili'); f.click('#t-hand', hold=3, wait=False)
     for s in ('krugly', 'ostry', 'razmah', 'vlevo'): f.click(f'[data-v={s}]', hold=8)
@@ -60,6 +78,6 @@ def svoy(p):
     for k in range(3): draw(A, k)
     g.click('[data-l="в"]'); f.shot(2); [draw(B, k) for k in range(2)]; f.click('#ownX', hold=12); f.done()
 
-JOBS = {'pervyi': pervyi, 'stili': stili, 'snimok': snimok, 'svoy': svoy}
+JOBS = {'pervyi': pervyi, 'risunok': risunok, 'formula': formula, 'stili': stili, 'snimok': snimok, 'svoy': svoy}
 with sync_playwright() as p:
     for k in (sys.argv[1:] or JOBS): JOBS[k](p)

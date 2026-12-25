@@ -76,7 +76,7 @@ async function paint(fine) {
   if (painting) { again = true; return; } painting = true; painted = k; clearTimeout(idle);
   try {
     const st = stOf({ leaf: ink.leaf }), R = ph ? gpu.photo(st, w, { flip: ink.flip, low: ink.low, quick: w < full }) : gpu.scan(st, scanS(), { verso: ink.flip }); cv.style.width = zoom ? (ph ? full * AR() : R.w) + 'px' : ''; $('wrap').classList.toggle('land', isSpread());
-    const ms = await gpu.done1(); if (ph && w > 300) { const q = ms / (w * w * 4 / 3); cost = cost ? cost * .6 + q * .4 : q; } toSpot(); if (w < full) idle = setTimeout(() => paint(true), 160);
+    const ms = await gpu.done1(); if (ph && w > 300) { const q = ms / (w * w * 4 / 3); cost = cost ? cost * .6 + q * .4 : q; } toSpot(); $('wrap').classList.toggle('draft', w < full); if (w < full) idle = setTimeout(() => paint(true), 160);
   } catch (e) { console.error(e); painting = false; toCPU(); return; }
   painting = false; if (again) { again = false; request(); }
 }
@@ -110,7 +110,7 @@ async function cpuDraw() {
   toSpot(); cpuOn = false; if (!exporting) $('wrap').classList.remove('busy');
 }
 function toCPU() { gpu = null; mode = 'cpu'; const c = cv.cloneNode(); cv.replaceWith(c); cv = c; bindCv(); request(); }
-async function boot() { mode = 'boot'; early = null; say('Готовлю видеокарту…'); request(); try { const g = new GpuPhoto(cv); await g.ready(); gpu = g; mode = 'gpu'; ink = null; painted = ''; if (early) { early(); early = null; } } catch (e) { console.warn(e); toCPU(); return; } request(); }
+async function boot() { mode = 'boot'; early = null; noteT = -1e9; say('Готовлю видеокарту…'); request(); try { const g = new GpuPhoto(cv); await g.ready(); gpu = g; mode = 'gpu'; ink = null; painted = ''; if (early) { early(); early = null; } } catch (e) { console.warn(e); toCPU(); return; } request(); }
 function change() { if (gridOn) grid(false); noteT = -1e9; if (mode !== 'boot') info(); $('wrap').classList.toggle('clear', S.look === 'clear'); $('wrap').classList.toggle('zoom', zoom); clearTimeout(saveT); saveT = setTimeout(persist, 400); request(); }
 addEventListener('resize', request); addEventListener('pagehide', () => { clearTimeout(saveT); persist(); });
 
@@ -121,8 +121,8 @@ const group = g => SEG.filter(x => x[2] === g).map(segH).join('') + (SL.some(x =
 $('p-hand').innerHTML = `<div class="row"><span id="l-pre">Кто пишет</span><div class="seg q" role="group" aria-labelledby="l-pre">${Object.keys(PRESETS).map(n => `<button type="button" data-p="${n}">${n}</button>`).join('')}</div></div><div class="num" id="r-writer"><label for="writer">Почерк №</label><input type="number" id="writer" min="1" max="999999" inputmode="numeric"><span class="hint">один номер — один человек</span></div>` + group('hand').replace('<div class="sls">', '<button class="btn" id="ownOpen">Записать мой почерк</button><div class="sls">');
 $('p-page').innerHTML = group('page'); $('p-shot').innerHTML = group('shot') + `<div id="g-photo" class="tab">${group('photo')}</div><p class="hint" id="noPhoto">Скан и чернила без фона не зависят от света и стола. «Без фона» удобно накладывать на свою фотографию или бланк.</p>`;
 function sync() {
-  if ($('text').value !== S.text) $('text').value = S.text; $('writer').value = S.writer;
-  for (const b of document.querySelectorAll('.panel [data-k][data-v]')) b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v); for (const b of document.querySelectorAll('[data-c]')) b.checked = S[b.dataset.c]; for (const b of document.querySelectorAll('[data-p]')) b.setAttribute('aria-pressed', Object.entries(PRESETS[b.dataset.p]).every(([k, v]) => S[k] === v));
+  if ($('text').value !== S.text) { $('text').value = S.text; insLater(); } $('writer').value = S.writer;
+  for (const b of document.querySelectorAll('.panel [data-k][data-v]')) b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v); for (const b of document.querySelectorAll('.panel [data-c]')) b.checked = S[b.dataset.c]; for (const b of document.querySelectorAll('.panel [data-p]')) b.setAttribute('aria-pressed', Object.entries(PRESETS[b.dataset.p]).every(([k, v]) => S[k] === v));
   for (const [k, , , , , f] of SL) { $('s-' + k).value = S[k]; $('o-' + k).textContent = f(+S[k]); }
   const f = isPhoto(); $('g-photo').hidden = !f; $('noPhoto').hidden = f; $('newShot').hidden = !f; $('newWriter').hidden = $('r-writer').hidden = $('r-slant').hidden = isMine(); $('ownOpen').textContent = mine && Object.keys(mine.letters).length ? 'Дописать мой почерк' : 'Записать мой почерк'; $('undo').disabled = !hist.length;
   for (const b of document.querySelectorAll('[data-k=scene]')) b.hidden = !PAPERS[S.paper].book && (b.dataset.v === 'note' || b.dataset.v === 'spread');
@@ -131,7 +131,7 @@ function sync() {
 const hist = []; function remember() { hist.push({ writer: S.writer, slant: S.slant, join: S.join, take: S.take, shot: S.shot }); if (hist.length > 60) hist.shift(); }
 $('panel').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.k) { S[b.dataset.k] = b.dataset.v; if (b.dataset.k === 'style' || b.dataset.k === 'hand') Object.assign(S, bend()); sync(); change(); if (b.dataset.v === 'mine' && !isMine()) openOwn(); } else if (b.dataset.p) { Object.assign(S, PRESETS[b.dataset.p]); sync(); change(); } });
 $('panel').addEventListener('input', e => { const t = e.target; if (t.dataset.k) S[t.dataset.k] = +t.value; else if (t.dataset.c) S[t.dataset.c] = t.checked; else return; sync(); change(); });
-$('text').oninput = e => { S.text = e.target.value; change(); };
+$('text').oninput = e => { S.text = e.target.value; insLater(); change(); };
 const rnd = n => 1 + Math.floor(Math.random() * n);
 const bend = () => { const q = natural(S.writer, styleArg()); if (S.hand === 'print') q.slant = Math.round(q.slant * .45); return q; }; // наклон и слитность этого человека
 function setWriter(n) { remember(); S.writer = Math.max(1, Math.min(999999, Math.round(n) || 1)); Object.assign(S, bend()); sync(); change(); }
@@ -146,14 +146,15 @@ bindCv();
 /* ── редактор: кнопки разметки ── */
 const TX = $('text');
 function insert(s, a, b) { // через execCommand, чтобы работала отмена Ctrl+Z
-  TX.focus(); const p = TX.selectionStart; let ok = false; try { ok = document.execCommand('insertText', false, s); } catch (e) {} if (!ok) TX.setRangeText(s, TX.selectionStart, TX.selectionEnd, 'end'); if (a !== undefined) TX.setSelectionRange(p + a, p + (b ?? a)); S.text = TX.value; change();
+  TX.focus(); const p = TX.selectionStart; let ok = false; try { ok = document.execCommand('insertText', false, s); } catch (e) {} if (!ok) TX.setRangeText(s, TX.selectionStart, TX.selectionEnd, 'end'); if (a !== undefined) TX.setSelectionRange(p + a, p + (b ?? a)); S.text = TX.value; insLater(); change();
 }
 const wrapS = (l, r, ph) => () => { const s = TX.value.slice(TX.selectionStart, TX.selectionEnd), t = s || ph; insert(l + t + r, l.length, l.length + t.length); };
 const lines = f => () => { const v = TX.value; let a = TX.selectionStart, b = TX.selectionEnd; a = v.lastIndexOf('\n', a - 1) + 1; b = v.indexOf('\n', Math.max(a, b - 1)); if (b < 0) b = v.length; TX.setSelectionRange(a, b); const s = f(v.slice(a, b)); insert(s, 0, s.length); };
 const blockS = s => () => { const v = TX.value, a = TX.selectionEnd; TX.setSelectionRange(a, a); const pre = a && v[a - 1] !== '\n' ? '\n\n' : a > 1 && v[a - 2] !== '\n' ? '\n' : ''; insert(pre + s + '\n'); };
 const TOOLS = [['Заголовок', lines(s => /^# /.test(s) ? s.replace(/^#+ /, '## ') : /^## /.test(s) ? s.replace(/^#+ /, '') : '# ' + (s || 'Тема')), 'Ещё одно нажатие делает подзаголовок'], ['<b>Ж</b>', wrapS('**', '**', 'важное'), 'Обвести, сделать жирнее'], ['<u>Ч</u>', wrapS('__', '__', 'подчеркнуть'), 'Подчеркнуть'], ['<mark>Маркер</mark>', wrapS('==', '==', 'выделить'), 'Выделить маркером'], ['<s>Зач</s>', wrapS('~~', '~~', 'лишнее'), 'Зачеркнуть'], ['<span style="color:#d2392f">Красным</span>', wrapS('{красным: ', '}', 'внимание'), 'Другой ручкой: красным, зелёным, синим, чёрным, карандашом'],
-  ['Список', lines(s => (s || 'пункт').split('\n').map(l => /^\s*- /.test(l) ? l.replace(/- /, '') : '- ' + l).join('\n')), 'Список'], ['Рамка', lines(s => '::: рамка\n' + (s || 'Определение') + '\n:::'), 'Обвести рамкой'], ['На полях', wrapS('[[', ']]', 'пометка'), 'Пометка на полях'], ['Вставка', wrapS('{+', '+}', 'слово'), 'Пропущенное слово, вписанное сверху'], ['Формула', wrapS('$', '$', '\\frac{a}{b}'), 'Формула в строке'],
-  ['Таблица', blockS('| Слово | Значение |\n|---|---|\n| один | первое |\n| два | второе |'), 'Таблица'], ['График', blockS('```график\ny = x^2 - 2\nx: -3..3\nподпись: парабола\n```'), 'График функции'], ['Схема', blockS('```схема\nПричина -> Событие\nСобытие -> Следствие: потом\n```'), 'Блоки и стрелки'], ['Рисунок', blockS('```рисунок\nкруг 30,20 14\nстрелка 60,20 45,20\nтекст 62,21 подпись\n```'), 'Рисунок карандашом, размеры в миллиметрах'], ['Новая страница', blockS('==='), 'Начать с новой страницы']];
+  ['Список', lines(s => (s || 'пункт').split('\n').map(l => /^\s*- /.test(l) ? l.replace(/- /, '') : '- ' + l).join('\n')), 'Список'], ['Рамка', lines(s => '::: рамка\n' + (s || 'Определение') + '\n:::'), 'Обвести рамкой'], ['На полях', wrapS('[[', ']]', 'пометка'), 'Пометка на полях'], ['Над строкой', wrapS('{+', '+}', 'слово'), 'Пропущенное слово, вписанное сверху'], ['Новая страница', blockS('==='), 'Начать новую страницу']];
+const ADD = [['math', 'Формула', 'Дроби, корни, степени, интегралы, системы'], ['draw', 'Рисунок', 'Фигуры, тела, стрелки, от руки'], ['graph', 'График', 'График функции'], ['table', 'Таблица', 'Таблица'], ['scheme', 'Схема', 'Блоки и стрелки'], ['geom', 'Чертёж', 'Геометрия: треугольники, высоты, углы, тела']];
+$('add').innerHTML = ADD.map(([k, n, t]) => `<button type="button" data-e="${k}" title="${t}">${n}</button>`).join(''); $('add').onclick = e => { const b = e.target.closest('[data-e]'); if (b) editBlock(b.dataset.e)(); };
 $('tools').innerHTML = TOOLS.map(([n, , t], i) => `<button type="button" data-t="${i}" title="${t}">${n}</button>`).join(''); $('tools').onclick = e => { const b = e.target.closest('[data-t]'); if (b) TOOLS[b.dataset.t][1](); };
 $('cheat').innerHTML = [['# Тема\n## Подтема', 'заголовки'], ['>> 25 декабря\n>< по центру', 'справа, по центру'], ['**жирно** __черта__\n==маркер== ~~нет~~', 'выделение'], ['{красным: текст}\n{карандашом: текст}', 'другой ручкой'], ['- пункт\n  1) вложенный', 'списки, вложенность двумя пробелами'], ['> мысль', 'черта слева'], ['[[пометка]]', 'на полях'], ['не {+очень+} просто', 'слово вписано сверху'], ['$x^2$ и $$\\int_a^b f(x)dx$$', 'формулы LaTeX, вторая на своей строке'], ['A -> B: да\nA -> (овал)\nA -> <ромб>', 'внутри блока «схема»'], ['линия 0,0 40,0\nпрямоугольник 5,5 20 10\nдуга 20,20 9 0 90\nштриховка 5,5 20 10', 'внутри блока «рисунок», мм'], ['---', 'черта через лист'], ['===', 'новая страница']].map(([a, b]) => `<tr><td><code>${esc(a)}</code></td><td>${b}</td></tr>`).join('');
 
@@ -243,4 +244,4 @@ async function start(d) {
   if (!docs.length) { const n = Object.keys(SAMPLES)[0], old = get('hand1'); docs = [{ id: newId(), name: n, text: SAMPLES[n], set: clean({}) }]; if (old && typeof old.text === 'string' && old.text.trim()) docs.push({ id: newId(), name: 'Прошлый текст', text: old.text, set: clean({ ...old, page: 0 }) }); v = { cur: 0 }; }
   boot(); use(Math.min(docs.length - 1, Math.max(0, v.cur | 0)));
 }
-const hot = window.claude?.hot; hot?.snapshot?.(() => { stash(); return { docs, cur }; }); if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+initEditors(); const hot = window.claude?.hot; hot?.snapshot?.(() => { stash(); return { docs, cur }; }); if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});

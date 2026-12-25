@@ -27,13 +27,13 @@ def check(name, ok, info=''):
 def opened(p, args, w=1400, h=950, mobile=False, dark=False):
     b = p.chromium.launch(executable_path=CHROME, args=args)
     c = b.new_context(viewport={'width': w, 'height': h}, device_scale_factor=2 if mobile else 1, is_mobile=mobile, has_touch=mobile, accept_downloads=True, color_scheme='dark' if dark else 'light')
-    g = c.new_page(); g.errs = []; g.on('pageerror', lambda e: g.errs.append(str(e)))
+    g = c.new_page(); g.errs = []; g.on('pageerror', lambda e: g.errs.append((e.stack or str(e))[:400]))
     g.route('**/fonts.g*/**', lambda r: r.abort()); g.goto(URL); return b, g
 
 def idle(g, t=120):  # картинка готова и больше не меняется
     end = time.time() + t; last = None; same = 0
     while time.time() < end:
-        busy = g.evaluate("document.getElementById('wrap').classList.contains('busy') || /Готовлю|Лист \\d+/.test(document.getElementById('msg').textContent)")
+        busy = g.evaluate("document.getElementById('wrap').classList.contains('busy') || document.getElementById('wrap').classList.contains('draft') || /Готовлю|Лист \\d+/.test(document.getElementById('msg').textContent)")
         k = None if busy else frame(g); same = same + 1 if k and k == last else 0; last = k
         if same >= 3: return True
         time.sleep(.12)
@@ -62,6 +62,7 @@ def suite(p, args, gl):
             t0 = time.time()
             for _ in range(10): g.click(btn); time.sleep(.22)
             idle(g); n = g.evaluate("clearInterval(__m), new Set(__s).size"); check(f'10 нажатий {btn}', n >= 8, f'разных картинок {n}')
+    time.sleep(1.5); idle(g)  # соседние страницы, видные на просвет, приходят чуть позже
     a = frame(g); g.click('#newShot'); idle(g); b1 = frame(g); check('другой снимок меняет картинку', a != b1); g.click('#undo'); idle(g); check('вернуть прошлый вариант', frame(g) == a)
 
     g.click('#t-shot')
@@ -74,7 +75,7 @@ def suite(p, args, gl):
 
     g.click('#next'); idle(g); check('вторая страница', g.input_value('#pageNo') == '2'); bx = g.locator('#cv').bounding_box(); g.mouse.click(bx['x'] + bx['width'] / 2, bx['y'] + 200); idle(g); check('крупный план', g.evaluate("document.getElementById('wrap').classList.contains('zoom')")); g.mouse.click(bx['x'] + 200, bx['y'] + 200); idle(g); g.click('#prev'); idle(g)
 
-    g.click('#t-text'); g.click('#docNew'); g.fill('#text', 'привет'); g.press('#text', 'Control+a'); g.click('[data-t="1"]'); check('кнопка разметки', g.input_value('#text') == '**привет**', g.input_value('#text')); g.press('#text', 'End'); g.click('[data-t="11"]'); check('вставка таблицы', '|---|---|' in g.input_value('#text')); idle(g)
+    g.click('#t-text'); g.click('#docNew'); g.fill('#text', 'привет'); g.press('#text', 'Control+a'); g.click('[data-t="1"]'); check('кнопка разметки', g.input_value('#text') == '**привет**', g.input_value('#text')); g.press('#text', 'End'); g.click('[data-t="10"]'); check('новая страница кнопкой', '===' in g.input_value('#text'))
     z = io.BytesIO(); f = zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED); [f.writestr(k, v) for k, v in DOCX.items()]; f.close(); g.once('filechooser', lambda c: c.set_files({'name': 'лекция.docx', 'mimeType': 'application/octet-stream', 'buffer': z.getvalue()})); g.click('#open'); g.wait_for_function("document.getElementById('text').value.includes('Ворда')"); check('импорт .docx', g.input_value('#text') == '# Лекция из Ворда\n**Важно**\n', repr(g.input_value('#text')))
     g.once('filechooser', lambda c: c.set_files({'name': 'стар.txt', 'mimeType': 'text/plain', 'buffer': 'Старая кодировка'.encode('cp1251')})); g.click('#open'); g.wait_for_function("document.getElementById('text').value.startsWith('Старая')"); check('импорт .txt в windows-1251', True)
     g.once('filechooser', lambda c: c.set_files({'name': 'битый.docx', 'mimeType': 'application/octet-stream', 'buffer': b'PK\x03\x04junk'})); g.click('#open'); g.wait_for_function("/Не получилось открыть/.test(document.getElementById('msg').textContent)", timeout=9000); check('битый файл не ломает страницу', True)
@@ -98,6 +99,15 @@ def suite(p, args, gl):
         check(f'выгрузка {name}', ok, f'{len(data) / 1e6:.1f} МБ, {time.time() - t0:.1f} с {inside}')
     g.click('#t-shot'); g.click('[data-k=look][data-v=clear]'); idle(g); name, data = saved(g, 0); s = Image.open(io.BytesIO(data)); check('PNG без фона прозрачный', s.mode == 'RGBA' and np.asarray(s)[..., 3].min() == 0 and round(s.info['dpi'][0]) == 300, s.size); g.click('[data-k=look][data-v=photo]'); idle(g)
 
+    # визуальные редакторы
+    g.click('#t-text'); g.click('#docNew'); idle(g); g.click('[data-e=draw]'); box = lambda: g.locator('#dS').bounding_box(); pt = lambda x, y: (box()['x'] + x / 140 * box()['width'], box()['y'] + y / 100 * box()['height'])
+    def drag(tool, a, c):
+        tool and g.click(f'[data-w="{tool}"]'); g.mouse.move(*pt(*a)); g.mouse.down(); [g.mouse.move(*pt(a[0] + (c[0] - a[0]) * i / 5, a[1] + (c[1] - a[1]) * i / 5)) for i in range(1, 6)]; g.mouse.up()
+    drag('куб', (10, 40), (40, 70)); drag('стрелка', (60, 20), (90, 20)); g.click('[data-i=red]'); drag('smart', (10, 85), (60, 86)); drag(None, (35, 85.3), (35, 90)); shots and g.screenshot(path=str(shots / f'{tag}-draw.png')); g.keyboard.press('Control+z'); g.click('#edOk'); t = g.input_value('#text'); check('редактор рисунков', '```рисунок' in t and 'куб 10,' in t and 'стрелка 60,20 90,20 | красным' in t and 'линия 10,85 60,8' in t, repr(t))
+    g.click('[data-e=math]'); g.keyboard.type('x=(-b+-sqrt(b^2-4ac))/(2a)'); shots and g.screenshot(path=str(shots / f'{tag}-math.png')); g.click('#edOk'); check('редактор формул', '$$x=\\frac{-b\\pm \\sqrt{b^2-4ac}}{2a}$$' in g.input_value('#text'))
+    g.click('[data-e=graph]'); g.fill('#gF input', 'sin(x)'); g.click('[data-f="2x + 1"]'); g.click('#edOk'); check('форма графика', 'y = sin(x)\ny = 2x + 1 | красным' in g.input_value('#text')); g.click('[data-e=table]'); g.keyboard.type('один'); g.keyboard.press('Enter'); g.keyboard.type('два'); g.click('#edOk'); check('форма таблицы', '| один |' in g.input_value('#text') and '| два |' in g.input_value('#text'))
+    g.click('[data-e=scheme]'); g.click('#sA'); g.keyboard.type('Конец'); g.click('#edOk'); check('форма схемы', 'Итог -> Конец' in g.input_value('#text')); g.click('[data-e=geom]'); g.click('#eB'); g.click('#edOk'); check('форма чертежа', 'высота AH' in g.input_value('#text')); idle(g)
+    g.wait_for_function("document.querySelectorAll('#ins svg').length > 3"); g.locator('#ins button').nth(1).click(); g.keyboard.type('+1'); g.click('#edOk'); check('правка вставки', '{2a}+1$$' in g.input_value('#text') and g.input_value('#text').count('$$') == 2); idle(g)
     g.click('#t-text'); g.click('#docNew'); big = '\n'.join(f'# Тема {i}\n' + 'Обычный абзац лекции, который студент переписывает от руки. ' * 14 for i in range(150)); t0 = time.time(); g.fill('#text', big); idle(g); first = time.time() - t0  # целая тетрадь одним текстом
     g.wait_for_function("!/…/.test(document.getElementById('pageOf').textContent)", timeout=60000); n = int(g.inner_text('#pageOf').split()[-1]); check('огромный текст разбит на страницы', n > 100, f'{len(big)} знаков, {n} стр., первая за {first:.1f} с'); check('подсказка про листы', 'лист' in g.inner_text('#stat'), g.inner_text('#stat'))
     g.fill('#pageNo', '77'); g.press('#pageNo', 'Enter'); check('переход на страницу 77', idle(g) and g.input_value('#pageNo') == '77'); g.click('#all'); g.wait_for_function("[...document.querySelectorAll('.th')].filter(b => b.done).length > 5"); time.sleep(1.5); shots and g.screenshot(path=str(shots / f'{tag}-all.png')); check('миниатюры всех страниц', g.locator('.th').count() == n); g.locator('.th').nth(80).click(); check('страница из миниатюры', idle(g) and g.input_value('#pageNo') == '81')

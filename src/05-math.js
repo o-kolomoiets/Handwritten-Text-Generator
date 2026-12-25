@@ -76,7 +76,7 @@ function layoutMath(nodes, cx) {
     let gap = prev ? 12 : 0, B, k = n.k || n.t;
     if (n.t === 'sp') { x += n.w; prev = null; continue; }
     if (n.t === 'sym') { const unary = k === 'bin' && (!prev || ['bin', 'rel', 'punct', 'open'].includes(prev)); if (n.k === 'del' && /[(\[]/.test(n.c)) k = 'open'; gap = !prev ? 0 : unary ? 6 : k === 'bin' ? 30 : k === 'rel' ? 40 : k === 'punct' ? 8 : 12; if (unary) k = 'un'; B = wordBox(n.c, W, r, st, lone); }
-    if (prev === 'bin') gap = Math.max(gap, 28); if (prev === 'rel') gap = Math.max(gap, 38); if (prev === 'punct') gap = 34; if (prev === 'fn' && k !== 'open') gap = Math.max(gap, 52); if (prev === 'un') gap = 8; if (prev === 'open') gap = n.t === 'fn' ? 44 : 26; else if (n.t === 'sym' && /[)\]]/.test(n.c)) gap = Math.max(gap, 18);
+    if (prev === 'bin') gap = Math.max(gap, 28); if (prev === 'rel') gap = Math.max(gap, 38); if (prev === 'punct') gap = 34; if (prev === 'fn' && k !== 'open') gap = Math.max(gap, 52); if (prev === 'un') gap = 8; if (n.t === 'sqrt' && (prev === 'bin' || prev === 'rel')) gap += 16; if (prev === 'open') gap = n.t === 'fn' ? 44 : 26; else if (n.t === 'sym' && /[)\]]/.test(n.c)) gap = Math.max(gap, 18);
     if ((n.t === 'fn' || n.t === 'big' || n.t === 'lim') && prev && prev !== 'open') gap = Math.max(gap, 38);
     x += gap * (1 + r.n(.12));
     if (n.t === 'sym') push(B);
@@ -90,7 +90,7 @@ function layoutMath(nodes, cx) {
     } else if (n.t === 'frac') {
       const s = disp ? .96 : .74, a = sub(n.a), b = sub(n.b), w = Math.max(a.w, b.w) * s + 26, y = 48 + r.n(3); items.push({ ...line(x, y, x + w, y + r.n(4)) }); items.push(...shift(a, x + (w - a.w * s) / 2, y + 26 + a.dn * s, s), ...shift(b, x + (w - b.w * s) / 2, y - 26 - b.up * s, s)); x += w + 4;
     } else if (n.t === 'sqrt') {
-      const a = sub(n.a, { disp }), up = Math.max(110, a.up) + 24, dn = Math.max(8, a.dn), x0 = x + (n.n ? 14 : 0); if (n.n) { const q = sub(n.n); items.push(...shift(q, x, up * .55, .5)); }
+      const a = sub(n.a, { disp }), up = Math.max(110, a.up) + 34, dn = Math.max(8, a.dn), x0 = x + (n.n ? 14 : 0); if (n.n) { const q = sub(n.n); items.push(...shift(q, x, up * .55, .5)); }
       items.push({ K: [[x0, up * .34 + r.n(3), 0], [x0 + 12, up * .42, 1], [x0 + 26, -dn - 4, 1], [x0 + 44, up + r.n(3), 1], [x0 + 60 + a.w * .5, up + 4 + r.n(4), 0], [x0 + 64 + a.w, up + 2 + r.n(4), 0]], x: 0, y: 0, s: 1, line: 2 }); items.push(...shift(a, x0 + 54, 0)); x = x0 + 66 + a.w;
     } else if (n.t === 'big') {
       const s = disp ? (n.int ? 1.02 : 1.0) : .72, b = wordBox(n.c, W, r, st, lone), y = n.int ? -8 : (disp ? 0 : 6), hi = n.hi && sub(n.hi), lo = n.lo && sub(n.lo), q = .6;
