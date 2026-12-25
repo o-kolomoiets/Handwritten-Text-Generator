@@ -356,7 +356,7 @@ g('⇒', 'm', 'n', 96, '0,66 40,67 80,66|0,38 40,39 80,38|66,92 98,52! 66,14'); 
 g('↑', 't', 'n', 30, '15,4 15,90 14,172|-2,146 14,174! 32,146'); g('↓', 't', 'n', 30, '15,172 15,90 14,4|-2,32 14,2! 32,32');
 g('∫', 'm', 'n', 56, '64,236 48,258 34,226 30,100 24,-30 8,-62 -10,-40'); g('∑', 't', 'n', 116, '112,196 110,224! 54,224 2,222! 36,150 68,90! 34,24 0,-36! 58,-36 114,-34! 118,-6');
 g('∏', 't', 'n', 116, '14,-36! 16,90 16,216|102,216 102,90 104,-36|0,220 58,224 120,220'); g('⊥', 'm', 'n', 62, '31,110 31,56 31,4|0,4 32,4 64,5'); g('∥', 'm', 'n', 24, '4,130 2,-10|24,130 22,-10');
-g('∠', 'm', 'n', 70, '60,108 28,54 0,4! 38,4 74,5'); g('′', 'm', 'n', 12, '14,190 4,140'); g('∘', 'm', 'n', 26, '14,68 2,56 6,38 20,38 26,54 14,68'); g('⋅', 'm', 'n', 10, '3,54 7,50');
+g('△', 'm', 'n', 84, '42,104! 20,52 0,2! 42,3 84,2! 64,52 42,104'); g('∠', 'm', 'n', 70, '60,108 28,54 0,4! 38,4 74,5'); g('′', 'm', 'n', 12, '14,190 4,140'); g('∘', 'm', 'n', 26, '14,68 2,56 6,38 20,38 26,54 14,68'); g('⋅', 'm', 'n', 10, '3,54 7,50');
 g('÷', 'm', 'n', 60, '0,52 62,53|30,86 33,83|30,22 33,19'); g('|', 'm', 'n', 6, '3,186 3,80 2,-20'); g('{', 'm', 'n', 36, '34,186 16,176 16,110 2,84! 16,56 16,-6 32,-18'); g('}', 'm', 'n', 36, '2,186 20,176 20,110 34,84! 20,56 20,-6 4,-18');
 g('§', 'm', 'n', 44, '42,170 24,186 8,166 40,116 46,88 26,70|14,120 2,96 38,48 32,14 6,16'); g('^', 'm', 'n', 40, '2,120 20,160! 40,120'); g('\\', 'm', 'n', 50, '-4,190 24,80 54,-20'); g('✓', 'm', 'n', 60, '0,56 18,10! 40,90 74,170');
 
@@ -597,7 +597,8 @@ function parseMarkup(text) {
   block(0, null, out); return out;
 }
 const splitCells = t => { const o = []; let b = '', m = false; for (const c of t.slice(1, -1)) { if (c === '$') m = !m; if (c === '|' && !m) { o.push(b); b = ''; } else b += c; } o.push(b); return o; };
-const figKind = w => { w = (w || '').toLowerCase(); return /^(граф|graph|plot)/.test(w) ? 'graph' : /^(схем|scheme|mermaid|flow)/.test(w) ? 'scheme' : /^(рис|малюн|draw)/.test(w) ? 'draw' : 'code'; };
+const FIG_WORDS = [['graph', /^(граф|graph|plot)/], ['scheme', /^(схема|scheme|mermaid|flow|блок)/], ['draw', /^(рис|малюн|draw)/], ['geom', /^(геом|чертеж|чертёж|кресл|фигур|фігур|тело|тіло|geom)/]];
+const figKind = w => { w = (w || '').toLowerCase(); const k = FIG_WORDS.find(q => q[1].test(w)); return k ? k[0] : 'code'; };
 
 /* ───────────── сокращения, как пишут на лекции ───────────── */
 const ABBR = [ // [слово, сокращение, насколько это привычно: 1 — почти всегда]
@@ -620,7 +621,7 @@ function abbreviate(s, level, r) {
    Коробка: { w, up, dn, items: [{ K, x, y, s, line }] } в единицах глифа, y вверх от базовой линии.
    line — начерченная линия: без наклона почерка и со слабой дрожью. */
 const MSYM = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', vartheta: 'θ', iota: 'і', kappa: 'к', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
-  Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω', infty: '∞', partial: '∂', nabla: '∇', forall: '∀', exists: '∃', emptyset: '∅', varnothing: '∅', angle: '∠', hbar: 'h', ell: 'l', degree: '°', prime: '′', ldots: '…', dots: '…', cdots: '…', checkmark: '✓' };
+  Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω', infty: '∞', partial: '∂', nabla: '∇', forall: '∀', exists: '∃', emptyset: '∅', varnothing: '∅', angle: '∠', triangle: '△', hbar: 'h', ell: 'l', degree: '°', prime: '′', ldots: '…', dots: '…', cdots: '…', checkmark: '✓' };
 const MBIN = { cdot: '⋅', times: '×', pm: '±', mp: '∓', div: '÷', cup: '∪', cap: '∩', circ: '∘', ast: '*' };
 const MREL = { le: '≤', leq: '≤', leqslant: '≤', ge: '≥', geq: '≥', geqslant: '≥', ne: '≠', neq: '≠', approx: '≈', equiv: '≡', sim: '∼', to: '→', rightarrow: '→', leftarrow: '←', leftrightarrow: '↔', Rightarrow: '⇒', implies: '⇒', Leftrightarrow: '⇔', iff: '⇔', in: '∈', notin: '∉', subset: '⊂', subseteq: '⊂', supset: '⊃', perp: '⊥', parallel: '∥', mid: '|', uparrow: '↑', downarrow: '↓' };
 const MFN = new Set('sin cos tan tg ctg cot sec arcsin arccos arctan arctg arcctg sh ch th sinh cosh tanh ln log lg exp det dim ker rank sign deg'.split(' ')), MLIM = new Set('lim max min sup inf'.split(' ')), MBIG = { sum: '∑', prod: '∏', int: '∫', iint: '∫∫', oint: '∫' };
@@ -817,31 +818,203 @@ function figScheme(src, cx) {
 }
 function reaches(a, b, E, lim) { const seen = new Set([a]); let q = [a]; while (q.length && lim-- > 0) { const n = []; for (const v of q) for (const e of E) if (e.a === v && !e.back && !seen.has(e.b)) { seen.add(e.b); n.push(e.b); } q = n; } return seen.has(b); }
 
-const DRAW = [['линия', /^(лин|лін|line)/, 4], ['пунктир', /^(пункт|dash)/, 4], ['стрелка', /^(стрел|стріл|arrow)/, 4], ['круг', /^(круг|коло|circle)/, 3], ['эллипс', /^(эллипс|еліпс|ellipse)/, 4], ['дуга', /^(дуга|arc)/, 3], ['прямоугольник', /^(прям|rect)/, 4], ['штриховка', /^(штрих|hatch)/, 4], ['точка', /^(точка|point)/, 2], ['текст', /^(текст|text)/, 2]];
-function figDraw(src, cx) {
-  const { r, u } = cx, mm = v => v / u, it = [], T = []; let cap = '', def = 'pencil', x1 = 0, y1 = 0; const see = (x, y) => { x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
-  for (const L0 of src.flatMap(l => /текст|text|подпись|підпис/i.test(l) ? [l] : l.split(';'))) {
-    const [L, ic] = inkTail(L0); if (!L) continue; let m; if ((m = /^(?:подпись|підпис)\s*:\s*(.+)$/i.exec(L))) { cap = m[1]; continue; } if ((m = /^(?:цвет|колір)\s*:?\s*(\S+)$/i.exec(L))) { def = inkByWord(m[1]) || def; continue; }
-    const c = /^\S+/.exec(L)[0].toLowerCase(), rest = L.slice(c.length), n = (rest.match(/-?\d+(?:\.\d+)?/g) || []).map(Number), D = DRAW.find(d => d[1].test(c)); if (!D) throw Error(`не знаю слово «${c}»`); if (n.length < D[2]) throw Error(`«${D[0]}» ждёт чисел: ${D[2]}, а их ${n.length}`); T.push([c, rest, n, ic || def]); if (/^(текст|text)/.test(c)) see(n[0] + 8, n[1]); else if (/^(круг|коло|circle)/.test(c)) see(n[0] + n[2], n[1] + n[2]); else if (/^(эллипс|еліпс|ellipse)/.test(c)) see(n[0] + n[2], n[1] + n[3]); else if (/^(прям|rect|штрих|hatch)/.test(c)) see(n[0] + n[2], n[1] + n[3]); else if (/^(дуга|arc)/.test(c)) for (let a = n[3] || 0; a <= (n[4] ?? 90); a += 10) see(n[0] + n[2] * Math.cos(a * Math.PI / 180), n[1] - n[2] * Math.sin(a * Math.PI / 180)); else for (let i = 0; i + 1 < n.length; i += 2) see(n[i], n[i + 1]);
-  }
-  const X = x => mm(x), Y = y => mm(y1 - y), ell = (x, y, a, b, t0, t1, ink) => { const P = [], k = Math.max(8, Math.round((t1 - t0) * 5)); for (let i = 0; i <= k; i++) { const t = t0 + (t1 - t0) * i / k; P.push([X(x) + Math.cos(t) * mm(a), Y(y) + Math.sin(t) * mm(b)]); } it.push(poly(P, r, { j: 1.6, ink })); };
-  for (const [c, rest, n, ink] of T) {
-    if (/^(лин|лін|line)/.test(c)) for (let i = 0; i + 3 < n.length; i += 2) it.push(seg(X(n[i]), Y(n[i + 1]), X(n[i + 2]), Y(n[i + 3]), cx, ink));
-    else if (/^(пункт|dash)/.test(c)) for (let i = 0; i + 3 < n.length; i += 2) it.push(...dashed(X(n[i]), Y(n[i + 1]), X(n[i + 2]), Y(n[i + 3]), cx, ink));
-    else if (/^(стрел|стріл|arrow)/.test(c)) { it.push(seg(X(n[0]), Y(n[1]), X(n[2]), Y(n[3]), cx, ink), head(X(n[2]), Y(n[3]), Math.atan2(Y(n[3]) - Y(n[1]), X(n[2]) - X(n[0])), cx, ink)); }
-    else if (/^(круг|коло|circle)/.test(c)) { const a = r.u(1, 3); ell(n[0], n[1], n[2], n[2], a, a + 6.45, ink); } else if (/^(эллипс|еліпс|ellipse)/.test(c)) { const a = r.u(1, 3); ell(n[0], n[1], n[2], n[3], a, a + 6.4, ink); }
-    else if (/^(дуга|arc)/.test(c)) ell(n[0], n[1], n[2], n[2], (n[3] || 0) * Math.PI / 180, (n[4] ?? 90) * Math.PI / 180, ink);
-    else if (/^(прям|rect)/.test(c)) for (const [a, b, d, e] of [[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 0, 0]]) it.push(seg(X(n[0] + a * n[2]), Y(n[1] + b * n[3]), X(n[0] + d * n[2]), Y(n[1] + e * n[3]), cx, ink));
-    else if (/^(штрих|hatch)/.test(c)) { for (let q = 2.2; q < n[2] + n[3]; q += 2.4 + r.n(.3)) { const a = Math.max(0, q - n[3]), b = Math.min(q, n[2]); it.push(seg(X(n[0] + a), Y(n[1] + q - a), X(n[0] + b), Y(n[1] + q - b), cx, ink)); } }
-    else if (/^(точка|point)/.test(c)) it.push({ K: [[X(n[0]) - 5, Y(n[1]), 0], [X(n[0]), Y(n[1]) + 6, 0], [X(n[0]) + 5, Y(n[1]), 0], [X(n[0]), Y(n[1]) - 5, 0]], x: 0, y: 0, s: 1, line: 1, w: 1.5, ink });
-    else if (/^(текст|text)/.test(c)) { const s = rest.replace(/^\s*-?[\d.]+\s*,\s*-?[\d.]+\s*/, '').replace(/^["«]|["»]$/g, ''), B = /^\$.*\$$/.test(s) ? mathBox(s.slice(1, -1), cx.W, r, cx.st, false) : lineBox(s, cx, .85), k = /^\$/.test(s) ? .85 : 1; it.push(...shift(B, X(n[0]), Y(n[1]), k).map(e => ({ ...e, ink: ink === 'pencil' ? undefined : ink }))); x1 = Math.max(x1, n[0] + B.w * k * u); }
-  }
-  return it.length ? caption(it, mm(x1), mm(y1), cap, cx) : null;
-}
+// вид рисунка → чем чертить; остальные файлы 06* дописывают сюда свои
+const FIGS = { graph: figGraph, scheme: figScheme };
 function figBox(f, cx) {
-  try { const B = f.kind === 'graph' ? figGraph(f.src, cx) : f.kind === 'scheme' ? figScheme(f.src, cx) : f.kind === 'draw' ? figDraw(f.src, cx) : null; return B; }
+  try { const F = FIGS[f.kind]; return F ? F(f.src, cx) : null; }
   catch (e) { return { err: e.message }; }
 }
+
+// ── src/06a-board.js
+/* ───────────── доска: чем чертят все рисунки ─────────────
+   Координаты в миллиметрах, y вниз. Карандаш или чернила задаются для каждой линии. */
+function board(cx, def) {
+  const { r, u } = cx, m = v => v / u, it = []; let sx = 1;
+  const B = {
+    it, def, r, cx, get now() { return it.length; },
+    line(x1, y1, x2, y2, ink) { it.push(seg(m(x1), -m(y1), m(x2), -m(y2), cx, ink || B.def)); },
+    dash(x1, y1, x2, y2, ink) { it.push(...dashed(m(x1), -m(y1), m(x2), -m(y2), cx, ink || B.def)); },
+    path(P, ink, o = {}) { const Q = o.closed ? [...P, [P[0][0] + r.n(.15), P[0][1] + r.n(.15), P[0][2]]] : P; it.push(poly(Q.map(([x, y, c]) => [m(x), -m(y), c || 0]), r, { j: o.j ?? 1, ink: ink || B.def, line: o.line })); },
+    poly(P, ink, o = {}) { for (let i = 0; i < P.length - (o.open ? 1 : 0); i++) { const a = P[i], b = P[(i + 1) % P.length]; (o.dash ? B.dash : B.line)(a[0], a[1], b[0], b[1], ink); } },
+    // дуга в градусах против часовой стрелки
+    oval(x, y, a, b, t0 = 0, t1 = 360, ink, o = {}) {
+      const full = Math.abs(t1 - t0) >= 360, s0 = full ? r.u(40, 150) : t0, s1 = full ? s0 + 368 : t1, at = t => { const q = t * Math.PI / 180; return [x + Math.cos(q) * a, y - Math.sin(q) * b]; };
+      if (o.dash) { const L = Math.abs(s1 - s0) * Math.PI / 180 * (Math.abs(a) + Math.abs(b)) / 2, n = Math.max(3, Math.round(L / 2.5)); for (let i = 0; i < n; i++) { const A = s0 + (s1 - s0) * i / n, D = (s1 - s0) / n * .6; B.path([at(A), at(A + D / 2), at(A + D)], ink, { j: .4, line: 2 }); } return; }
+      const n = Math.max(6, Math.round(Math.abs(s1 - s0) / 14)), P = []; for (let i = 0; i <= n; i++) P.push(at(s0 + (s1 - s0) * i / n)); B.path(P, ink, { j: 1.4 }); },
+    arrow(x1, y1, x2, y2, ink, L) { B.line(x1, y1, x2, y2, ink); B.head(x2, y2, Math.atan2(-(y2 - y1), x2 - x1), ink, L); },
+    head(x, y, an, ink, L = 1.6) { it.push(head(m(x), -m(y), an, cx, ink || B.def, m(L))); },
+    dot(x, y, ink, R = .35) { const a = m(R), X = m(x), Y = -m(y); it.push({ K: [[X - a, Y, 0], [X, Y + a, 0], [X + a, Y, 0], [X, Y - a, 0], [X - a, Y + a * .2, 0], [X + a * .3, Y, 0]], x: 0, y: 0, s: 1, line: 1, w: 1.5, ink: ink || B.def }); },
+    // размер надписи, мм: обычные слова и формулы в $…$
+    box(s, k = .85) { const o = []; let x = 0; for (const [i, q] of String(s).split('$').entries()) { if (!q.trim()) continue; const b = i % 2 ? mathBox(q, cx.W, r, cx.st, false) : lineBox(q, cx, 1); if (o.length) x += 60; o.push(...shift(b, x, 0)); x += b.w; } const b = boxOf(o.map(q => ({ ...q, x: q.x * k, y: q.y * k, s: q.s * k })), x * k); return { ...b, W: b.w * u, U: b.up * u, D: b.dn * u }; },
+    // al: 0 слева, .5 по центру, 1 справа; va: 0 — на линии, .5 — по середине строчной буквы
+    text(s, x, y, o = {}) { const b = o.box || B.box(s, o.k ?? .85); it.push(...shift(b, m(x) - b.w * (o.al || 0), -m(y) - (o.va ? 100 * (o.k ?? .85) * o.va : 0)).map(q => ({ ...q, ink: o.ink === 'pencil' ? undefined : o.ink }))); return b; },
+    // штриховка многоугольника параллельными линиями
+    hatch(P, ink, step = 1.8, an = 45) {
+      const c = Math.cos(an * Math.PI / 180), s = Math.sin(an * Math.PI / 180), Q = P.map(([x, y]) => [x * c - y * s, x * s + y * c]), ys = Q.map(q => q[1]), back = ([X, Y]) => [X * c + Y * s, -X * s + Y * c];
+      for (let y = Math.min(...ys) + step * .5; y < Math.max(...ys); y += step + r.n(step * .1)) { const X = []; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length]; if ((a[1] > y) !== (b[1] > y)) X.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } X.sort((a, b) => a - b); for (let i = 0; i + 1 < X.length; i += 2) if (X[i + 1] - X[i] > .5) B.line(...back([X[i] + .2, y]), ...back([X[i + 1] - .2, y]), ink); } },
+    bounds() { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const q of it) for (const p of q.K) { const X = q.x + p[0] * q.s, Y = q.y + p[1] * q.s; a = Math.min(a, X); b = Math.max(b, X); c = Math.min(c, Y); d = Math.max(d, Y); } return [a, b, c, d]; },
+    done(cap) { if (!it.length) return null; const [a, b, c, d] = B.bounds(); for (const q of it) { q.x -= a; q.y -= c; } return caption(it, b - a, d - c, cap, cx); }
+  };
+  return B;
+}
+const numsOf = s => (s.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+const CAPTION = /^(?:подпись|підпис|caption)\s*:\s*(.+)$/i;
+
+/* ───────────── объёмные тела: видимые рёбра сплошные, невидимые пунктиром ─────────────
+   Возвращают точки на листе (мм, y вверх от левого нижнего угла) и рисуют себя через put. */
+const SOLID = [['куб', /^(куб|cube)/, 1], ['параллелепипед', /^(паралл?елеп|брус|box)/, 3], ['призма', /^(призм|prism)/, 3], ['пирамида', /^(пирам|пірам|pyram)/, 2], ['тетраэдр', /^(тетра)/, 1], ['октаэдр', /^(окта)/, 1], ['цилиндр', /^(цилинд|циліндр|cylin)/, 2], ['конус', /^(конус|cone)/, 2], ['шар', /^(шар|сфер|куля|sphere|ball)/, 1], ['полушар', /^(полуш|полусф|півкул)/, 1]];
+function solid(B, word, n, o = {}) {
+  const cut = /^ус[еі]ч/.test(word) || o.cut, kind = o.kind || (SOLID.find(d => d[1].test(word)) || [])[0], ink = o.ink, pts = {}, X0 = o.x || 0, Y0 = o.y || 0, names = o.names || [];
+  const at = ([x, y]) => [X0 + x, Y0 - y], line = (a, b, hid) => (hid ? B.dash : B.line)(...at(a), ...at(b), ink), need = k => { for (let i = 0; i < k; i++) if (!(n[i] > 0)) throw Error(`«${word}» ждёт размеры: ${k}`); };
+  const label = (def, P) => { def.forEach((q, i) => { pts[names[i] || q] = at(P[i]); }); };
+  // выпуклый многогранник: V — вершины [x, y, глубина], F — грани
+  const hull = (V, F, kx, ky, def, extra = []) => {
+    const pr = ([x, y, z]) => [x + z * kx, y + z * ky], C = [0, 1, 2].map(i => V.reduce((s, v) => s + v[i], 0) / V.length), E = new Map();
+    for (const f of F) { const [a, b, c] = f.map(i => V[i]), u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]); let N = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; if (N.reduce((s, v, i) => s + v * (a[i] - C[i]), 0) < 0) N = N.map(v => -v); const vis = -N[0] * kx - N[1] * ky + N[2] < -1e-9; f.forEach((p, i) => { const q = f[(i + 1) % f.length], k = Math.min(p, q) + '-' + Math.max(p, q); E.set(k, E.get(k) || vis); }); }
+    const all = V.map(pr), x0 = Math.min(...all.map(p => p[0])), y0 = Math.min(...all.map(p => p[1])), P = all.map(([x, y]) => [x - (o.pin ? 0 : x0), y - (o.pin ? 0 : y0)]); for (const [k, vis] of [...E].sort((a, b) => b[1] - a[1])) { const [a, b] = k.split('-').map(Number); line(P[a], P[b], !vis); if (o.link) o.link(names[a] || def[a], names[b] || def[b]); }
+    label(def, P); return { pts, mid: extra.map(v => { const q = pr(v); return at([q[0] - (o.pin ? 0 : x0), q[1] - (o.pin ? 0 : y0)]); }) };
+  };
+  const box = (a, b, h, k = 1) => { const s = (1 - k) / 2, t = (x, z) => [a * (s + x * k), h, b * (s + z * k)]; return hull([[0, 0, 0], [0, 0, b], [a, 0, b], [a, 0, 0], t(0, 0), t(0, 1), t(1, 1), t(1, 0)], [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]], .38, .33, ['A', 'B', 'C', 'D', 'A1', 'B1', 'C1', 'D1'], [[a / 2, 0, b / 2], [a / 2, h, b / 2]]); };
+  const ring = (N, R, y) => { const a0 = { 3: 200, 4: 200, 5: 198, 6: 190 }[N] || 200; return Array.from({ length: N }, (_, i) => { const t = (a0 - i * 360 / N) * Math.PI / 180; return [R * Math.cos(t), y, R * Math.sin(t)]; }); }, rad = (N, side) => side / 2 / Math.sin(Math.PI / N);
+  const axis = (a, b, on) => { if (on) { B.dash(...a, ...b, ink); } };
+  let R;
+  if (kind === 'куб') { need(1); R = box(n[0], n[0], n[0]); }
+  else if (kind === 'параллелепипед') { need(3); R = box(n[0], n[1], n[2]); }
+  else if (kind === 'призма') { const N = Math.max(3, Math.min(12, Math.round(n[0]))); need(3); if (N === 4) R = box(n[1], n[1], n[2]); else { const q = rad(N, n[1]), V = [...ring(N, q, 0), ...ring(N, q, n[2])], I = Array.from({ length: N }, (_, i) => i); R = hull(V, [I, I.map(i => i + N), ...I.map(i => [i, (i + 1) % N, (i + 1) % N + N, i + N])], .1, .36, [...I.map(i => 'ABCDEFGHIJKL'[i]), ...I.map(i => 'ABCDEFGHIJKL'[i] + '1')], [[0, 0, 0], [0, n[2], 0]]); } }
+  else if (kind === 'пирамида' || kind === 'тетраэдр') {
+    if (kind === 'тетраэдр') { need(1); n = [3, n[0], n[0] * .816]; } else if (n.length < 3) n = [names.length > 3 ? names.length - 1 : 4, ...n]; need(3); const N = Math.max(3, Math.min(12, Math.round(n[0]))), I = Array.from({ length: N }, (_, i) => i), a = n[1], h = n[2], base = N === 4 ? [[0, 0, 0], [0, 0, a], [a, 0, a], [a, 0, 0]] : ring(N, rad(N, a), 0), c = N === 4 ? [a / 2, a / 2] : [0, 0], kx = N === 4 ? .38 : .1, ky = N === 4 ? .33 : .36;
+    if (cut) { const k = .5, top = base.map(([x, , z]) => [c[0] + (x - c[0]) * k, h, c[1] + (z - c[1]) * k]); R = hull([...base, ...top], [I, I.map(i => i + N), ...I.map(i => [i, (i + 1) % N, (i + 1) % N + N, i + N])], kx, ky, [...I.map(i => 'ABCDEFGHIJKL'[i]), ...I.map(i => 'ABCDEFGHIJKL'[i] + '1')], [[c[0], 0, c[1]], [c[0], h, c[1]]]); }
+    else { R = hull([[c[0], h, c[1]], ...base], [I.map(i => i + 1), ...I.map(i => [0, i + 1, (i + 1) % N + 1])], kx, ky, ['S', ...I.map(i => 'ABCDEFGHIJKL'[i])], [[c[0], 0, c[1]]]); if (/высот/.test(o.rest || '')) { const S = pts[names[0] || 'S']; axis(S, R.mid[0], true); pts.O = pts.O || R.mid[0]; } } }
+  else if (kind === 'октаэдр') { need(1); const a = n[0] / 2 * 1.414; R = hull([...ring(4, a, 0), [0, a, 0], [0, -a, 0]], [0, 1, 2, 3].flatMap(i => [[i, (i + 1) % 4, 4], [i, (i + 1) % 4, 5]]), .1, .3, ['A', 'B', 'C', 'D', 'S', 'S1']); }
+  else if (kind === 'цилиндр' || kind === 'конус') {
+    need(2); const q = n[0], q2 = cut ? (n.length > 2 ? n[1] : q * .5) : kind === 'конус' ? 0 : q, h = cut && n.length > 2 ? n[2] : n[1], e = .28, O = at([q, q * e]), T = at([q, q * e + h]); B.oval(...O, q, q * e, 180, 360, ink); B.oval(...O, q, q * e, 0, 180, ink, { dash: true }); if (q2) B.oval(...T, q2, q2 * e, 0, 360, ink); B.line(O[0] - q, O[1], T[0] - q2, T[1], ink); B.line(O[0] + q, O[1], T[0] + q2, T[1], ink);
+    pts[names[0] || (kind === 'конус' && !cut ? 'S' : 'O1')] = T; pts[names[1] || 'O'] = O; if (/ось|осью|высот|радиус/.test(o.rest || '')) { axis(T, O, true); if (/радиус/.test(o.rest)) B.dash(...O, O[0] + q, O[1], ink); B.dot(...O, ink); } }
+  else if (kind === 'шар' || kind === 'полушар') { need(1); const q = n[0], O = at([q, kind === 'шар' ? q : q * .28]); if (kind === 'шар') B.oval(...O, q, q, 0, 360, ink); else B.oval(...O, q, q, 0, 180, ink); B.oval(...O, q, q * .28, 180, 360, ink); B.oval(...O, q, q * .28, 0, 180, ink, { dash: true }); pts[names[0] || 'O'] = O; if (/радиус/.test(o.rest || '')) { B.dash(...O, O[0] + q, O[1], ink); B.dot(...O, ink); } }
+  else throw Error('не знаю тело «' + word + '»');
+  return pts;
+}
+
+/* ───────────── готовые рисунки: рамка 1×1, y вниз ───────────── */
+const DOODLES = {
+  'дом': b => { b.p([[.1, .45], [.1, 1], [.9, 1], [.9, .45]], 1); b.l([[0, .5], [.5, 0], [1, .5]]); b.p([[.42, 1], [.42, .66], [.62, .66], [.62, 1]]); b.p([[.2, .56], [.2, .74], [.36, .74], [.36, .56]], 1); b.l([[.28, .56], [.28, .74]]); b.l([[.72, .2], [.72, .06], [.82, .06], [.82, .32]]); },
+  'дерево': b => { b.c([[.44, 1], [.46, .75], [.44, .58]]); b.c([[.58, 1], [.56, .78], [.58, .58]]); b.c([[.5, .6], [.25, .66], [.06, .5], [.14, .3], [.3, .24], [.34, .06], [.6, .02], [.74, .16], [.92, .26], [.94, .48], [.76, .62], [.5, .6]]); },
+  'солнце': b => { b.o(.5, .5, .24); for (let i = 0; i < 8; i++) { const t = i * Math.PI / 4 + .2; b.l([[.5 + Math.cos(t) * .32, .5 + Math.sin(t) * .32], [.5 + Math.cos(t) * .5, .5 + Math.sin(t) * .5]]); } },
+  'облако': b => b.c([[.2, .8], [.04, .7], [.06, .5], [.22, .46], [.28, .26], [.5, .2], [.66, .36], [.86, .38], [.98, .56], [.9, .76], [.7, .82], [.45, .8], [.2, .8]]),
+  'человек': b => { b.o(.5, .14, .13); b.l([[.5, .27], [.5, .66]]); b.l([[.24, .5], [.5, .36], [.76, .5]]); b.l([[.3, 1], [.5, .66], [.7, 1]]); },
+  'сердце': b => b.c([[.5, .28, 1], [.36, .08], [.12, .1], [.04, .34], [.2, .62], [.5, .94, 1], [.8, .62], [.96, .34], [.88, .1], [.64, .08], [.5, .28]]),
+  'звезда': b => b.p(Array.from({ length: 10 }, (_, i) => { const t = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? .2 : .5; return [.5 + Math.cos(t) * q, .52 + Math.sin(t) * q]; }), 1),
+  'смайлик': b => { b.o(.5, .5, .46); b.d(.34, .38); b.d(.66, .38); b.c([[.26, .6], [.38, .74], [.5, .78], [.62, .74], [.74, .6]]); },
+  'цветок': b => { for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3; b.o(.5 + Math.cos(t) * .19, .28 + Math.sin(t) * .19, .1); } b.o(.5, .28, .09); b.c([[.5, .52], [.52, .76], [.5, 1]]); b.c([[.51, .82], [.68, .66], [.78, .7], [.68, .82], [.51, .84]]); },
+  'машина': b => { b.c([[.04, .72], [.02, .52, 1], [.22, .46], [.34, .24, 1], [.66, .24, 1], [.8, .46], [.98, .54], [.97, .72, 1], [.86, .72]]); b.l([[.4, .72], [.64, .72]]); b.l([[.04, .72], [.16, .72]]); b.o(.28, .74, .11); b.o(.75, .74, .11); b.l([[.5, .25], [.5, .46]]); b.l([[.26, .46], [.78, .46]]); },
+  'кот': b => { b.o(.5, .34, .24); b.l([[.3, .2], [.28, .02], [.42, .12]]); b.l([[.58, .12], [.72, .02], [.7, .2]]); b.d(.41, .31); b.d(.59, .31); b.l([[.47, .4], [.53, .4], [.5, .44], [.47, .4]]); b.c([[.32, .54], [.22, .8], [.3, 1], [.7, 1], [.78, .8], [.68, .54]]); b.c([[.74, .94], [.94, .9], [.96, .7], [.86, .62]]); b.l([[.2, .38], [.38, .4]]); b.l([[.62, .4], [.8, .38]]); },
+  'лампочка': b => { b.c([[.38, .7], [.36, .56], [.2, .4], [.24, .14], [.5, .02], [.76, .14], [.8, .4], [.64, .56], [.62, .7]]); b.l([[.38, .7], [.62, .7]]); b.l([[.39, .8], [.61, .8]]); b.l([[.42, .9], [.58, .9]]); b.c([[.44, .7], [.4, .44], [.5, .52], [.6, .44], [.56, .7]]); },
+  'колба': b => { b.l([[.38, .02], [.62, .02]]); b.c([[.42, .02], [.42, .36, 1], [.1, .9], [.16, 1], [.84, 1], [.9, .9], [.58, .36, 1], [.58, .02]]); b.c([[.24, .68], [.4, .72], [.6, .66], [.76, .68]]); b.o(.42, .84, .04); b.o(.6, .8, .03); },
+  'галочка': b => b.l([[.05, .55], [.36, .95], [.98, .05]]), 'крест': b => { b.l([[.05, .05], [.95, .95]]); b.l([[.95, .05], [.05, .95]]); }
+};
+function doodle(B, name, x, y, s, ink) { const X = v => x + v * s, Y = v => y + v * s; DOODLES[name]({ l: P => B.path(P.map(([a, b]) => [X(a), Y(b), 1]), ink, { j: .8 }), p: (P, closed) => B.poly(P.map(([a, b]) => [X(a), Y(b)]), ink, { open: !closed }), c: P => B.path(P.map(([a, b, c]) => [X(a), Y(b), c]), ink, { j: 1.2 }), o: (a, b, q) => B.oval(X(a), Y(b), q * s, q * s, 0, 360, ink), d: (a, b) => B.dot(X(a), Y(b), ink, Math.max(.35, s * .02)) }); }
+
+/* ───────────── блок «рисунок»: фигуры по координатам, y вниз ───────────── */
+const DRAW = [['линия', /^(лин|лін|ломан|ламан|line)/, 4], ['пунктир', /^(пункт|dash)/, 4], ['стрелка', /^(стрел|стріл|arrow)/, 4], ['круг', /^(круг|коло|окруж|circle)/, 3], ['эллипс', /^(эллипс|еліпс|овал|ellipse)/, 4], ['дуга', /^(дуга|arc)/, 3], ['прямоугольник', /^(прямоуг|прямок|прям|rect)/, 4], ['квадрат', /^(квадрат|square)/, 3], ['треугольник', /^(треуг|трикут|triang)/, 6], ['многоугольник', /^(многоуг|багатокут|polygon)/, 6], ['кривая', /^(крив|curve)/, 4], ['штриховка', /^(штрих|hatch)/, 4], ['закрасить', /^(закрас|заливк|зафарб|fill)/, 6], ['точка', /^(точка|крапка|point)/, 2], ['пружина', /^(пруж|spring)/, 4], ['волна', /^(волн|хвил|wave)/, 4], ['размер', /^(размер|розмір|dim)/, 4], ['текст', /^(текст|надпис|напис|text)/, 2]];
+// «;» разделяет фигуры, но в подписи может быть просто точкой с запятой
+const known = w => DRAW.some(d => d[1].test(w)) || SOLID.some(d => d[1].test(w)) || /^(ус[еі]ч|подпись|підпис|цвет|колір)/.test(w) || Object.keys(DOODLES).some(k => w.startsWith(k.slice(0, Math.max(3, k.length - 1))));
+const splitFigs = l => { const o = []; for (const q of l.split(';')) { const w = (/^\s*(\S+)/.exec(q) || [])[1]; if (o.length && !(w && known(w.toLowerCase()))) o[o.length - 1] += ';' + q; else o.push(q); } return o; };
+// одна фигура строкой: «круг 30,20 8 | красным»
+function drawStmt(B, L, ic) {
+  const { r } = B;
+  const c = /^\S+/.exec(L)[0].toLowerCase(), rest = L.slice(c.length), n = numsOf(rest), ink = ic || B.def, D = DRAW.find(d => d[1].test(c)), S = SOLID.find(d => d[1].test(c)) || (/^ус[еі]ч/.test(c) ? [] : null), Z = Object.keys(DOODLES).find(k => c.startsWith(k.slice(0, Math.max(3, k.length - 1)))), pts = () => { const P = []; for (let i = 0; i + 1 < n.length; i += 2) P.push([n[i], n[i + 1]]); return P; };
+  if (S) { if (n.length < 3) throw Error(`«${c}» ждёт место x,y и размеры`); const w = /^ус/.test(c) ? rest.trim().split(/\s+/)[0].toLowerCase() : c; solid(B, w, n.slice(2), { x: n[0], y: n[1], ink, rest, cut: /^ус/.test(c) }); return; }
+  if (Z && !D) { if (n.length < 2) throw Error(`«${Z}» ждёт место x,y и размер`); doodle(B, Z, n[0], n[1], n[2] || 20, ink); return; }
+  if (!D) throw Error(`не знаю слово «${c}»`); if (n.length < D[2]) throw Error(`«${D[0]}» ждёт чисел: ${D[2]}, а их ${n.length}`);
+  switch (D[0]) {
+    case 'линия': B.poly(pts(), ink, { open: true }); break; case 'пунктир': B.poly(pts(), ink, { open: true, dash: true }); break;
+    case 'стрелка': { const P = pts(); for (let i = 0; i + 2 < P.length; i++) B.line(...P[i], ...P[i + 1], ink); B.arrow(...P[P.length - 2], ...P[P.length - 1], ink); break; }
+    case 'круг': B.oval(n[0], n[1], n[2], n[2], 0, 360, ink); break; case 'эллипс': B.oval(n[0], n[1], n[2], n[3], 0, 360, ink); break; case 'дуга': B.oval(n[0], n[1], n[2], n[2], n[3] || 0, n[4] ?? 90, ink); break;
+    case 'прямоугольник': B.poly([[n[0], n[1]], [n[0] + n[2], n[1]], [n[0] + n[2], n[1] + n[3]], [n[0], n[1] + n[3]]], ink); break; case 'квадрат': B.poly([[n[0], n[1]], [n[0] + n[2], n[1]], [n[0] + n[2], n[1] + n[2]], [n[0], n[1] + n[2]]], ink); break;
+    case 'треугольник': case 'многоугольник': B.poly(pts(), ink); break; case 'кривая': B.path(pts(), ink, { j: 1.2 }); break;
+    case 'штриховка': if (n.length >= 6) B.hatch(pts(), ink); else B.hatch([[n[0], n[1]], [n[0] + n[2], n[1]], [n[0] + n[2], n[1] + n[3]], [n[0], n[1] + n[3]]], ink); break; case 'закрасить': B.hatch(pts(), ink, .7, 38); break;
+    case 'точка': B.dot(n[0], n[1], ink); break;
+    case 'пружина': case 'волна': { const [a, b, c2, d] = n, L2 = Math.hypot(c2 - a, d - b) || 1, ux = (c2 - a) / L2, uy = (d - b) / L2, w = D[0] === 'волна', k = Math.max(3, Math.round(L2 / (w ? 6 : 3.4))), q = n[4] || (w ? 2 : 2.6), P = [[a, b]], st = w ? 0 : 2.5; if (!w) P.push([a + ux * st, b + uy * st, 1]); for (let i = 0; i < k * 2; i++) { const t = st + (L2 - 2 * st) * (i + .5) / (k * 2), s = i % 2 ? q : -q; P.push([a + ux * t - uy * s, b + uy * t + ux * s, w ? 0 : 1]); } if (!w) P.push([c2 - ux * st, d - uy * st, 1]); P.push([c2, d]); B.path(P, ink, { j: .7 }); break; }
+    case 'размер': { const [a, b, c2, d] = n, an = Math.atan2(-(d - b), c2 - a), s = rest.replace(/^\s*(?:-?[\d.]+\s*,\s*-?[\d.]+\s*){2}/, '').trim() || String(Math.round(Math.hypot(c2 - a, d - b))); B.arrow(a, b, c2, d, ink, 1.4); B.head(a, b, an + Math.PI, ink, 1.4); const vert = Math.abs(d - b) > Math.abs(c2 - a); B.text(s, (a + c2) / 2 + (vert ? 1.2 : 0), (b + d) / 2 - (vert ? 0 : 1), { al: vert ? 0 : .5, va: vert ? .5 : 0, k: .75, ink }); break; }
+    case 'текст': B.text(rest.replace(/^\s*-?[\d.]+\s*,\s*-?[\d.]+\s*/, '').replace(/^["«]|["»]$/g, ''), n[0], n[1], { ink }); break;
+  }
+}
+function figDraw(src, cx) {
+  const B = board(cx, 'pencil'); let cap = '';
+  for (const L0 of src.flatMap(splitFigs)) { const [L, ic] = inkTail(L0); if (!L) continue; let m; if ((m = CAPTION.exec(L))) { cap = m[1]; continue; } if ((m = /^(?:цвет|колір)\s*:?\s*(\S+)$/i.exec(L))) { B.def = inkByWord(m[1]) || B.def; continue; } drawStmt(B, L, ic); }
+  return B.done(cap);
+}
+FIGS.draw = figDraw;
+
+// ── src/06b-geometry.js
+/* ───────────── блок «геометрия»: точки с именами, построения, обозначения, объёмные тела ─────────────
+   Размеры в миллиметрах, y вверх. Точки ставятся сами, если фигура названа с размерами. */
+const PT = /[A-ZА-ЯЁІ](?:[0-9₀-₉]+|['′])*/gu, LOOK = { А: 'A', В: 'B', С: 'C', Е: 'E', Н: 'H', К: 'K', М: 'M', О: 'O', Р: 'P', Т: 'T', Х: 'X', І: 'I' };
+const ptName = s => [...s].map(c => LOOK[c] || (/[₀-₉]/.test(c) ? String('₀₁₂₃₄₅₆₇₈₉'.indexOf(c)) : c === '′' ? "'" : c)).join(''), ptTex = s => '$' + s.replace(/(\d+)/, '_{$1}') + '$';
+function figGeom(src, cx) {
+  const B = board(cx, cx.st.pen === 'pencil' ? 'pencil' : undefined), P = new Map(), near = new Map(), hide = new Set(), circ = new Map(), tri = []; let cap = '', ticks = 0, arcs = 0, far = 0, shown = new Set(), done = new Set();
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k], len = a => Math.hypot(...a), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l]; }, mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], perp = a => [-a[1], a[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+  const get = n => { const p = P.get(n); if (!p) throw Error(`точка ${n} не задана`); return p; }, set = (n, p, show = true) => { P.set(n, p); if (show) shown.add(n); return p; }, link = (a, b) => { for (const [x, y] of [[a, b], [b, a]]) { if (!near.has(x)) near.set(x, []); near.get(x).push(y); } };
+  const y = p => [p[0], -p[1]], L = (a, b, ink, dash) => (dash ? B.dash : B.line)(...y(a), ...y(b), ink);
+  const edge = (a, b, ink, dash) => { const k = [a, b].sort().join(); link(a, b); if (done.has(k)) return; done.add(k); L(get(a), get(b), ink, dash); };
+  const ring = (N, ink) => { for (let i = 0; i < N.length; i++) edge(N[i], N[(i + 1) % N.length], ink); if (N.length === 3) tri.push(N); };
+  const foot = (p, a, b) => { const d = sub(b, a); return add(a, d, dot(sub(p, a), d) / dot(d, d)); }, cross = (a, b, c, d) => { const u = sub(b, a), v = sub(d, c), q = u[0] * v[1] - u[1] * v[0]; if (Math.abs(q) < 1e-9) throw Error('прямые не пересекаются'); const w = sub(c, a); return add(a, u, (w[0] * v[1] - w[1] * v[0]) / q); };
+  const deg = v => Math.atan2(v[1], v[0]) * 180 / Math.PI;
+  const angle = (A, O, C, o = {}) => { const a = sub(A, O), c = sub(C, O); let t0 = deg(a), d = ((deg(c) - t0) % 360 + 540) % 360 - 180; if (d < 0) { t0 += d; d = -d; } const R = Math.min(5.5, len(a) * .4, len(c) * .4) * (d < 35 ? 1.35 : 1);
+    if (o.right) { const q = R * .55, u = unit(a), v = unit(c), p1 = add(O, u, q), p2 = add(p1, v, q), p3 = add(O, v, q); B.path([[...y(p1), 1], [...y(p2), 1], [...y(p3), 1]], o.ink, { j: .5 }); }
+    else for (let k = 0; k < (o.n || 1); k++) B.oval(...y(O), R + k * 1.1, R + k * 1.1, t0, t0 + d, o.ink);
+    if (o.text) { const t = (t0 + d / 2) * Math.PI / 180, b = B.box(o.text, .7), q = R + (o.n || 1) * 1.1 + 1.2 + Math.abs(Math.cos(t)) * b.W * .5 + Math.abs(Math.sin(t)) * 1; B.text(o.text, O[0] + Math.cos(t) * q, -(O[1] + Math.sin(t) * q), { box: b, k: .7, al: .5, va: .5, ink: o.ink }); } };
+  const tick = (a, b, n, ink) => { const c = mix(a, b, .5), u = unit(sub(b, a)), v = perp(u); for (let i = 0; i < n; i++) { const q = add(c, u, (i - (n - 1) / 2) * 1.1); L(add(q, v, 1.3), add(q, v, -1.3), ink); } };
+  const center = () => { const v = [...P.values()]; return v.reduce((s, p) => add(s, p, 1 / v.length), [0, 0]); };
+  const side = (a, b, text, ink) => { const c = mix(a, b, .5), v = perp(unit(sub(b, a))), s = dot(sub(c, center()), v) < 0 ? -1 : 1, k = B.box(text, .75), q = 1.4 + Math.abs(v[0]) * k.W * .5 + Math.abs(v[1]) * 1.3; B.text(text, c[0] + v[0] * s * q, -(c[1] + v[1] * s * q), { box: k, k: .75, al: .5, va: .5, ink }); };
+  const base = (n, o) => { const t = [...tri].reverse().find(t => t.includes(n)); if (o.length >= 2) return o.slice(0, 2); if (!t) throw Error(`к какой стороне? Напишите, например: высота ${n}H к AB`); return t.filter(q => q !== n); };
+  const need = (n, k, w) => { if (n.length < k) throw Error(`«${w}» ждёт чисел: ${k}, а их ${n.length}`); };
+  const shape = (N, W) => { N.forEach((q, i) => { if (!P.has(q)) set(q, add(W[i], [far, 0])); }); };
+  for (const L0 of src.flatMap(l => CAPTION.test(l) ? [l] : l.split(';'))) {
+    const [T0, ink] = inkTail(L0); if (!T0) continue; let m; if ((m = CAPTION.exec(T0))) { cap = m[1]; continue; } if ((m = /^(?:цвет|колір)\s*:?\s*(\S+)$/i.exec(T0))) { B.def = inkByWord(m[1]) || B.def; continue; }
+    if ((m = /^([A-ZА-ЯІ](?:[0-9₀-₉]+|['′])*)\s*[=:(]?\s*\(?\s*(-?[\d.]+)\s*[,;]\s*(-?[\d.]+)\s*\)?$/u.exec(T0))) { set(ptName(m[1]), [+m[2], +m[3]]); continue; }
+    const colon = T0.indexOf(':'), eq = /^(отрез|сторон|відріз|угол|кут|радиус|радіус)/i.test(T0) ? T0.search(/[=:]/) : -1, head0 = eq > 0 ? T0.slice(0, eq) : T0, label = eq > 0 ? T0.slice(eq + 1).trim() : '', w = /^\S+/.exec(T0)[0].toLowerCase(), t = head0.toLowerCase(), N = (head0.replace(/^\S+/, q => /^[A-ZА-ЯІ][0-9]*[A-ZА-ЯІ]/u.test(q) ? q : '').match(PT) || []).map(ptName), n = numsOf(head0.replace(PT, ' ')), it0 = B.now;
+    const all = k => N.length >= k && N.every(q => P.has(q));
+    if (SOLID.some(d => d[1].test(w)) || /^(ус[еі]ч|правильн\S*\s+(призм|пирам))/.test(t)) {
+      const words = t.split(/\s+/), k = words.find(q => SOLID.some(d => d[1].test(q))), pos = /\sв\s+(-?[\d.]+)\s*,\s*(-?[\d.]+)/.exec(t), nn = pos ? numsOf(head0.replace(pos[0], ' ').replace(/\sв\s.*$/, '').replace(PT, ' ')) : n; if (!k) throw Error('какое тело? куб, призма, пирамида, цилиндр, конус, шар');
+      const Q = solid(B, k, nn, { link, names: N, ink, rest: t, cut: /ус[еі]ч/.test(t), x: pos ? +pos[1] : far, y: pos ? -pos[2] : 0 }); let mx = far; for (const q in Q) if (!P.has(q) || N.includes(q)) set(q, [Q[q][0], -Q[q][1]], N.includes(q)); for (const q of B.it.slice(it0)) for (const p of q.K) mx = Math.max(mx, (q.x + p[0] * q.s) * cx.u); far = mx + 9; continue; }
+    if (/^(точка|крапка)/.test(w)) { if (N.length >= 3) { const r = /(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)/.exec(T0), k = r ? +r[1] / (+r[1] + +r[2]) : .5; set(N[0], mix(get(N[1]), get(N[2]), k)); link(N[0], N[1]); link(N[0], N[2]); B.dot(...y(P.get(N[0])), ink); } else if (n.length >= 2) { set(N[0], [n[0], n[1]]); B.dot(n[0], -n[1], ink); } else B.dot(...y(get(N[0])), ink); }
+    else if (/^серед/.test(w)) { set(N[0], mix(get(N[1]), get(N[2]), .5)); B.dot(...y(P.get(N[0])), ink); link(N[0], N[1]); }
+    else if (/треуг|трикут/.test(t)) { if (N.length !== 3) throw Error('треугольник ждёт три точки, например ABC'); const eqS = /равност|рівност/.test(t), iso = /равноб|рівноб/.test(t), rt = /прямоуг|прямок/.test(t);
+      if (!all(3)) { if (rt) { const a = n[0] || 45, b = n[1] || 32; shape([N[2], N[0], N[1]], [[0, 0], [0, b], [a, 0]]); } else if (eqS) { const a = n[0] || 45; shape(N, [[0, 0], [a / 2, a * .866], [a, 0]]); } else if (iso) { const a = n[0] || 40, h = n[1] || 45; shape(N, [[0, 0], [a / 2, h], [a, 0]]); } else { const [a, b, c] = n.length >= 3 ? n : [40, 48, 56]; if (a + b <= c || b + c <= a || a + c <= b) throw Error('такого треугольника не бывает'); const x = (a * a + c * c - b * b) / (2 * c); shape(N, [[0, 0], [x, Math.sqrt(Math.max(0, a * a - x * x))], [c, 0]]); } }
+      ring(N, ink); if (rt) angle(get(N[0]), get(N[2]), get(N[1]), { right: true, ink }); if (eqS) { ticks++; ring(N); for (let i = 0; i < 3; i++) tick(get(N[i]), get(N[(i + 1) % 3]), ticks, ink); } if (iso) { ticks++; tick(get(N[0]), get(N[1]), ticks, ink); tick(get(N[1]), get(N[2]), ticks, ink); } }
+    else if (/^(квадрат|прямоуг|прямок|паралл?елогр|ромб|трапец|четыр|чотир|многоуг|багатокут|пятиуг|шестиуг|восьмиуг|правильн|п.ятикут)/.test(w)) {
+      const reg = /пят|п.ят/.test(t) ? 5 : /шест|шіст/.test(t) ? 6 : /восьм/.test(t) ? 8 : /семи/.test(t) ? 7 : 0;
+      if (!all(3)) { let W; if (/^квадрат/.test(w)) { const a = n[0] || 35; W = [[0, 0], [0, a], [a, a], [a, 0]]; } else if (/^прям/.test(w)) { const a = n[0] || 50, b = n[1] || 30; W = [[0, 0], [0, b], [a, b], [a, 0]]; } else if (/^парал/.test(w)) { const a = n[0] || 45, b = n[1] || 28, q = (n[2] || 60) * Math.PI / 180; W = [[0, 0], [b * Math.cos(q), b * Math.sin(q)], [a + b * Math.cos(q), b * Math.sin(q)], [a, 0]]; } else if (/^ромб/.test(w)) { const a = n[0] || 50, b = n[1] || 32; W = [[0, b / 2], [a / 2, b], [a, b / 2], [a / 2, 0]]; } else if (/^трап/.test(w)) { const a = n[0] || 55, b = n[1] || 30, h = n[2] || 28, s = (a - b) * .4; W = [[0, 0], [s, h], [s + b, h], [a, 0]]; } else { const k = reg || N.length || Math.round(n[0]) || 5, q = (reg || N.length ? n[0] : n[1]) || 22, R = q / 2 / Math.sin(Math.PI / k); W = Array.from({ length: k }, (_, i) => { const a = -Math.PI / 2 - Math.PI / k - i * 2 * Math.PI / k; return [R + R * Math.cos(a), R + R * Math.sin(a)]; }); }
+        if (!N.length) { const hid = W.map((_, i) => '\u0001' + it0 + '.' + i); W.forEach((p, i) => set(hid[i], add(p, [far, 0]), false)); ring(hid, ink); } else { if (N.length !== W.length) throw Error(`у этой фигуры точек: ${W.length}`); shape(N, W); ring(N, ink); } } else ring(N, ink); }
+    else if (/^(окруж|коло|круг)/.test(w)) { const O = N[0] || 'O'; if (!P.has(O)) set(O, [far + (n[0] || 20), n[0] || 20], N.length > 0); const R = N.length > 1 ? len(sub(get(N[1]), get(O))) : n[0] || 20; circ.set(O, R); B.oval(...y(get(O)), R, R, 0, 360, ink); if (shown.has(O)) B.dot(...y(get(O)), ink); }
+    else if (/^(вписан|описан)/.test(w)) { const V = N.slice(0, 3).map(get), [a, b, c] = [len(sub(V[1], V[2])), len(sub(V[0], V[2])), len(sub(V[0], V[1]))]; let O, R; if (/^впис/.test(w)) { const p = a + b + c; O = [0, 1].map(i => (a * V[0][i] + b * V[1][i] + c * V[2][i]) / p); R = len(sub(O, foot(O, V[0], V[1]))); } else { const m1 = mix(V[0], V[1], .5), m2 = mix(V[1], V[2], .5); O = cross(m1, add(m1, perp(sub(V[1], V[0]))), m2, add(m2, perp(sub(V[2], V[1])))); R = len(sub(O, V[0])); } if (N[3]) { set(N[3], O); B.dot(...y(O), ink); circ.set(N[3], R); } B.oval(...y(O), R, R, 0, 360, ink); }
+    else if (/^(радиус|радіус)/.test(w)) { edge(N[0], N[1] || N[0], ink); if (label) side(get(N[0]), get(N[1]), label, ink); }
+    else if (/^(касат|дотич)/.test(w)) { const A = get(N[0]), O = get(N[N.length - 1]), R = circ.get(N[N.length - 1]), d = len(sub(O, A)); if (!R || d <= R) throw Error('касательная: точка снаружи и окружность, например: касательная AT O'); const q = Math.acos(R / d), b = Math.atan2(A[1] - O[1], A[0] - O[0]), K = [O[0] + R * Math.cos(b + q), O[1] + R * Math.sin(b + q)]; if (N.length > 2) set(N[1], K); L(A, add(K, unit(sub(K, A)), 8), ink); B.dot(...y(K), ink); }
+    else if (/^(отрез|сторон|відріз|хорд|диагон|діагон|диаметр|діаметр)/.test(w)) { edge(N[0], N[1], ink); if (label) side(get(N[0]), get(N[1]), label, ink); }
+    else if (/^(прямая|пряма$|пряма\s)/.test(w)) { const a = get(N[0]), b = get(N[1]), u = unit(sub(b, a)); L(add(a, u, -9), add(b, u, 9), ink); link(N[0], N[1]); B.dot(...y(a), ink); B.dot(...y(b), ink); }
+    else if (/^(луч|промін)/.test(w)) { const a = get(N[0]), b = get(N[1]); L(a, add(b, unit(sub(b, a)), 9), ink); link(N[0], N[1]); B.dot(...y(a), ink); }
+    else if (/^(вектор|стрел|стріл)/.test(w)) { const a = get(N[0]), b = get(N[1]); B.arrow(...y(a), ...y(b), ink); link(N[0], N[1]); }
+    else if (/^пункт/.test(w)) edge(N[0], N[1], ink, true);
+    else if (/^(высот|висот|медиан|медіан|биссек|бісек)/.test(w)) { const [c, h] = N, [a, b] = base(c, N.slice(2)), A = get(a), D = get(b), C = get(c); let H; if (/^(высот|висот)/.test(w)) { H = foot(C, A, D); const t = dot(sub(H, A), sub(D, A)) / dot(sub(D, A), sub(D, A)); if (t < 0) L(A, H, ink, true); if (t > 1) L(D, H, ink, true); } else if (/^мед/.test(w)) H = mix(A, D, .5); else { const p = len(sub(A, C)), q = len(sub(D, C)); H = mix(A, D, p / (p + q)); }
+      if (h) set(h, H); if (h) { edge(c, h, ink); link(h, a); link(h, b); } else L(C, H, ink); if (/^(высот|висот)/.test(w)) angle(C, H, len(sub(A, H)) > len(sub(D, H)) ? A : D, { right: true, ink }); else if (/^мед/.test(w)) { ticks++; tick(A, H, ticks, ink); tick(H, D, ticks, ink); } else { arcs++; angle(A, C, H, { n: arcs, ink }); angle(H, C, D, { n: arcs, ink }); } }
+    else if (/^перес|^перет/.test(w)) { set(N[0], cross(...N.slice(1, 5).map(get))); B.dot(...y(P.get(N[0])), ink); for (const q of N.slice(1, 5)) link(N[0], q); }
+    else if (/^(прямой|прямий)/.test(w)) angle(...N.slice(0, 3).map(get), { right: true, ink });
+    else if (/^(угол|кут|двойн|тройн|подвійн)/.test(w)) { const d = /(\d+(?:[.,]\d+)?)\s*°?\s*$/.exec(head0.replace(PT, ' ').trim()), tx = label || (d ? d[1] + '°' : ''); if (N.length < 3) throw Error('угол ждёт три точки, например: угол ABC = 60°'); if (/^90°?$/.test(tx)) angle(...N.slice(0, 3).map(get), { right: true, ink }); else angle(...N.slice(0, 3).map(get), { n: /двойн|подвій/.test(t) ? 2 : /тройн/.test(t) ? 3 : 1, text: tx, ink }); }
+    else if (/^(равны|рівні|равные)/.test(w)) { if (/угл|кут/.test(t)) { arcs++; for (let i = 0; i + 2 < N.length; i += 3) angle(...N.slice(i, i + 3).map(get), { n: arcs, ink }); } else { ticks++; for (let i = 0; i + 1 < N.length; i += 2) tick(get(N[i]), get(N[i + 1]), ticks, ink); } }
+    else if (/^паралл?ел/.test(w)) for (let i = 0; i + 1 < N.length; i += 2) { const a = get(N[i]), b = get(N[i + 1]), k = dot(sub(b, a), sub(get(N[1]), get(N[0]))) < 0 ? -1 : 1, c = add(mix(a, b, .5), unit(sub(b, a)), k * 1.2); B.head(...y(c), Math.atan2((b[1] - a[1]) * k, (b[0] - a[0]) * k), ink, 2); }
+    else if (/^(закрас|штрих|зафарб|сечен|переріз)/.test(w)) { const Q = N.map(q => y(get(q))); if (/^(сеч|пер)/.test(w)) for (let i = 0; i < N.length; i++) edge(N[i], N[(i + 1) % N.length], ink); B.hatch(Q, ink, /^закр|^заф/.test(w) ? 1 : 1.8); }
+    else if (/^(оси|осі)/.test(w)) { const a = n[0] || 40, b = n[1] || 30, c = n.length > 2 ? n[2] : 8; B.arrow(-c, 0, a, 0, ink); B.arrow(0, c, 0, -b, ink); B.text('x', a - 1, 4, { k: .8, ink }); B.text('y', -4, -b + 2, { k: .8, ink }); }
+    else if (/^(надпис|напис|текст)/.test(w)) { need(n, 2, w); B.text(T0.replace(/^\S+\s*-?[\d.]+\s*,\s*-?[\d.]+\s*/, ''), n[0], -n[1], { ink }); }
+    else throw Error(`не знаю слово «${w}»`);
+    far = Math.max(far, 0);
+  }
+  // буквы у точек: в самом широком просвете между линиями, лучше наружу
+  const C = center(); for (const q of shown) { const p = P.get(q), nb = (near.get(q) || []).filter(k => P.has(k)).map(k => { const d = sub(P.get(k), p); return Math.atan2(d[1], d[0]); }), o = unit(sub(p, C)); let best = -9, v = [-.6, .8];
+    for (let i = 0; i < 24; i++) { const t = i * Math.PI / 12, d = [Math.cos(t), Math.sin(t)], g = nb.reduce((m, a) => Math.min(m, Math.abs(((t - a) * 180 / Math.PI % 360 + 540) % 360 - 180)), 90), k = g / 90 + .4 * dot(d, o); if (k > best) { best = k; v = d; } }
+    const b = B.box(ptTex(q), .85); B.text('', p[0] + v[0] * (1.6 + b.W * .5), -(p[1] + v[1] * 3.1), { box: b, k: .85, al: .5, va: .62 }); }
+  return B.done(cap);
+}
+FIGS.geom = figGeom;
 
 // ── src/07-layout.js
 /* ───────────── бумага ─────────────
@@ -1996,6 +2169,38 @@ $$a=g(\\sin\\alpha-\\mu\\cos\\alpha)\\approx 4\\ \\text{м/с}^2$$
 | Вакуоль | крупная | мелкие |
 
 Українською теж працює: клітина — одиниця життя.
+`,
+'Геометрия: треугольник и куб': `# Задача 1
+
+**Дано:** $\\triangle ABC$, $\\angle C=90^\\circ$, $CH$ — высота. Найти $CH$.
+
+\`\`\`геометрия
+прямоугольный треугольник ABC 52 36
+высота CH
+отрезок AB = c
+отрезок BC = a
+угол ABC = $\\beta$
+\`\`\`
+
+$$CH=a\\sin\\beta=\\frac{ab}{c}$$
+
+# Задача 2
+
+Построить сечение куба плоскостью $AB_1C$.
+
+\`\`\`геометрия
+куб ABCDA1B1C1D1 30
+сечение A B1 C | красным
+\`\`\`
+
+Все стороны сечения — диагонали граней, поэтому треугольник __равносторонний__. [[доказать!]]
+
+\`\`\`геометрия
+пирамида SABCD 24 30 с высотой
+цилиндр 10 26 с осью
+конус 11 28 с высотой
+шар 12 с радиусом
+\`\`\`
 `,
 'Обычное письмо': `Привет! Это обычный печатный текст, который программа переписала от руки. Шрифта здесь нет: каждая буква построена как движение пера, поэтому две одинаковые никогда не совпадают.
 Вчера ходил в магазин, купил 3 кг картошки, молоко и хлеб. Дома было тихо, за окном шёл мокрый снег. Поставил чайник, сел у стола и написал это письмо. Если дойдёт быстро, ответь до ~~четверга~~ пятницы, пожалуйста.
