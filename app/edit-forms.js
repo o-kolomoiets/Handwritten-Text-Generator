@@ -1,7 +1,7 @@
 /* ───────────── формы: график, таблица, схема, чертёж. Сверху — как выйдет от руки ───────────── */
 const inkSel = (v, cls = '') => `<select class="${cls}" aria-label="Цвет">${[['', 'ручкой'], ...Object.entries(INKW).filter(([k]) => k !== 'blue' || v === 'blue')].map(([k, t]) => `<option value="${k}"${k === (v || '') ? ' selected' : ''}>${t}</option>`).join('')}</select>`, tailOf = v => v ? ' | ' + INKW[v] : '';
 // общий просмотр: ошибку показываем словами, старую картинку не стираем
-function liveView(box, kind, text) { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => { try { const s = text(), e = kind ? figError(kind, s.split('\n'), edWriter(), edSt()) : ''; edSay(e && s.trim() ? 'Не получается: ' + e : ''); if (e) { box.classList.add('old'); return; } box.classList.remove('old'); const P = previewSvg(kind ? fenceOf(kind, s) : s, edWriter(), edSt()); box.innerHTML = P.svg; const g = box.querySelector('svg'); if (g) g.style.width = `min(100%, ${(P.w * 5).toFixed(0)}px)`; } catch (x) { edSay(''); } }, 90); }; }
+function liveView(box, kind, text) { let t = 0; return () => { clearTimeout(t); t = setTimeout(() => { if (!box.isConnected) return; try { const s = text(), e = kind ? figError(kind, s.split('\n'), edWriter(), edSt()) : ''; edSay(e && s.trim() ? 'Не получается: ' + e : ''); if (e) { box.classList.add('old'); return; } box.classList.remove('old'); const P = previewSvg(kind ? fenceOf(kind, s) : s, edWriter(), edSt()); box.innerHTML = P.svg; const g = box.querySelector('svg'); if (g) g.style.width = `min(100%, ${(P.w * 5).toFixed(0)}px)`; } catch (x) { edSay(''); } }, 90); }; }
 
 EDS.graph = {
   title: 'График', fence: 'график',

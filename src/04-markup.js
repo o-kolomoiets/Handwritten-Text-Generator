@@ -23,6 +23,8 @@ function parseInline(src, style = {}) {
   flush(); return out;
 }
 
+// картинка: ![подпись](имя) или ![подпись|90](имя), число — ширина в миллиметрах
+const PIC_LINE = /^!\[([^\]]*)\]\(([^)]+)\)$/, picOf = m => { const [, a, b] = /^(.*?)(?:\|\s*(\d+(?:[.,]\d+)?)\s*(?:мм|mm)?)?$/.exec(m[1]); return { cap: a.trim(), name: m[2].trim(), w: b ? Math.max(8, Math.min(260, +b.replace(',', '.'))) : 0 }; };
 function parseMarkup(text) {
   const L = text.replace(/\r/g, '').replace(/\t/g, '  ').split('\n'), out = []; _run = 0;
   const block = (i, stop, into) => {
@@ -36,10 +38,12 @@ function parseMarkup(text) {
       if (/^={3,}$/.test(t)) { into.push({ t: 'break' }); continue; }
       if (/^(-{3,}|\*{3,}|—{3,})$/.test(t)) { into.push({ t: 'rule' }); continue; }
       if ((m = /^\$\$(.*)$/.exec(t))) { let b = m[1]; if (/\$\$$/.test(b) && b.length > 1) b = b.replace(/\$\$$/, ''); else { while (++i < L.length && !/\$\$\s*$/.test(L[i])) b += ' ' + L[i]; if (i < L.length) b += ' ' + L[i].replace(/\$\$\s*$/, ''); } into.push({ t: 'math', s: b.trim() }); continue; }
+      if ((m = PIC_LINE.exec(t))) { const q = picOf(m); into.push({ t: 'fig', kind: 'pic', ...q, src: [] }); continue; }
       if (/^\|.*\|$/.test(t)) { const rows = []; let head = false; while (i < L.length && /^\|.*\|$/.test(L[i].trim())) { const cells = splitCells(L[i].trim()); if (cells.every(c => /^:?-{2,}:?$/.test(c.trim()))) head = rows.length === 1; else rows.push(cells.map(c => parseInline(c.trim()))); i++; } i--; into.push({ t: 'table', rows, head }); continue; }
       if ((m = /^>>\s*(.+)$/.exec(t))) { into.push({ t: 'par', align: 'right', c: parseInline(m[1]) }); continue; }
       if ((m = /^><\s*(.+)$/.exec(t))) { into.push({ t: 'par', align: 'center', c: parseInline(m[1]) }); continue; }
       if ((m = /^>\s*(.+)$/.exec(t))) { const b = [m[1]]; while (i + 1 < L.length && /^>\s*[^>\s<]/.test(L[i + 1].trim())) b.push(L[++i].trim().replace(/^>\s*/, '')); into.push({ t: 'quote', c: parseInline(b.join(' ')) }); continue; }
+      if ((m = /^(\s*)(?:[-*•–]\s+)?\[([ xхXХ\-~])\]\s+(.+)$/.exec(s))) { into.push({ t: 'item', d: Math.min(3, m[1].length >> 1), mark: /[xх]/i.test(m[2]) ? '☑' : /[-~]/.test(m[2]) ? '☒' : '☐', c: parseInline(m[3]) }); continue; }
       if ((m = /^(\s*)([-*•–])\s+(.+)$/.exec(s))) { into.push({ t: 'item', d: Math.min(3, m[1].length >> 1), mark: '-', c: parseInline(m[3]) }); continue; }
       if ((m = /^(\s*)(\d{1,3}|[а-яa-z])([.)])\s+(.+)$/i.exec(s)) && (/\d/.test(m[2]) || m[3] === ')')) { into.push({ t: 'item', d: Math.min(3, m[1].length >> 1), mark: m[2] + m[3], c: parseInline(m[4]) }); continue; }
       into.push({ t: 'par', c: parseInline(t) });
@@ -49,7 +53,7 @@ function parseMarkup(text) {
   block(0, null, out); return out;
 }
 const splitCells = t => { const o = []; let b = '', m = false; for (const c of t.slice(1, -1)) { if (c === '$') m = !m; if (c === '|' && !m) { o.push(b); b = ''; } else b += c; } o.push(b); return o; };
-const FIG_WORDS = [['graph', /^(граф|graph|plot)/], ['scheme', /^(схема|scheme|mermaid|flow|блок)/], ['draw', /^(рис|малюн|draw)/], ['geom', /^(геом|чертеж|чертёж|кресл|фигур|фігур|тело|тіло|geom)/]];
+const FIG_WORDS = [['circ', /^(цеп|схема-цеп|электр|ланцюг|circuit)/], ['notes', /^(нот|music|мелод)/], ['mol', /^(молек|структурн|вещест|речов|mol|smiles)/], ['graph', /^(граф|graph|plot)/], ['scheme', /^(схема|scheme|mermaid|flow|блок)/], ['draw', /^(рис|малюн|draw)/], ['geom', /^(геом|чертеж|чертёж|кресл|фигур|фігур|тело|тіло|geom)/]];
 const figKind = w => { w = (w || '').toLowerCase(); const k = FIG_WORDS.find(q => q[1].test(w)); return k ? k[0] : 'code'; };
 
 /* ───────────── сокращения, как пишут на лекции ───────────── */

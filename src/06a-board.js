@@ -88,13 +88,14 @@ function doodle(B, name, x, y, s, ink) { const X = v => x + v * s, Y = v => y + 
 /* ───────────── блок «рисунок»: фигуры по координатам, y вниз ───────────── */
 const DRAW = [['линия', /^(лин|лін|ломан|ламан|line)/, 4], ['пунктир', /^(пункт|dash)/, 4], ['стрелка', /^(стрел|стріл|arrow)/, 4], ['круг', /^(круг|коло|окруж|circle)/, 3], ['эллипс', /^(эллипс|еліпс|овал|ellipse)/, 4], ['дуга', /^(дуга|arc)/, 3], ['прямоугольник', /^(прямоуг|прямок|прям|rect)/, 4], ['квадрат', /^(квадрат|square)/, 3], ['треугольник', /^(треуг|трикут|triang)/, 6], ['многоугольник', /^(многоуг|багатокут|polygon)/, 6], ['кривая', /^(крив|curve)/, 4], ['штриховка', /^(штрих|hatch)/, 4], ['закрасить', /^(закрас|заливк|зафарб|fill)/, 6], ['точка', /^(точка|крапка|point)/, 2], ['пружина', /^(пруж|spring)/, 4], ['волна', /^(волн|хвил|wave)/, 4], ['размер', /^(размер|розмір|dim)/, 4], ['текст', /^(текст|надпис|напис|text)/, 2]];
 // «;» разделяет фигуры, но в подписи может быть просто точкой с запятой
-const known = w => DRAW.some(d => d[1].test(w)) || SOLID.some(d => d[1].test(w)) || /^(ус[еі]ч|подпись|підпис|цвет|колір)/.test(w) || Object.keys(DOODLES).some(k => w.startsWith(k.slice(0, Math.max(3, k.length - 1))));
+const known = w => DRAW.some(d => d[1].test(w)) || partOf(w) || SOLID.some(d => d[1].test(w)) || /^(ус[еі]ч|подпись|підпис|цвет|колір)/.test(w) || Object.keys(DOODLES).some(k => w.startsWith(k.slice(0, Math.max(3, k.length - 1))));
 const splitFigs = l => { const o = []; for (const q of l.split(';')) { const w = (/^\s*(\S+)/.exec(q) || [])[1]; if (o.length && !(w && known(w.toLowerCase()))) o[o.length - 1] += ';' + q; else o.push(q); } return o; };
 // одна фигура строкой: «круг 30,20 8 | красным»
 function drawStmt(B, L, ic) {
   const { r } = B;
-  const c = /^\S+/.exec(L)[0].toLowerCase(), rest = L.slice(c.length), n = numsOf(rest), ink = ic || B.def, D = DRAW.find(d => d[1].test(c)), S = SOLID.find(d => d[1].test(c)) || (/^ус[еі]ч/.test(c) ? [] : null), Z = Object.keys(DOODLES).find(k => c.startsWith(k.slice(0, Math.max(3, k.length - 1)))), pts = () => { const P = []; for (let i = 0; i + 1 < n.length; i += 2) P.push([n[i], n[i + 1]]); return P; };
+  const c = /^\S+/.exec(L)[0].toLowerCase(), rest = L.slice(c.length), n = numsOf(rest), ink = ic || B.def, D = DRAW.find(d => d[1].test(c)), S = SOLID.find(d => d[1].test(c)) || (/^ус[еі]ч/.test(c) ? [] : null), E = partOf(c), Z = Object.keys(DOODLES).find(k => c.startsWith(k.slice(0, Math.max(3, k.length - 1)))), pts = () => { const P = []; for (let i = 0; i + 1 < n.length; i += 2) P.push([n[i], n[i + 1]]); return P; };
   if (S) { if (n.length < 3) throw Error(`«${c}» ждёт место x,y и размеры`); const w = /^ус/.test(c) ? rest.trim().split(/\s+/)[0].toLowerCase() : c; solid(B, w, n.slice(2), { x: n[0], y: n[1], ink, rest, cut: /^ус/.test(c) }); return; }
+  if (E) { if (n.length < 4) throw Error(`«${E}» ждёт две точки: откуда и куда`); drawPart(B, E, [n[0], n[1]], [n[2], n[3]], rest.replace(/^\s*(?:-?[\d.]+\s*,\s*-?[\d.]+\s*){2}/, '').trim(), ink); return; }
   if (Z && !D) { if (n.length < 2) throw Error(`«${Z}» ждёт место x,y и размер`); doodle(B, Z, n[0], n[1], n[2] || 20, ink); return; }
   if (!D) throw Error(`не знаю слово «${c}»`); if (n.length < D[2]) throw Error(`«${D[0]}» ждёт чисел: ${D[2]}, а их ${n.length}`);
   switch (D[0]) {

@@ -24,16 +24,18 @@ function figError(kind, src, W, st) { const u = st.size / 100, B = figBox({ kind
 /* ───────────── где в тексте лежат рисунки, формулы и таблицы ─────────────
    a…b — место в тексте целиком, src — содержимое без ограждения */
 function insertsOf(text) {
+  const mk = s => /^\s*\\ce\{[^]*\}\s*$/.test(s) ? 'chem' : 'math'; // уравнение реакции правится в редакторе химии
   const out = [], N = text.length; let i = 0, open = null, table = null, mathAt = -1;
   const endTable = e => { if (table) { out.push({ kind: 'table', a: table, b: e, src: text.slice(table, e) }); table = null; } };
   while (i <= N) {
     let j = text.indexOf('\n', i); if (j < 0) j = N; const L = text.slice(i, j), t = L.trim();
     if (open) { if (t === '```') { if (open.kind !== 'code') out.push({ ...open, b: j, src: text.slice(open.c, Math.max(open.c, i - 1)) }); open = null; } }
-    else if (mathAt >= 0) { if (/\$\$\s*$/.test(L)) { out.push({ kind: 'math', a: mathAt, b: j, src: text.slice(mathAt, j).trim().slice(2, -2).trim() }); mathAt = -1; } }
+    else if (mathAt >= 0) { if (/\$\$\s*$/.test(L)) { out.push({ kind: mk(text.slice(mathAt, j).trim().slice(2, -2)), a: mathAt, b: j, src: text.slice(mathAt, j).trim().slice(2, -2).trim() }); mathAt = -1; } }
     else if (t.startsWith('```')) { endTable(i - 1); const m = /^```\s*(\S*)/.exec(t); open = { kind: figKind(m[1]), a: i, c: j + 1, head: t }; }
-    else if (t.startsWith('$$')) { endTable(i - 1); if (t.length > 4 && t.endsWith('$$')) out.push({ kind: 'math', a: i, b: j, src: t.slice(2, -2).trim() }); else mathAt = i; }
+    else if (t.startsWith('$$')) { endTable(i - 1); if (t.length > 4 && t.endsWith('$$')) out.push({ kind: mk(t.slice(2, -2)), a: i, b: j, src: t.slice(2, -2).trim() }); else mathAt = i; }
+    else if (PIC_LINE.test(t)) { endTable(i - 1); out.push({ kind: 'pic', a: i, b: j, src: t }); }
     else if (/^\|.*\|$/.test(t)) { if (table === null) table = i; }
-    else { endTable(i - 1); if (t.includes('$')) { const re = /(^|[^\\$])\$([^$\n]+)\$/g; let m; while ((m = re.exec(L))) { const a = i + m.index + m[1].length; out.push({ kind: 'tex', a, b: a + m[2].length + 2, src: m[2] }); re.lastIndex--; } } }
+    else { endTable(i - 1); if (t.includes('$')) { const re = /(^|[^\\$])\$([^$\n]+)\$/g; let m; while ((m = re.exec(L))) { const a = i + m.index + m[1].length; out.push({ kind: mk(m[2]) === 'chem' ? 'chem' : 'tex', inline: true, a, b: a + m[2].length + 2, src: m[2] }); re.lastIndex--; } } }
     i = j + 1;
   }
   endTable(N); return out;

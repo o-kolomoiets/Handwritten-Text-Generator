@@ -56,6 +56,22 @@ def formula(p):
     f.shot(6); f.click('#edOk', hold=8); f.click('[data-e=math]', hold=2, wait=False); f.click('[data-g="Анализ"]', hold=2, wait=False); f.click('[data-p="1"]', hold=2, wait=False)
     for k in ['0', 'ArrowRight', '1', 'ArrowRight', 'x', '^', '2', ' ', 'd', 'x', '=', '1', '/', '3']: g.keyboard.press('Space' if k == ' ' else k); time.sleep(.1); f.shot(2)
     f.shot(4); f.click('#edOk', hold=12); f.done()
+def nauki(p):
+    f = Film(p, 'nauki'); g = f.g; f.click('#docNew', hold=2); f.click('[data-e=chem]', hold=2, wait=False); T = 'KMnO4 + HCl -> KCl + MnCl2 + Cl2 + H2O'
+    for i in range(0, len(T), 2): g.keyboard.type(T[i:i + 2]); time.sleep(.12); f.shot()
+    f.shot(3); f.click('#cF', hold=1, wait=False); time.sleep(.3); f.shot(7); f.click('#edOk', hold=3); f.click('[data-e=circ]', hold=2, wait=False); time.sleep(.3); f.shot(3)
+    for k in ('резистор', 'амперметр'): f.click(f'[data-p="{k}"]', hold=1, wait=False); time.sleep(.3); f.shot(3)
+    f.click('#edOk', hold=3); f.click('[data-e=notes]', hold=2, wait=False); q = g.locator('#nV svg').bounding_box(); k = q['width'] / 130
+    def note(n, st, x): g.mouse.move(q['x'] + (x + 1) * k, q['y'] + (20 - st * .95) * k); f.cur(q['x'] + (x + 1) * k, q['y'] + (20 - st * .95) * k); f.shot(); g.mouse.click(q['x'] + (x + 1) * k, q['y'] + (20 - st * .95) * k); time.sleep(.08); f.shot(2)
+    [note(0, s, 60) for s in (2, 3, 4)]; f.click('[data-d="8"]', hold=1, wait=False, k=3); [note(0, s, 90) for s in (5, 4, 3, 2)]; f.click('[data-b="‖"]', hold=4, wait=False, k=3); f.click('#edOk', hold=14); f.done()
+def kartinka(p):  # картинка-образец: python3 tools/gifs_ui.py kartinka путь/к/фото.png
+    f = Film(p, 'kartinka'); g = f.g; f.click('#docNew', hold=2); f.click('[data-e=pic]', hold=3, wait=False); f.to('#kF')
+    with g.expect_file_chooser() as c: g.click('#kF')
+    c.value.set_files(PHOTO); g.wait_for_function("/Линий/.test(document.getElementById('edMsg').textContent)"); time.sleep(.4); f.shot(8)
+    for m in ('edge', 'tone'): f.click(f'[data-md={m}]', hold=1, wait=False, k=3); time.sleep(1.2); f.shot(7)
+    b = g.locator('#kD').bounding_box(); g.mouse.click(b['x'] + b['width'] * .95, b['y'] + b['height'] / 2); f.cur(b['x'] + b['width'] * .95, b['y'] + b['height'] / 2); f.shot(2); time.sleep(1.5); f.shot(7); f.click('#kC', hold=1, wait=False, k=3)
+    for ch in 'кошка': g.keyboard.type(ch); f.shot()
+    time.sleep(.4); f.shot(3); f.click('#edOk', hold=14); f.done()
 def stili(p):
     f = Film(p, 'stili'); f.click('#t-hand', hold=3, wait=False)
     for s in ('krugly', 'ostry', 'razmah', 'vlevo'): f.click(f'[data-v={s}]', hold=8)
@@ -78,6 +94,7 @@ def svoy(p):
     for k in range(3): draw(A, k)
     g.click('[data-l="в"]'); f.shot(2); [draw(B, k) for k in range(2)]; f.click('#ownX', hold=12); f.done()
 
-JOBS = {'pervyi': pervyi, 'risunok': risunok, 'formula': formula, 'stili': stili, 'snimok': snimok, 'svoy': svoy}
+JOBS = {'pervyi': pervyi, 'risunok': risunok, 'formula': formula, 'nauki': nauki, 'kartinka': kartinka, 'stili': stili, 'snimok': snimok, 'svoy': svoy}
+PHOTO = next((a for a in sys.argv[1:] if '.' in a), None); names = [a for a in sys.argv[1:] if '.' not in a] or [k for k in JOBS if k != 'kartinka' or PHOTO]
 with sync_playwright() as p:
-    for k in (sys.argv[1:] or JOBS): JOBS[k](p)
+    for k in names: JOBS[k](p)

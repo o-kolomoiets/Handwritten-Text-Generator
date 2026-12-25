@@ -77,13 +77,16 @@ function layout(text, W, st, limit = 0) {
     const out = []; let w = null, pend = [];
     for (const q of c) {
       if (q.t === 'text') { const s = plain ? q.s : abbreviate(q.s, st.abbr || 0, ra); for (const part of s.split(/(\s+)/)) { if (!part) continue; if (/^\s+$/.test(part)) { w = null; continue; } const chunks = [...part].length > 34 ? part.match(/.{1,26}/gu) : [part]; for (const ch of chunks) { if (!w || chunks.length > 1) { w = { segs: [], notes: [] }; out.push(w); } w.segs.push({ t: 'text', s: ch, style: q.style }); } } }
+      else if (q.t === 'math' && q.s.length > 14) { // длинную формулу в строке можно переносить по знакам «=», «+»
+        const N = mathFlat(parseMath(q.s)), C = mathCuts(N), P = []; let a = 0; for (const i of [...C, N.length]) if (i === N.length || N[i].k === 'rel' || N[i].t === 'xarr' || i - a > 6) { if (i - a < 2 && i < N.length) continue; P.push(N.slice(a, i)); a = i; } P.forEach((nodes, i) => { const op = i && nodes[0].t === 'sym' ? nodes[0] : null; if (op) nodes[0] = { ...op, lead: 1 }; if (i || !w) { w = { segs: [], notes: [], near: i ? 1 : 0, op }; out.push(w); } w.segs.push({ t: 'math', nodes, style: q.style }); });
+      }
       else if (q.t === 'note') { if (out.length) out[out.length - 1].notes.push(q.s); else pend.push(q.s); }
       else { if (!w || q.t === 'ins') { w = { segs: [], notes: [] }; out.push(w); } w.segs.push(q); if (q.t === 'ins') w = null; }
     }
     if (pend.length) { if (!out.length) out.push({ segs: [], notes: [] }); out[0].notes.unshift(...pend); } return out;
   };
   const insBox = (s, sz) => { const b = wordBox(s, W, r, cur, { s: .74 * sz }), k = sz, w = 30 * k, x = w / 2 - b.w / 2 + 14, up = 146 * k; const c = { K: [[2 * k, -26 * k, 0], [w * .5, 8 * k + r.n(4), 1], [w * .95, -28 * k, 0]], x: 0, y: 0, s: 1, line: 2 }; const B = boxOf([c, ...shift(b, x, up)], w); B.up = Math.max(B.up, 200 * k); return B; };
-  const segBox = (q, sz, disp) => q.t === 'math' ? (() => { const b = mathBox(q.s, W, r, cur, disp); return sz === 1 ? b : { w: b.w * sz, up: b.up * sz, dn: b.dn * sz, items: shift(b, 0, 0, sz), tall: 1 }; })() : q.t === 'ins' ? insBox(q.s, sz) : wordBox(q.s, W, r, cur, { s: sz, fix: q.fix });
+  const segBox = (q, sz, disp) => q.t === 'math' ? (() => { const b = mathBox(q.nodes || q.s, W, r, cur, disp); return sz === 1 ? b : { w: b.w * sz, up: b.up * sz, dn: b.dn * sz, items: shift(b, 0, 0, sz), tall: 1 }; })() : q.t === 'ins' ? insBox(q.s, sz) : wordBox(q.s, W, r, cur, { s: sz, fix: q.fix });
   const wordOf = (w, sz) => { let x = 0; const els = []; w.segs.forEach((q, i) => { if (i) x += (q.t === 'text' && /^[.,;:!?)»]/.test(q.s) ? 16 : 26) * sz; const b = segBox(q, sz); els.push({ B: b, x, style: q.style || {}, t: q.t }); x += b.w; }); return { els, w: x }; };
   const scratch = (w, k = 1) => { // как люди зачёркивают: каракулями или одной-двумя чертами
     if (r.p(.5) && w < 700) { const s = [], n = Math.max(3, Math.round(w / 34)); for (let i = 0; i <= n * 2; i++) s.push([i / (n * 2) * w + r.n(5) - 4, ((i % 2 ? 78 : 18) + r.n(12)) * k, 0]); return [s]; }
@@ -98,7 +101,7 @@ function layout(text, W, st, limit = 0) {
     const add = b => { for (const e of b.els) { L.els.push({ ...e, x: x + e.x }); if (e.t !== 'text') { L.up = Math.max(L.up, e.B.up); L.dn = Math.max(L.dn, e.B.dn); } } x += b.w; L.w = x; };
     nl(true);
     for (const w of words) {
-      const one = w.segs.length === 1 && w.segs[0].t === 'text' ? w.segs[0] : null, len = one ? [...one.s].length : 0, clean = one && !one.style.x && !o.neat; let g = L.els.length ? gap() : 0;
+      const one = w.segs.length === 1 && w.segs[0].t === 'text' ? w.segs[0] : null, len = one ? [...one.s].length : 0, clean = one && !one.style.x && !o.neat; let g = L.els.length ? w.near ? 36 * sz : gap() : 0;
       if (clean && st.errors > 0 && len > 3 && r.p(st.errors * .10)) {
         const kind = r();
         if (kind < .5 && len > 4) { // начал, зачеркнул, переписал
@@ -111,7 +114,7 @@ function layout(text, W, st, limit = 0) {
       if (x + g + b.w > limit + r.u(0, 3) / u * (o.tight ? 0 : .5) && L.els.length) {
         const room = limit + 2 / u - x - g; let done = false;
         if (one && !one.style.x && !o.neat && room > 380 * sz) for (const [p, q] of hyphen(one.s).reverse()) { const A = wordOf({ segs: [{ ...one, s: p, fix: undefined }] }, sz); if (A.w <= room && r.p(.85)) { x += g; add(A); nl(); b = wordOf({ segs: [{ ...one, s: q, fix: undefined }] }, sz); done = true; break; } }
-        if (!done) nl(); g = 0;
+        if (!done) { if (w.op) { const B = wordBox(w.op.c, W, r, cur, { s: sz }); if (x + 30 + B.w < limit + 90) { x += 30; add({ els: [{ B, x: 0, style: w.segs[0].style || {}, t: 'text' }], w: B.w }); } } nl(); } g = 0;
       }
       x += g; add(b); L.notes.push(...w.notes);
     }
@@ -161,9 +164,17 @@ function layout(text, W, st, limit = 0) {
       after(t0 + H); if (i < rows.length) newPage();
     }
   };
+  // формула отдельной строкой: выравнивание, перенос длинной, номер справа
+  const display = (src, inset) => {
+    const tag = /\\tag\*?\{([^}]*)\}/.exec(src), N = mathFlat(parseMath(tag ? src.replace(tag[0], '') : src)).filter(n => n.t !== 'sp' || n.w), room = width - 4 - inset * 2 - (tag ? 11 : 0), maxw = room / u / 1.06, cx = { W, r, st: cur, disp: true, maxw }, one = N.length === 1 && N[0].t === 'mat' && ALIGN.test(N[0].e) ? N[0] : null, L = [];
+    if (one) { const M = one.rows.map(R => R.map(c => layoutMath(c, cx))), mid = /^(gather|gathered|multline)$/.test(one.e), n = Math.max(...M.map(R => R.length)), cw = Array.from({ length: n }, (_, j) => Math.max(0, ...M.map(R => R[j]?.w || 0))), X = []; let x = 0; cw.forEach((w, j) => { X.push(x); x += w + (j % 2 ? 90 : 26); }); const W0 = X[n - 1] + cw[n - 1];
+      if (W0 <= maxw * 1.12) M.forEach(R => { const it = R.flatMap((c, j) => shift(c, X[j] + (mid ? (cw[j] - c.w) / 2 : j % 2 ? 0 : cw[j] - c.w), 0)); L.push({ ...boxOf(it, W0) }); }); else one.rows.forEach((R, i) => mathLines(R.flat(), maxw, cx).forEach((q, k) => L.push({ ...layoutMath(q, cx), ind: k || i ? 1 : 0, long: 1 }))); }
+    else { const P = mathLines(N, maxw * 1.1, cx); P.forEach((q, k) => L.push({ ...layoutMath(q, cx), ind: k, long: P.length > 1 })); }
+    let x0 = null; L.forEach((B, i) => { const k = 1.06 * Math.min(1, room / (B.w * u * 1.06)), Q = { w: B.w * k, up: B.up * k, dn: B.dn * k, items: shift(B, 0, 0, k) }, free1 = room + 4 - Q.w * u; if (x0 === null) x0 = B.long ? 1.5 : Math.max(2, free1 / 2 * r.u(.55, 1)); advance(Q.up * u + 1, Q.dn * u + 1); const x = B.long ? (B.ind ? Math.min(Math.max(1, free1 - 1), 9 + r.n(1)) : x0) : one ? Math.min(x0, Math.max(1, free1)) : x0; put(Q.items, X0() + inset + x, y - off * .5, { slope: slope * .5 }); if (tag && i === L.length - 1) { const t = wordBox('(' + tag[1] + ')', W, r, cur); put(t.items, X0() + width - inset - t.w * u - 1, y - off, { slope }); } });
+  };
   const figure = b => {
     if (b.kind === 'code') { for (const s of b.src) paragraph(toWords([{ t: 'text', s: s.trim() || ' ', style: {} }], true), { x: 6 + (s.length - s.trimStart().length) * 1.6, neat: 1 }); return; }
-    const cx = { W, r, st: cur, u, width: width / u, flat, wide: pg.w > 200 }; let B = figBox(b, cx); if (!B) return; if (B.err) { paragraph(toWords(parseInline('{красным: Рисунок не получился: ' + B.err + '}'), true), { neat: 1 }); return; }
+    const cx = { W, r, st: cur, u, width: width / u, flat, wide: pg.w > 200, pics: st.pics, maxH: bottom - pg.top - 14 }; let B = figBox(b, cx); if (!B) return; if (B.err) { paragraph(toWords(parseInline('{красным: Рисунок не получился: ' + B.err + '}'), true), { neat: 1 }); return; }
     const fit = Math.min(1, (width - 1) / (B.w * u), (bottom - pg.top - 4) / ((B.up + B.dn) * u)); if (fit < 1) B = { w: B.w * fit, up: B.up * fit, dn: B.dn * fit, items: shift(B, 0, 0, fit) }; const H = (B.up + B.dn) * u + 1.5, t = reserve(H), x = X0() + Math.max(0, (width - B.w * u) / 2) * (B.w * u > width * .7 ? 1 : r.u(.5, 1)); put(B.items, x, t + .6 + B.up * u); after(t + H);
   };
   const blocks = (list, inset = 0) => {
@@ -179,7 +190,7 @@ function layout(text, W, st, limit = 0) {
         case 'par': paragraph(toWords(b.c), { x, xr: inset, align: b.align, first: b.align || !st.indent ? 0 : 8 + r.n(1.4), neat: !!b.align }); break;
         case 'item': { const d = 3.5 + b.d * 7, dash = b.mark === '-', mark = dash ? (b.d % 2 ? '•' : W.lists) : b.mark, B = wordBox(mark, W, r, cur), hang = Math.max(6.2, B.w * u + 2.4); paragraph(toWords(b.c), { x: x + d + hang, xr: inset, before: (x0, y0) => put(B.items, x0 - hang + r.n(.5), y0) }); break; }
         case 'quote': { const y1 = []; paragraph(toWords(b.c), { x: x + 5.5, xr: inset, each: (l, x0, y0) => y1.push([P, y0]) }); let i = 0; while (i < y1.length) { let j = i; while (j + 1 < y1.length && y1[j + 1][0] === y1[i][0]) j++; const sv = P; P = y1[i][0]; for (const dx of W.rule === 'two' ? [0, 1.1] : [0]) put([{ K: drawLine(0, 0, r.n(8), -(y1[j][1] - y1[i][1] + 5.6) / u, r, flat), x: 0, y: 0, s: 1, line: 3, ink: accent || undefined }], X0() + x + 2 + dx, y1[i][1] - 4); P = sv; i = j + 1; } break; }
-        case 'math': { const B = segBox({ t: 'math', s: b.s }, 1.06, true), k = Math.min(1, (width - 4) / (B.w * u)), Q = k < 1 ? { w: B.w * k, up: B.up * k, dn: B.dn * k, items: shift(B, 0, 0, k) } : B; advance(Q.up * u + 1, Q.dn * u + 1); put(Q.items, X0() + Math.max(2, (width - Q.w * u) / 2 * r.u(.55, 1)), y - off * .5, { slope: slope * .5 }); break; }
+        case 'math': display(b.s, inset); break;
         case 'table': table(b); break;
         case 'fig': figure(b); break;
         case 'frame': { if (!P) newPage(); if (!fresh) { if (free) dn = Math.max(dn, 3.4); else if (grid && step === 10) dn = Math.max(dn, 4.5); else space(1); if (prev && /table|frame|fig/.test(prev.t)) space(grid && step === 10 ? .5 : free ? .6 : 1); } const start = P, own = !frame; const n0 = P.items.length; if (own) frame = { segs: [], y0: 0, n0 }; const y9 = y, f9 = fresh; blocks(b.kids, inset + 3.5);

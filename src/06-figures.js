@@ -91,6 +91,6 @@ function reaches(a, b, E, lim) { const seen = new Set([a]); let q = [a]; while (
 // вид рисунка → чем чертить; остальные файлы 06* дописывают сюда свои
 const FIGS = { graph: figGraph, scheme: figScheme };
 function figBox(f, cx) {
-  try { const F = FIGS[f.kind]; return F ? F(f.src, cx) : null; }
+  try { if (f.kind === 'pic') return figPic(f, cx); const F = FIGS[f.kind]; return F ? F(f.src, cx) : null; }
   catch (e) { return { err: e.message }; }
 }
