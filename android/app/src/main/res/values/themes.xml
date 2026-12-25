@@ -1,0 +1,11 @@
+<resources>
+    <color name="field">#2B47A8</color>
+    <style name="App" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/field</item>
+        <item name="android:statusBarColor">@color/field</item>
+        <item name="android:navigationBarColor">@color/field</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

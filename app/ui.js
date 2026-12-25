@@ -114,7 +114,7 @@ async function cpuDraw() {
   toSpot(); cpuOn = false; if (!exporting) $('wrap').classList.remove('busy');
 }
 function toCPU() { gpu = null; mode = 'cpu'; const c = cv.cloneNode(); cv.replaceWith(c); cv = c; bindCv(); request(); }
-async function boot() { mode = 'boot'; early = null; noteT = -1e9; say('Готовлю видеокарту…'); request(); try { const g = new GpuPhoto(cv); await g.ready(); gpu = g; mode = 'gpu'; ink = null; painted = ''; if (early) { early(); early = null; } } catch (e) { console.warn(e); toCPU(); return; } request(); }
+async function boot() { mode = 'boot'; early = null; noteT = -1e9; say('Готовлю видеокарту…'); request(); try { if (/[?&]cpu\b/.test(location.search)) throw Error('просили без видеокарты'); const g = new GpuPhoto(cv); await g.ready(); gpu = g; mode = 'gpu'; ink = null; painted = ''; if (early) { early(); early = null; } } catch (e) { console.warn(e); toCPU(); return; } request(); }
 function change() { if (gridOn) grid(false); noteT = -1e9; if (mode !== 'boot') info(); $('wrap').classList.toggle('clear', S.look === 'clear'); $('wrap').classList.toggle('zoom', zoom); clearTimeout(saveT); saveT = setTimeout(persist, 400); request(); }
 addEventListener('resize', request); addEventListener('pagehide', () => { clearTimeout(saveT); persist(); });
 
@@ -214,7 +214,16 @@ bindOwn(); plotLoad(); bindPlot();
 
 /* ── выгрузка ── */
 let dl = null; try { window.claude?.use?.('downloads').then(d => { dl = d; }).catch(() => {}); } catch (e) {}
-async function save(filename, blob) { try { if (dl) await dl.save({ filename, data: blob }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); } note('Готово: ' + filename); } catch (e) { note('Файл не сохранён.'); } }
+// приложение для Android кладёт файлы само: страница отдаёт их по кускам
+const droid = window.KonspektAndroid; let last = null;
+async function toPhone(name, blob) { if (!droid.begin(name, blob.type || 'application/octet-stream')) throw Error('телефон не дал создать файл'); const step = 786432; for (let i = 0; i < blob.size; i += step) { const u = new Uint8Array(await blob.slice(i, i + step).arrayBuffer()); let s = ''; for (let k = 0; k < u.length; k += 32768) s += String.fromCharCode(...u.subarray(k, k + 32768)); if (!droid.chunk(btoa(s))) throw Error('на телефоне закончилось место'); } if (!droid.end()) throw Error('файл не дописан'); }
+async function save(filename, blob) {
+  try {
+    if (dl) await dl.save({ filename, data: blob }); else if (droid) await toPhone(filename, blob); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
+    last = !dl && blob.size < 6e7 ? new File([blob], filename, { type: blob.type }) : null; $('send').hidden = !(droid || last && matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [last] })); note(droid ? `Сохранено: ${blob.type.startsWith('image/') ? 'Галерея' : 'Загрузки'}, папка «Конспект».` : 'Готово: ' + filename);
+  } catch (e) { note('Файл не сохранён' + (droid ? ': ' + e.message : '') + '.'); }
+}
+$('send').onclick = () => { if (droid) droid.share(); else if (last) navigator.share({ files: [last] }).catch(() => {}); };
 const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'yi', є: 'ye', ґ: 'g' };
 const fname = () => ([...docs[cur].name.toLowerCase()].map(c => TR[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'konspekt');
 const QUAL = { 2250: 'Высокое, 2250 × 3000', 1500: 'Среднее, 1500 × 2000', 1100: 'Компактное, 1100 × 1467' }; let qual = 2250;
@@ -255,8 +264,14 @@ async function start(d) {
   boot(); use(Math.min(docs.length - 1, Math.max(0, v.cur | 0))); appMode();
 }
 /* ── установка на телефон и компьютер; на странице в чате и в файле с диска это не нужно ── */
-async function takeShared() { try { const c = await caches.open('konspekt-share'), K = await c.keys(), F = []; let t = null; for (const k of K) { const r = await c.match(k), n = r.headers.get('x-name'); if (n) F.push(new File([await r.blob()], decodeURIComponent(n), { type: r.headers.get('content-type') })); else t = await r.json(); await c.delete(k); } if (F.length) await openMany(F.map(f => [f.name, f])); else if (t && (t.text || t.title)) { addDoc(t.title || (t.text.split('\n')[0] || '').slice(0, 40) || 'Из другого приложения', t.text || t.title); note('Открыл текст из другого приложения.'); } } catch (e) {} history.replaceState(null, '', location.pathname); }
+const gotText = (title, text) => { addDoc(title || (text.split('\n')[0] || '').replace(/^#+\s*/, '').slice(0, 40) || 'Из другого приложения', text || title); note('Открыл текст из другого приложения.'); };
+async function takeShared() { try { const c = await caches.open('konspekt-share'), K = await c.keys(), F = []; let t = null; for (const k of K) { const r = await c.match(k), n = r.headers.get('x-name'); if (n) F.push(new File([await r.blob()], decodeURIComponent(n), { type: r.headers.get('content-type') })); else t = await r.json(); await c.delete(k); } if (F.length) await openMany(F.map(f => [f.name, f])); else if (t && (t.text || t.title)) gotText(t.title, t.text); } catch (e) {} history.replaceState(null, '', location.pathname); }
+// приложение для Android: «Поделиться» и кнопка «Назад»
+const EXT = { 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx', 'text/markdown': '.md', 'text/plain': '.txt', 'text/csv': '.csv', 'application/zip': '.zip', 'application/json': '.json' };
+function fromPhone() { let q = null; try { q = JSON.parse(droid.take() || 'null'); } catch (e) {} if (!q) return; const F = (q.files || []).map(f => { const n = /\.\w{2,8}$/.test(f.name) ? f.name : f.name + (EXT[f.type] || ''); return [n, new File([Uint8Array.from(atob(f.data), c => c.charCodeAt(0))], n, { type: f.type })]; }); if (F.length) openMany(F); else if (q.text || q.title) gotText(q.title, q.text); }
+function goBack() { const d = document.querySelector('dialog[open]'); if (d) { if (d.id === 'ed') $('edX').click(); else if (!plotRun) d.close(); return true; } if (!$('menu').hidden) { menu(false); return true; } if (!$('grid').hidden) { $('all').click(); return true; } if (zoom) { zoom = false; change(); return true; } return false; }
 function appMode() {
+  if (droid) { window.konspektShared = fromPhone; window.konspektBack = goBack; fromPhone(); return; }
   if (window.claude || !/^http/.test(location.protocol) || !('serviceWorker' in navigator)) return; let ask = null;
   navigator.serviceWorker.register('sw.js').then(() => { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); }).catch(() => {});
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('inst').hidden = false; }); addEventListener('appinstalled', () => { $('inst').hidden = true; note('Готово: программа установлена и открывается без интернета.'); }); $('inst').onclick = async () => { if (!ask) return; ask.prompt(); await ask.userChoice; ask = null; $('inst').hidden = true; };

@@ -8,8 +8,9 @@
 <meta name="claude:search" content="Генератор рукописных конспектов: текст с простой разметкой превращается в исписанные ручкой страницы тетради и их фото с тенями, бликами и столом. Формулы, таблицы, графики, схемы, поля, маркер, свой почерк. Русский, украинский, английский. Выгрузка в JPG, PNG, PDF, ZIP, SVG и G-code. Синее поле, белая панель с вкладками, тетрадный лист. Text to handwriting, handwritten notes generator, Cyrillic cursive.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--field:light-dark(#2b47a8,#16245c);--panel:light-dark(#fff,#1b2133);--ink:light-dark(#141a2e,#e9ecf6);--dim:light-dark(#565f7a,#a4adc6);--line:light-dark(#d3d9ea,#343d59);--soft:light-dark(#eef1fa,#262e47);--acc:#e0483e;--key:light-dark(#2b47a8,#8fa5f5)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--field:#2b47a8;--panel:#fff;--ink:#141a2e;--dim:#565f7a;--line:#d3d9ea;--soft:#eef1fa;--key:#2b47a8;--acc:#e0483e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--field:#16245c;--panel:#1b2133;--ink:#e9ecf6;--dim:#a4adc6;--line:#343d59;--soft:#262e47;--key:#8fa5f5}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--field:#16245c;--panel:#1b2133;--ink:#e9ecf6;--dim:#a4adc6;--line:#343d59;--soft:#262e47;--key:#8fa5f5}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--field);color:var(--ink);font:16px/1.5 "Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -79,12 +80,12 @@ input[type=range]{width:100%;height:32px;accent-color:var(--key);margin:0}
 canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 14px 34px rgb(0 0 0/.35);cursor:zoom-in}
 .wrap.zoom canvas{max-width:none;cursor:zoom-out}.wrap.clear canvas{background:repeating-conic-gradient(#e3e6ee 0 25%,#fff 0 50%) 0 0/22px 22px}
 #msg{min-height:22px;font-size:14px;color:#dfe5fb;width:100%;max-width:980px}
-.save{position:relative}.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(330px,88vw);background:var(--panel);color:var(--ink);border-radius:10px;box-shadow:0 14px 40px rgb(0 0 0/.4);padding:6px;display:grid}.menu button{display:grid;text-align:left;padding:9px 12px;border:0;border-radius:7px;background:transparent;cursor:pointer}.menu button:hover{background:var(--soft)}.menu small{color:var(--dim);font-size:13px}.rng{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:15px}.rng input{width:62px;height:38px;text-align:center;border:1px solid var(--line);border-radius:7px;background:var(--soft);font-size:16px}.rng select{min-height:38px;width:100%}#stop{background:#fff;color:#1d3078}
+.foot{width:100%;max-width:980px;display:flex;gap:12px;align-items:center}#msg{flex:1}#send{background:rgb(255 255 255/.16);color:#fff}.save{position:relative}.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(330px,88vw);background:var(--panel);color:var(--ink);border-radius:10px;box-shadow:0 14px 40px rgb(0 0 0/.4);padding:6px;display:grid}.menu button{display:grid;text-align:left;padding:9px 12px;border:0;border-radius:7px;background:transparent;cursor:pointer}.menu button:hover{background:var(--soft)}.menu small{color:var(--dim);font-size:13px}.rng{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:15px}.rng input{width:62px;height:38px;text-align:center;border:1px solid var(--line);border-radius:7px;background:var(--soft);font-size:16px}.rng select{min-height:38px;width:100%}#stop{background:#fff;color:#1d3078}
 @media(min-width:901px) and (max-width:1330px){.bar{gap:6px}.bar .btn{padding:7px 10px;font-size:15px}.pg .btn{width:36px;padding:0;font-size:20px}}
 @media(min-width:901px) and (max-width:1190px){.pg{flex:1 1 55%;order:-2}.save{flex:1 1 30%;order:-1}.save>.btn{width:100%}.bar .btn{flex:1 1 auto}.pg .btn{flex:none}.bar .sp{display:none}#undo{flex:0 0 44px}}
 @media(min-width:901px) and (max-width:1390px){.bar .w{display:none}.bar .c{display:inline-block}.bar .c::first-letter{text-transform:uppercase}}
-@media(min-width:901px){.desk{position:sticky;top:0;align-self:start;min-height:100vh}.wrap:not(.zoom),#msg{max-width:max(400px,min(980px,calc((100vh - 150px)*.76)))}.wrap.land:not(.zoom){max-width:min(1200px,calc((100vh - 150px)*1.33))}}
-@media(max-width:900px){.desk{padding:10px 12px 8px;order:1;position:sticky;top:0;z-index:4;gap:8px}.wrap:not(.zoom){max-width:calc(43vh*.75)}.wrap.land:not(.zoom){max-width:calc(43vh*1.33)}.bar .sp{display:none}.bar{gap:6px}.bar .btn{padding:6px 10px;flex:1 1 auto;font-size:15px}.bar .w{display:none}.bar .c{display:inline-block}.bar .c::first-letter{text-transform:uppercase}.pg{flex:1 1 55%;order:-2}.pg .btn{flex:none}.save{flex:1 1 30%;order:-1}.save>.btn{width:100%}#undo{flex:0 0 44px}#msg{text-align:center;font-size:13px}.menu{right:0}}
+@media(min-width:901px){.desk{position:sticky;top:0;align-self:start;min-height:100vh}.wrap:not(.zoom),.foot{max-width:max(400px,min(980px,calc((100vh - 150px)*.76)))}.wrap.land:not(.zoom){max-width:min(1200px,calc((100vh - 150px)*1.33))}}
+@media(max-width:900px){.desk{padding:10px 12px 8px;order:1;position:sticky;top:0;z-index:4;gap:8px}.wrap:not(.zoom){max-width:calc(43vh*.75)}.wrap.land:not(.zoom){max-width:calc(43vh*1.33)}.bar .sp{display:none}.bar{gap:6px}.bar .btn{padding:6px 10px;flex:1 1 auto;font-size:15px}.bar .w{display:none}.bar .c{display:inline-block}.bar .c::first-letter{text-transform:uppercase}.pg{flex:1 1 auto;gap:6px;order:-2}#pn,.pg .btn{flex:none}#pageNo{width:46px}.save{flex:1 1 96px;order:-1}.save>.btn{width:100%}#undo{flex:0 0 44px}#msg{text-align:center;font-size:13px}.menu{right:0}}
 </style>
 <section class="desk" aria-label="Лист">
   <div class="bar">
@@ -95,7 +96,7 @@ canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 1
   </div>
   <div class="wrap" id="wrap"><canvas id="cv" width="900" height="1200" role="img" aria-label="Лист с рукописным текстом"></canvas></div>
   <div class="grid" id="grid" hidden></div>
-  <div id="msg" role="status">Готовлю…</div>
+  <div class="foot"><div id="msg" role="status">Готовлю…</div><button class="btn" id="send" hidden>Отправить</button></div>
 </section>
 </div>
 <style>
@@ -103,10 +104,10 @@ dialog{border:0;border-radius:14px;padding:0;width:min(760px,96vw);max-height:94
 .own{padding:18px 20px 20px;display:grid;gap:14px}.own header{display:flex;align-items:center;gap:12px}.own header h2{flex:1;margin:0;font-size:22px}
 .draw{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px}.pad{width:100%;aspect-ratio:3/4;touch-action:none;background:#fdfcf7;border:1px solid var(--line);border-radius:10px;cursor:crosshair}
 .big{font-size:52px;line-height:1;font-weight:700}.big.sm{font-size:42px}.three{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.vars{display:flex;flex-wrap:wrap;gap:6px;min-height:0}.var{position:relative;border:1px solid var(--line);border-radius:8px;background:#fdfcf7;padding:4px 26px 4px 6px;height:62px;display:block}.var svg{height:100%;max-width:120px;fill:none;stroke:#1c2f86;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}.var .g{stroke:#c3cff2;stroke-width:1.5}.var button{position:absolute;right:0;top:0;width:28px;height:30px;border:0;background:transparent;color:#55607d;font-size:20px;line-height:1;cursor:pointer}.var.bad{border-color:#d43a2f;box-shadow:0 0 0 1px #d43a2f}.lets button.bad{border-color:#d43a2f}#ownPair{width:74px;min-height:40px;padding:4px 8px}#ownTips{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 18px}#ownTips:empty{display:none}.tips{display:grid;gap:6px;align-content:start;font-size:15px}.tips>button{text-align:left;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-size:15px}.tips p{margin:0}.fld select{flex:1;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:16px}.fld label{width:104px}.plm{margin:0;font-weight:500}#plot .rng{border:0;padding:0;margin:0}#plot .rng select{width:auto;flex:1}#plot .two{align-items:center}@media(max-width:640px){#plot .two{grid-template-columns:1fr}}progress{width:100%;height:10px;accent-color:var(--key)}.jog{display:flex;flex-wrap:wrap;gap:6px}.jog .btn{min-width:44px}.jog select{width:96px}.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}.nums label{display:grid;gap:4px;font-size:14px;color:var(--dim)}.nums input{min-height:44px;width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:16px;color:var(--ink)}#plLog{max-height:150px;overflow:auto;margin:8px 0 0;padding:8px 10px;background:var(--soft);border-radius:8px;font-size:13px;white-space:pre-wrap}#plLog:empty{display:none}.lets{display:flex;flex-wrap:wrap;gap:4px;max-height:236px;overflow:auto}.lets button{position:relative;width:38px;height:40px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer;font-size:17px;padding:0}.lets button[aria-pressed=true]{outline:3px solid var(--key)}.lets button.ok{background:var(--soft);border-color:var(--key)}.lets i{position:absolute;right:3px;bottom:1px;font-size:11px;font-style:normal;font-weight:500;line-height:1.2;color:var(--key)}
-@media(max-width:640px){.draw{grid-template-columns:1fr}.pad{max-width:270px;margin:auto}.lets{max-height:132px}}
+@media(max-width:640px){.own{padding:14px 14px 18px;gap:10px}.draw{grid-template-columns:1fr;gap:10px}.draw>div{display:contents!important}.pad{max-width:min(290px,42vh);margin:auto}.draw .num{order:-1}.big{font-size:38px}.three{order:1;grid-template-columns:2fr 1fr 1fr;gap:6px}.three .btn{padding:7px 6px;font-size:15px}#ownMsg{order:2}.vars{order:3}#ownSet{order:4}#ownL{order:5}.lets{max-height:132px}}
 </style>
 <style>
-.add{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.add button{min-height:44px;border:0;border-radius:8px;background:#2b47a8;color:#fff;font-weight:500;font-size:14px;cursor:pointer;padding:4px 0}.add button:hover{filter:brightness(1.12)}
+.add{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.add button{min-height:44px;border:0;border-radius:8px;background:#2b47a8;color:#fff;font-weight:500;font-size:14px;cursor:pointer;padding:4px 0}.add button:hover{filter:brightness(1.12)}@media(max-width:380px){.add button{font-size:12.5px;padding-left:1px;padding-right:1px}}
 .ins{display:flex;gap:6px;overflow-x:auto;padding:6px 0 4px}.ins button{flex:none;height:64px;min-width:52px;max-width:150px;padding:5px;border:1px solid var(--line);border-radius:8px;background:#fdfcf7;cursor:pointer;color:#6a7390}.ins button:hover{border-color:#2b47a8}.ins svg{height:100%;max-width:136px;display:block}
 #askD{width:min(440px,94vw)}#askD .edw{display:grid}#askD h2{margin:0;font-size:22px}
 #ed{width:min(1180px,97vw);max-width:none;max-height:95vh;overflow:hidden}#ed.k-draw{height:min(860px,95vh)}#ed[open]{display:flex}.edw{flex:1;display:flex;flex-direction:column;padding:16px 18px 14px;gap:12px}.edw header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.edw header h2{flex:1;margin:0;font-size:24px}#edB{flex:1;overflow:auto;min-height:0;padding:3px}#edB h3{font-size:14px;margin:14px 0 6px;color:var(--dim);font-weight:500}#edB h3:first-child{margin-top:0}#edMsg{min-height:21px}
@@ -140,11 +141,11 @@ small{font-size:.66em}.fm small,.fpal small{font-size:.66em}.ss{display:inline-g
   <header><h2 id="ownT">Мой почерк</h2><button class="btn" id="ownX">Готово</button></header>
   <div class="docs"><select id="ownSel" aria-label="Какой почерк"></select><button class="btn" id="ownNew">Новый</button><button class="btn" id="ownMenu" aria-expanded="false" aria-label="Действия с почерком">⋯</button></div>
   <div class="two" id="ownActs" hidden><input class="txt" id="ownName" aria-label="Название почерка" maxlength="60"><button class="btn" id="ownKill">Удалить почерк</button><button class="btn" id="ownSave">Сохранить в файл</button><button class="btn" id="ownLoad">Загрузить из файла</button></div>
-  <p class="hint">Пишите букву между синими линиями, как обычно пишете в тетради. Трёх вариантов хватает, чтобы буквы не повторялись. Чего нет — возьмётся из готового стиля.</p>
+  <p class="hint">Пишите букву между синими линиями, как в тетради. Трёх вариантов хватает. Чего нет, возьмётся из готового стиля.</p>
   <div class="draw"><canvas class="pad" id="pad" width="600" height="800" aria-label="Поле для письма"></canvas>
     <div style="display:grid;gap:12px;align-content:start"><div class="num"><span class="big" id="ownC">а</span><span class="hint" id="ownN"></span></div>
       <div class="vars" id="ownV"></div>
-      <div class="three"><button class="btn main" id="ownOk">Записать вариант</button><button class="btn" id="ownClr">Стереть</button><button class="btn" id="ownNext">Дальше</button></div>
+      <div class="three"><button class="btn main" id="ownOk">Записать</button><button class="btn" id="ownClr">Стереть</button><button class="btn" id="ownNext">Дальше</button></div>
       <p class="hint" id="ownMsg" role="status">Почерк хранится только в этом браузере.</p>
       <div class="seg" id="ownSet"></div><div class="lets" id="ownL"></div></div></div>
   <div id="ownTips"></div>
@@ -3806,7 +3807,7 @@ async function cpuDraw() {
   toSpot(); cpuOn = false; if (!exporting) $('wrap').classList.remove('busy');
 }
 function toCPU() { gpu = null; mode = 'cpu'; const c = cv.cloneNode(); cv.replaceWith(c); cv = c; bindCv(); request(); }
-async function boot() { mode = 'boot'; early = null; noteT = -1e9; say('Готовлю видеокарту…'); request(); try { const g = new GpuPhoto(cv); await g.ready(); gpu = g; mode = 'gpu'; ink = null; painted = ''; if (early) { early(); early = null; } } catch (e) { console.warn(e); toCPU(); return; } request(); }
+async function boot() { mode = 'boot'; early = null; noteT = -1e9; say('Готовлю видеокарту…'); request(); try { if (/[?&]cpu\b/.test(location.search)) throw Error('просили без видеокарты'); const g = new GpuPhoto(cv); await g.ready(); gpu = g; mode = 'gpu'; ink = null; painted = ''; if (early) { early(); early = null; } } catch (e) { console.warn(e); toCPU(); return; } request(); }
 function change() { if (gridOn) grid(false); noteT = -1e9; if (mode !== 'boot') info(); $('wrap').classList.toggle('clear', S.look === 'clear'); $('wrap').classList.toggle('zoom', zoom); clearTimeout(saveT); saveT = setTimeout(persist, 400); request(); }
 addEventListener('resize', request); addEventListener('pagehide', () => { clearTimeout(saveT); persist(); });
 
@@ -3906,7 +3907,16 @@ bindOwn(); plotLoad(); bindPlot();
 
 /* ── выгрузка ── */
 let dl = null; try { window.claude?.use?.('downloads').then(d => { dl = d; }).catch(() => {}); } catch (e) {}
-async function save(filename, blob) { try { if (dl) await dl.save({ filename, data: blob }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); } note('Готово: ' + filename); } catch (e) { note('Файл не сохранён.'); } }
+// приложение для Android кладёт файлы само: страница отдаёт их по кускам
+const droid = window.KonspektAndroid; let last = null;
+async function toPhone(name, blob) { if (!droid.begin(name, blob.type || 'application/octet-stream')) throw Error('телефон не дал создать файл'); const step = 786432; for (let i = 0; i < blob.size; i += step) { const u = new Uint8Array(await blob.slice(i, i + step).arrayBuffer()); let s = ''; for (let k = 0; k < u.length; k += 32768) s += String.fromCharCode(...u.subarray(k, k + 32768)); if (!droid.chunk(btoa(s))) throw Error('на телефоне закончилось место'); } if (!droid.end()) throw Error('файл не дописан'); }
+async function save(filename, blob) {
+  try {
+    if (dl) await dl.save({ filename, data: blob }); else if (droid) await toPhone(filename, blob); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
+    last = !dl && blob.size < 6e7 ? new File([blob], filename, { type: blob.type }) : null; $('send').hidden = !(droid || last && matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [last] })); note(droid ? `Сохранено: ${blob.type.startsWith('image/') ? 'Галерея' : 'Загрузки'}, папка «Конспект».` : 'Готово: ' + filename);
+  } catch (e) { note('Файл не сохранён' + (droid ? ': ' + e.message : '') + '.'); }
+}
+$('send').onclick = () => { if (droid) droid.share(); else if (last) navigator.share({ files: [last] }).catch(() => {}); };
 const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'yi', є: 'ye', ґ: 'g' };
 const fname = () => ([...docs[cur].name.toLowerCase()].map(c => TR[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'konspekt');
 const QUAL = { 2250: 'Высокое, 2250 × 3000', 1500: 'Среднее, 1500 × 2000', 1100: 'Компактное, 1100 × 1467' }; let qual = 2250;
@@ -3947,8 +3957,14 @@ async function start(d) {
   boot(); use(Math.min(docs.length - 1, Math.max(0, v.cur | 0))); appMode();
 }
 /* ── установка на телефон и компьютер; на странице в чате и в файле с диска это не нужно ── */
-async function takeShared() { try { const c = await caches.open('konspekt-share'), K = await c.keys(), F = []; let t = null; for (const k of K) { const r = await c.match(k), n = r.headers.get('x-name'); if (n) F.push(new File([await r.blob()], decodeURIComponent(n), { type: r.headers.get('content-type') })); else t = await r.json(); await c.delete(k); } if (F.length) await openMany(F.map(f => [f.name, f])); else if (t && (t.text || t.title)) { addDoc(t.title || (t.text.split('\n')[0] || '').slice(0, 40) || 'Из другого приложения', t.text || t.title); note('Открыл текст из другого приложения.'); } } catch (e) {} history.replaceState(null, '', location.pathname); }
+const gotText = (title, text) => { addDoc(title || (text.split('\n')[0] || '').replace(/^#+\s*/, '').slice(0, 40) || 'Из другого приложения', text || title); note('Открыл текст из другого приложения.'); };
+async function takeShared() { try { const c = await caches.open('konspekt-share'), K = await c.keys(), F = []; let t = null; for (const k of K) { const r = await c.match(k), n = r.headers.get('x-name'); if (n) F.push(new File([await r.blob()], decodeURIComponent(n), { type: r.headers.get('content-type') })); else t = await r.json(); await c.delete(k); } if (F.length) await openMany(F.map(f => [f.name, f])); else if (t && (t.text || t.title)) gotText(t.title, t.text); } catch (e) {} history.replaceState(null, '', location.pathname); }
+// приложение для Android: «Поделиться» и кнопка «Назад»
+const EXT = { 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx', 'text/markdown': '.md', 'text/plain': '.txt', 'text/csv': '.csv', 'application/zip': '.zip', 'application/json': '.json' };
+function fromPhone() { let q = null; try { q = JSON.parse(droid.take() || 'null'); } catch (e) {} if (!q) return; const F = (q.files || []).map(f => { const n = /\.\w{2,8}$/.test(f.name) ? f.name : f.name + (EXT[f.type] || ''); return [n, new File([Uint8Array.from(atob(f.data), c => c.charCodeAt(0))], n, { type: f.type })]; }); if (F.length) openMany(F); else if (q.text || q.title) gotText(q.title, q.text); }
+function goBack() { const d = document.querySelector('dialog[open]'); if (d) { if (d.id === 'ed') $('edX').click(); else if (!plotRun) d.close(); return true; } if (!$('menu').hidden) { menu(false); return true; } if (!$('grid').hidden) { $('all').click(); return true; } if (zoom) { zoom = false; change(); return true; } return false; }
 function appMode() {
+  if (droid) { window.konspektShared = fromPhone; window.konspektBack = goBack; fromPhone(); return; }
   if (window.claude || !/^http/.test(location.protocol) || !('serviceWorker' in navigator)) return; let ask = null;
   navigator.serviceWorker.register('sw.js').then(() => { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); }).catch(() => {});
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('inst').hidden = false; }); addEventListener('appinstalled', () => { $('inst').hidden = true; note('Готово: программа установлена и открывается без интернета.'); }); $('inst').onclick = async () => { if (!ask) return; ask.prompt(); await ask.userChoice; ask = null; $('inst').hidden = true; };

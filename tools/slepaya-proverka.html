@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Слепая проверка</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5fa;--panel:#fff;--ink:#141a2e;--dim:#565f7a;--line:#d3d9ea;--key:#2b47a8}
+@media(prefers-color-scheme:dark){:root{--bg:#121728;--panel:#1b2133;--ink:#e9ecf6;--dim:#a4adc6;--line:#343d59;--key:#5f7ff0}}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:auto;padding:22px 16px 40px;display:grid;gap:16px}h1{margin:0;font-size:28px;line-height:1.15}p{margin:0}.dim{color:var(--dim);font-size:15px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button,.pick{min-height:48px;padding:8px 16px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font:inherit;font-weight:500;cursor:pointer;display:grid;place-items:center;text-align:center}
+.main{background:var(--key);border-color:var(--key);color:#fff}button:disabled{opacity:.45;cursor:default}.pick input{display:none}.pick b{font-size:26px;display:block}
+input[type=text]{min-height:48px;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit}
+#show{display:grid;gap:12px;justify-items:center}#show img{max-width:100%;max-height:calc(100vh - 190px);border-radius:4px;background:#888}#show .two{width:min(520px,100%)}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:8px 10px;border-top:1px solid var(--line);text-align:left}th{color:var(--dim);font-weight:500;border-top:0}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;font-size:14px}.thumbs img{width:100%;border-radius:4px;border:3px solid #2f9e58}.thumbs .no img{border-color:#d43a2f}.big{font-size:22px;font-weight:600}[hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<h1>Отличит ли человек рисунок от настоящего фото?</h1>
+<section class="box" id="load">
+  <p>Загрузите поровну настоящих фотографий конспектов и снимков из программы, лучше от 10 каждых. Потом посадите за экран человека, который их не видел. Ответы проверяются только в конце.</p>
+  <div class="two"><label class="pick"><input type="file" accept="image/*" multiple data-k="1"><span><b id="n1">0</b>настоящих фото</span></label><label class="pick"><input type="file" accept="image/*" multiple data-k="0"><span><b id="n0">0</b>из программы</span></label></div>
+  <input type="text" id="who" placeholder="Кто отвечает" maxlength="40"><button class="main" id="go" disabled>Начать</button>
+  <p class="dim">Все картинки приводятся к одному размеру и качеству, имена файлов не показываются: по ним не угадать. Файлы никуда не отправляются.</p>
+</section>
+<section id="show" hidden><p class="dim" id="num"></p><img id="pic" alt="Страница конспекта"><div class="two"><button data-a="1">Настоящее фото</button><button data-a="0">Нарисовано</button></div></section>
+<section class="box" id="end" hidden><p class="big" id="res"></p><p id="why"></p><div class="thumbs" id="thumbs"></div><button class="main" id="again">Следующий человек</button></section>
+<section class="box" id="all" hidden><p class="big" id="sum"></p><table><thead><tr><th>Кто</th><th>Верно</th><th>Нарисованное принял за настоящее</th></tr></thead><tbody id="rows"></tbody></table><div class="two"><button id="csv">Скачать таблицу</button><button id="clear">Стереть ответы</button></div></section>
+</main>
+<script>
+const $ = i => document.getElementById(i), P = [[], []], KEY = 'slepaya-proverka'; let deck = [], at = 0, log = []; try { log = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+// одна рамка и одно сжатие для всех: 1200 точек по длинной стороне, JPEG 85%
+async function level(f) { const b = await createImageBitmap(f, { imageOrientation: 'from-image' }), k = Math.min(1, 1200 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height); return URL.createObjectURL(await new Promise(r => c.toBlob(r, 'image/jpeg', .85))); }
+// вероятность угадать не меньше k из n, просто бросая монету
+function luck(k, n) { let p = 0, c = Math.pow(.5, n); for (let i = 0; i <= n; i++) { if (i >= k) p += c; c = c * (n - i) / (i + 1); } return p; }
+function verdict(k, n) { const p = luck(k, n), q = Math.round(k / n * 100); return n < 16 ? `Верно ${q}%, но ответов пока мало: нужно хотя бы 16.` : p > .05 ? `Верно ${q}%. Столько часто выходит и наугад: уверенно отличить не удалось.` : `Верно ${q}%. Случайно так вышло бы с вероятностью ${p < .001 ? 'меньше 0,1' : (p * 100).toFixed(1).replace('.', ',')}%: отличия видны.`; }
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function table() { $('all').hidden = !log.length; if (!log.length) return; const n = log.reduce((s, q) => s + q.n, 0), k = log.reduce((s, q) => s + q.k, 0); $('sum').textContent = `Всего ответов: ${n}. ` + verdict(k, n); $('rows').innerHTML = log.map(q => `<tr><td>${esc(q.who)}</td><td>${q.k} из ${q.n}</td><td>${q.f} из ${q.d}</td></tr>`).join(''); }
+document.querySelectorAll('[data-k]').forEach(i => { i.onchange = async () => { const k = +i.dataset.k; for (const f of i.files) try { P[k].push(await level(f)); } catch (e) {} i.value = ''; $('n' + k).textContent = P[k].length; $('go').disabled = !(P[0].length && P[1].length); }; });
+function next() { $('num').textContent = `${at + 1} из ${deck.length}`; $('pic').src = deck[at].u; }
+$('go').onclick = $('again').onclick = () => { deck = [...P[0].map(u => ({ u, real: 0 })), ...P[1].map(u => ({ u, real: 1 }))]; for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } if ($('end').hidden === false) { $('end').hidden = true; $('load').hidden = false; $('who').value = ''; $('who').focus(); return; } at = 0; $('load').hidden = $('all').hidden = true; $('show').hidden = false; next(); };
+function answer(a) { if ($('show').hidden) return; deck[at].a = a; if (++at < deck.length) return next(); const k = deck.filter(q => q.a === q.real).length, d = deck.filter(q => !q.real), f = d.filter(q => q.a).length; log.push({ who: $('who').value.trim() || 'Без имени', n: deck.length, k, d: d.length, f }); try { localStorage.setItem(KEY, JSON.stringify(log)); } catch (e) {} $('show').hidden = true; $('end').hidden = false; $('res').textContent = `Верно ${k} из ${deck.length}`; $('why').textContent = verdict(k, deck.length); $('thumbs').innerHTML = deck.map(q => `<div class="${q.a === q.real ? '' : 'no'}"><img src="${q.u}" alt="">${q.real ? 'настоящее' : 'нарисовано'}</div>`).join(''); table(); }
+document.querySelectorAll('[data-a]').forEach(b => { b.onclick = () => answer(+b.dataset.a); }); addEventListener('keydown', e => { if (e.key === 'ArrowLeft') answer(1); if (e.key === 'ArrowRight') answer(0); });
+$('csv').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeffКто;Верно;Всего;Нарисованных принял за настоящие;Нарисованных\n' + log.map(q => [q.who.replace(/;/g, ','), q.k, q.n, q.f, q.d].join(';')).join('\n')], { type: 'text/csv' })); a.download = 'slepaya-proverka.csv'; a.click(); }; $('clear').onclick = () => { if (confirm('Стереть все ответы?')) { log = []; localStorage.removeItem(KEY); table(); } }; table();
+</script>
+</body></html>
