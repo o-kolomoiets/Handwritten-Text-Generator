@@ -74,6 +74,8 @@ canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 1
 .wrap.zoom canvas{max-width:none;cursor:zoom-out}.wrap.clear canvas{background:repeating-conic-gradient(#e3e6ee 0 25%,#fff 0 50%) 0 0/22px 22px}
 #msg{min-height:22px;font-size:14px;color:#dfe5fb;width:100%;max-width:980px}
 .save{position:relative}.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(330px,88vw);background:var(--panel);color:var(--ink);border-radius:10px;box-shadow:0 14px 40px rgb(0 0 0/.4);padding:6px;display:grid}.menu button{display:grid;text-align:left;padding:9px 12px;border:0;border-radius:7px;background:transparent;cursor:pointer}.menu button:hover{background:var(--soft)}.menu small{color:var(--dim);font-size:13px}
+@media(min-width:901px) and (max-width:1330px){.bar{gap:6px}.bar .btn{padding:7px 10px;font-size:15px}.pg .btn{width:36px;padding:0;font-size:20px}}
+@media(min-width:901px) and (max-width:1180px){.bar .w{display:none}.bar .c{display:inline-block}.bar .c::first-letter{text-transform:uppercase}}
 @media(min-width:901px){.desk{position:sticky;top:0;align-self:start;min-height:100vh}.wrap:not(.zoom),#msg{max-width:max(400px,min(980px,calc((100vh - 150px)*.76)))}.wrap.land:not(.zoom){max-width:min(1200px,calc((100vh - 150px)*1.33))}}
 @media(max-width:900px){.desk{padding:10px 12px 8px;order:1;position:sticky;top:0;z-index:4;gap:8px}.wrap:not(.zoom){max-width:calc(43vh*.75)}.wrap.land:not(.zoom){max-width:calc(43vh*1.33)}.bar .sp{display:none}.bar{gap:6px}.bar .btn{padding:6px 10px;flex:1 1 auto;font-size:15px}.bar .w{display:none}.bar .c{display:inline-block}.bar .c::first-letter{text-transform:uppercase}.pg{flex:1 1 55%;order:-2}.pg .btn{flex:none}.save{flex:1 1 30%;order:-1}.save>.btn{width:100%}#undo{flex:0 0 44px}#msg{text-align:center;font-size:13px}.menu{right:0}}
 </style>
@@ -301,7 +303,7 @@ g('_', 'm', 'n', 60, '0,-8 30,-6 62,-8');
 g('~', 'm', 'n', 56, '0,48 14,62 32,52 48,46 60,60');
 g('°', 'm', 'n', 26, '18,150 4,140 6,122 22,122 26,140 14,151');
 g('×', 'm', 'n', 40, '2,76 42,24|42,78 2,22');
-g('•·', 'm', 'n', 10, '2,52 6,48 9,46');
+g('•', 'm', 'n', 16, '8,60 1,54 3,45 11,44 14,52 8,58 5,51 10,49'); g('·', 'm', 'n', 10, '2,52 6,48 9,46');
 
 /* ───────────── знаки для формул ───────────── */
 g('α', 'o', 'n', 66, '64,96 50,50 30,2 8,8 1,44 12,86 32,98 48,60 58,10 70,2');
@@ -2014,7 +2016,7 @@ const SEG = [
   ['scene', 'Что в кадре', 'photo', { any: 'Случайно', sheet: 'Лист на столе', note: 'Тетрадь', spread: 'Разворот', close: 'Вплотную' }], ['light', 'Свет', 'photo', { any: 'Случайно', window: 'Окно', lamp: 'Лампа', ceil: 'Потолок', sun: 'Солнце', flash: 'Вспышка' }], ['desk', 'Стол', 'photo', { any: 'Случайно', oak: 'Дуб', walnut: 'Орех', white: 'Белый', dark: 'Тёмный' }]
 ];
 const SL = [
-  ['size', 'Высота букв', 1.8, 4, .1, v => v.toFixed(1).replace('.', ',') + ' мм', 'hand'], ['slant', 'Наклон', -10, 35, 1, v => Math.round(v) + '°', 'hand'], ['join', 'Слитность', 0, 1, .05, pc, 'hand'], ['mess', 'Небрежность', 0, 1, .05, pc, 'hand'], ['speed', 'Скорость руки', 0, 1, .05, pc, 'hand'], ['wave', 'Кривизна строк', 0, 1, .05, pc, 'hand'], ['space', 'Пробелы', .6, 1.6, .05, pc, 'hand'], ['nib', 'Толщина линии', .6, 1.6, .05, pc, 'hand'], ['errors', 'Помарки', 0, 1, .05, pc, 'hand'], ['tired', 'Усталость к концу', 0, 1, .05, pc, 'hand'], ['abbr', 'Сокращать слова', 0, 1, .05, pc, 'hand'],
+  ['size', 'Высота букв', 1.8, 4, .1, v => v.toFixed(1).replace('.', ',') + ' мм', 'hand'], ['slant', 'Наклон', -20, 40, 1, v => Math.round(v) + '°', 'hand'], ['join', 'Слитность', 0, 1, .05, pc, 'hand'], ['mess', 'Небрежность', 0, 1, .05, pc, 'hand'], ['speed', 'Скорость руки', 0, 1, .05, pc, 'hand'], ['wave', 'Кривизна строк', 0, 1, .05, pc, 'hand'], ['space', 'Пробелы', .6, 1.6, .05, pc, 'hand'], ['nib', 'Толщина линии', .6, 1.6, .05, pc, 'hand'], ['errors', 'Помарки', 0, 1, .05, pc, 'hand'], ['tired', 'Усталость к концу', 0, 1, .05, pc, 'hand'], ['abbr', 'Сокращать слова', 0, 1, .05, pc, 'hand'],
   ['wear', 'Потёртость и пятна', 0, 1, .05, pc, 'page'],
   ['bend', 'Изгибы листа', 0, 1, .05, pc, 'photo'], ['crump', 'Помятость', 0, 1, .05, pc, 'photo'], ['shade', 'Тени от рук и окна', 0, 1, .05, pc, 'photo'], ['tilt', 'Угол съёмки', 0, 1, .05, pc, 'photo'], ['cam', 'Шум и размытие', 0, 1, .05, pc, 'photo']
 ];
