@@ -1,0 +1,16 @@
+{
+  "name": "konspekt-ot-ruki",
+  "version": "3.1.0",
+  "private": true,
+  "description": "Превращает текст в рукописный конспект и его фотографию. Без шрифтов, сервера и зависимостей.",
+  "license": "GPL-3.0-only",
+  "repository": "github:o-kolomoiets/Handwritten-Text-Generator",
+  "bin": { "konspekt": "cli/konspekt.js" },
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node tools/build.js",
+    "test": "node --test",
+    "test:browser": "python3 tests/browser.py",
+    "images": "node tools/examples.js && node tools/gifs.js && python3 tools/gifs_ui.py"
+  }
+}
