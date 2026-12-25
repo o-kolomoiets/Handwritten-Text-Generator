@@ -79,11 +79,11 @@ input[type=range]{width:100%;height:32px;accent-color:var(--key);margin:0}
 canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 14px 34px rgb(0 0 0/.35);cursor:zoom-in}
 .wrap.zoom canvas{max-width:none;cursor:zoom-out}.wrap.clear canvas{background:repeating-conic-gradient(#e3e6ee 0 25%,#fff 0 50%) 0 0/22px 22px}
 #msg{min-height:22px;font-size:14px;color:#dfe5fb;width:100%;max-width:980px}
-.save{position:relative}.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(330px,88vw);background:var(--panel);color:var(--ink);border-radius:10px;box-shadow:0 14px 40px rgb(0 0 0/.4);padding:6px;display:grid}.menu button{display:grid;text-align:left;padding:9px 12px;border:0;border-radius:7px;background:transparent;cursor:pointer}.menu button:hover{background:var(--soft)}.menu small{color:var(--dim);font-size:13px}.rng{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:15px}.rng input{width:62px;height:38px;text-align:center;border:1px solid var(--line);border-radius:7px;background:var(--soft);font-size:16px}.rng select{min-height:38px;width:100%}#stop{background:#fff;color:#1d3078}
+.foot{width:100%;max-width:980px;display:flex;gap:12px;align-items:center}#msg{flex:1}#send{background:rgb(255 255 255/.16);color:#fff}.save{position:relative}.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:min(330px,88vw);background:var(--panel);color:var(--ink);border-radius:10px;box-shadow:0 14px 40px rgb(0 0 0/.4);padding:6px;display:grid}.menu button{display:grid;text-align:left;padding:9px 12px;border:0;border-radius:7px;background:transparent;cursor:pointer}.menu button:hover{background:var(--soft)}.menu small{color:var(--dim);font-size:13px}.rng{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px;font-size:15px}.rng input{width:62px;height:38px;text-align:center;border:1px solid var(--line);border-radius:7px;background:var(--soft);font-size:16px}.rng select{min-height:38px;width:100%}#stop{background:#fff;color:#1d3078}
 @media(min-width:901px) and (max-width:1330px){.bar{gap:6px}.bar .btn{padding:7px 10px;font-size:15px}.pg .btn{width:36px;padding:0;font-size:20px}}
 @media(min-width:901px) and (max-width:1190px){.pg{flex:1 1 55%;order:-2}.save{flex:1 1 30%;order:-1}.save>.btn{width:100%}.bar .btn{flex:1 1 auto}.pg .btn{flex:none}.bar .sp{display:none}#undo{flex:0 0 44px}}
 @media(min-width:901px) and (max-width:1390px){.bar .w{display:none}.bar .c{display:inline-block}.bar .c::first-letter{text-transform:uppercase}}
-@media(min-width:901px){.desk{position:sticky;top:0;align-self:start;min-height:100vh}.wrap:not(.zoom),#msg{max-width:max(400px,min(980px,calc((100vh - 150px)*.76)))}.wrap.land:not(.zoom){max-width:min(1200px,calc((100vh - 150px)*1.33))}}
+@media(min-width:901px){.desk{position:sticky;top:0;align-self:start;min-height:100vh}.wrap:not(.zoom),.foot{max-width:max(400px,min(980px,calc((100vh - 150px)*.76)))}.wrap.land:not(.zoom){max-width:min(1200px,calc((100vh - 150px)*1.33))}}
 @media(max-width:900px){.desk{padding:10px 12px 8px;order:1;position:sticky;top:0;z-index:4;gap:8px}.wrap:not(.zoom){max-width:calc(43vh*.75)}.wrap.land:not(.zoom){max-width:calc(43vh*1.33)}.bar .sp{display:none}.bar{gap:6px}.bar .btn{padding:6px 10px;flex:1 1 auto;font-size:15px}.bar .w{display:none}.bar .c{display:inline-block}.bar .c::first-letter{text-transform:uppercase}.pg{flex:1 1 55%;order:-2}.pg .btn{flex:none}.save{flex:1 1 30%;order:-1}.save>.btn{width:100%}#undo{flex:0 0 44px}#msg{text-align:center;font-size:13px}.menu{right:0}}
 </style>
 <section class="desk" aria-label="Лист">
@@ -95,7 +95,7 @@ canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 1
   </div>
   <div class="wrap" id="wrap"><canvas id="cv" width="900" height="1200" role="img" aria-label="Лист с рукописным текстом"></canvas></div>
   <div class="grid" id="grid" hidden></div>
-  <div id="msg" role="status">Готовлю…</div>
+  <div class="foot"><div id="msg" role="status">Готовлю…</div><button class="btn" id="send" hidden>Отправить</button></div>
 </section>
 </div>
 <style>
@@ -3906,7 +3906,16 @@ bindOwn(); plotLoad(); bindPlot();
 
 /* ── выгрузка ── */
 let dl = null; try { window.claude?.use?.('downloads').then(d => { dl = d; }).catch(() => {}); } catch (e) {}
-async function save(filename, blob) { try { if (dl) await dl.save({ filename, data: blob }); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); } note('Готово: ' + filename); } catch (e) { note('Файл не сохранён.'); } }
+// приложение для Android кладёт файлы само: страница отдаёт их по кускам
+const droid = window.KonspektAndroid; let last = null;
+async function toPhone(name, blob) { if (!droid.begin(name, blob.type || 'application/octet-stream')) throw Error('телефон не дал создать файл'); const step = 786432; for (let i = 0; i < blob.size; i += step) { const u = new Uint8Array(await blob.slice(i, i + step).arrayBuffer()); let s = ''; for (let k = 0; k < u.length; k += 32768) s += String.fromCharCode(...u.subarray(k, k + 32768)); if (!droid.chunk(btoa(s))) throw Error('на телефоне закончилось место'); } if (!droid.end()) throw Error('файл не дописан'); }
+async function save(filename, blob) {
+  try {
+    if (dl) await dl.save({ filename, data: blob }); else if (droid) await toPhone(filename, blob); else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
+    last = !dl && blob.size < 6e7 ? new File([blob], filename, { type: blob.type }) : null; $('send').hidden = !(droid || last && matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [last] })); note(droid ? `Сохранено: ${blob.type.startsWith('image/') ? 'Галерея' : 'Загрузки'}, папка «Конспект».` : 'Готово: ' + filename);
+  } catch (e) { note('Файл не сохранён' + (droid ? ': ' + e.message : '') + '.'); }
+}
+$('send').onclick = () => { if (droid) droid.share(); else if (last) navigator.share({ files: [last] }).catch(() => {}); };
 const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya', і: 'i', ї: 'yi', є: 'ye', ґ: 'g' };
 const fname = () => ([...docs[cur].name.toLowerCase()].map(c => TR[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'konspekt');
 const QUAL = { 2250: 'Высокое, 2250 × 3000', 1500: 'Среднее, 1500 × 2000', 1100: 'Компактное, 1100 × 1467' }; let qual = 2250;
@@ -3947,8 +3956,14 @@ async function start(d) {
   boot(); use(Math.min(docs.length - 1, Math.max(0, v.cur | 0))); appMode();
 }
 /* ── установка на телефон и компьютер; на странице в чате и в файле с диска это не нужно ── */
-async function takeShared() { try { const c = await caches.open('konspekt-share'), K = await c.keys(), F = []; let t = null; for (const k of K) { const r = await c.match(k), n = r.headers.get('x-name'); if (n) F.push(new File([await r.blob()], decodeURIComponent(n), { type: r.headers.get('content-type') })); else t = await r.json(); await c.delete(k); } if (F.length) await openMany(F.map(f => [f.name, f])); else if (t && (t.text || t.title)) { addDoc(t.title || (t.text.split('\n')[0] || '').slice(0, 40) || 'Из другого приложения', t.text || t.title); note('Открыл текст из другого приложения.'); } } catch (e) {} history.replaceState(null, '', location.pathname); }
+const gotText = (title, text) => { addDoc(title || (text.split('\n')[0] || '').replace(/^#+\s*/, '').slice(0, 40) || 'Из другого приложения', text || title); note('Открыл текст из другого приложения.'); };
+async function takeShared() { try { const c = await caches.open('konspekt-share'), K = await c.keys(), F = []; let t = null; for (const k of K) { const r = await c.match(k), n = r.headers.get('x-name'); if (n) F.push(new File([await r.blob()], decodeURIComponent(n), { type: r.headers.get('content-type') })); else t = await r.json(); await c.delete(k); } if (F.length) await openMany(F.map(f => [f.name, f])); else if (t && (t.text || t.title)) gotText(t.title, t.text); } catch (e) {} history.replaceState(null, '', location.pathname); }
+// приложение для Android: «Поделиться» и кнопка «Назад»
+const EXT = { 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx', 'text/markdown': '.md', 'text/plain': '.txt', 'text/csv': '.csv', 'application/zip': '.zip', 'application/json': '.json' };
+function fromPhone() { let q = null; try { q = JSON.parse(droid.take() || 'null'); } catch (e) {} if (!q) return; const F = (q.files || []).map(f => { const n = /\.\w{2,8}$/.test(f.name) ? f.name : f.name + (EXT[f.type] || ''); return [n, new File([Uint8Array.from(atob(f.data), c => c.charCodeAt(0))], n, { type: f.type })]; }); if (F.length) openMany(F); else if (q.text || q.title) gotText(q.title, q.text); }
+function goBack() { const d = document.querySelector('dialog[open]'); if (d) { if (d.id === 'ed') $('edX').click(); else if (!plotRun) d.close(); return true; } if (!$('menu').hidden) { menu(false); return true; } if (!$('grid').hidden) { $('all').click(); return true; } if (zoom) { zoom = false; change(); return true; } return false; }
 function appMode() {
+  if (droid) { window.konspektShared = fromPhone; window.konspektBack = goBack; fromPhone(); return; }
   if (window.claude || !/^http/.test(location.protocol) || !('serviceWorker' in navigator)) return; let ask = null;
   navigator.serviceWorker.register('sw.js').then(() => { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); }).catch(() => {});
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('inst').hidden = false; }); addEventListener('appinstalled', () => { $('inst').hidden = true; note('Готово: программа установлена и открывается без интернета.'); }); $('inst').onclick = async () => { if (!ask) return; ask.prompt(); await ask.userChoice; ask = null; $('inst').hidden = true; };
