@@ -43,5 +43,7 @@ sleep 3; shot own
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1
 adb shell input keyevent BACK; sleep 2
 [ "$(js 'document.getElementById("own").open')" = false ] || fail "«Назад» не закрывает окно"
+# выпускная сборка подписана тем же ключом, поэтому ставится поверх и ничего не стирает
+adb install -r konspekt.apk | grep -q Success || fail "выпускная сборка не ставится поверх"
 log 30
 echo "ГОТОВО: приложение работает"

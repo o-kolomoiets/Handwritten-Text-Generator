@@ -31,6 +31,7 @@ jobs:
           cp android/app/build/outputs/apk/debug/app-debug.apk konspekt-debug.apk
           ls -la *.apk
           $ANDROID_HOME/build-tools/35.0.0/aapt2 dump permissions konspekt.apk
+          $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose --print-certs konspekt.apk
       - uses: actions/upload-artifact@v4
         with:
           name: apk
