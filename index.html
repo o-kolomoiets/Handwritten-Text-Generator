@@ -100,7 +100,7 @@ canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 1
 dialog{border:0;border-radius:14px;padding:0;width:min(760px,96vw);max-height:94vh;background:var(--panel);color:var(--ink);box-shadow:0 30px 80px rgb(0 0 0/.5)}dialog::backdrop{background:rgb(10 14 36/.6)}
 .own{padding:18px 20px 20px;display:grid;gap:14px}.own header{display:flex;align-items:center;gap:12px}.own header h2{flex:1;margin:0;font-size:22px}
 .draw{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px}.pad{width:100%;aspect-ratio:3/4;touch-action:none;background:#fdfcf7;border:1px solid var(--line);border-radius:10px;cursor:crosshair}
-.big{font-size:52px;line-height:1;font-weight:700}.lets{display:flex;flex-wrap:wrap;gap:4px;max-height:236px;overflow:auto}.lets button{position:relative;width:38px;height:40px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer;font-size:17px;padding:0}.lets button[aria-pressed=true]{outline:3px solid var(--key)}.lets button.ok{background:var(--soft);border-color:var(--key)}.lets i{position:absolute;right:3px;bottom:1px;font-size:11px;font-style:normal;font-weight:500;line-height:1.2;color:var(--key)}
+.big{font-size:52px;line-height:1;font-weight:700}.big.sm{font-size:42px}.three{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.vars{display:flex;flex-wrap:wrap;gap:6px;min-height:0}.var{position:relative;border:1px solid var(--line);border-radius:8px;background:#fdfcf7;padding:4px 26px 4px 6px;height:62px;display:block}.var svg{height:100%;max-width:120px;fill:none;stroke:#1c2f86;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}.var .g{stroke:#c3cff2;stroke-width:1.5}.var button{position:absolute;right:0;top:0;width:28px;height:30px;border:0;background:transparent;color:#55607d;font-size:20px;line-height:1;cursor:pointer}.var.bad{border-color:#d43a2f;box-shadow:0 0 0 1px #d43a2f}.lets button.bad{border-color:#d43a2f}#ownPair{width:74px;min-height:40px;padding:4px 8px}#ownTips{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 18px}#ownTips:empty{display:none}.tips{display:grid;gap:6px;align-content:start;font-size:15px}.tips>button{text-align:left;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-size:15px}.tips p{margin:0}.fld select{flex:1;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:16px}.fld label{width:104px}.lets{display:flex;flex-wrap:wrap;gap:4px;max-height:236px;overflow:auto}.lets button{position:relative;width:38px;height:40px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer;font-size:17px;padding:0}.lets button[aria-pressed=true]{outline:3px solid var(--key)}.lets button.ok{background:var(--soft);border-color:var(--key)}.lets i{position:absolute;right:3px;bottom:1px;font-size:11px;font-style:normal;font-weight:500;line-height:1.2;color:var(--key)}
 @media(max-width:640px){.draw{grid-template-columns:1fr}.pad{max-width:270px;margin:auto}.lets{max-height:132px}}
 </style>
 <style>
@@ -136,13 +136,16 @@ small{font-size:.66em}.fm small,.fpal small{font-size:.66em}.ss{display:inline-g
 <dialog id="askD" aria-labelledby="askT"></dialog>
 <dialog id="own" aria-labelledby="ownT"><div class="own">
   <header><h2 id="ownT">Мой почерк</h2><button class="btn" id="ownX">Готово</button></header>
-  <p class="hint">Пишите букву между линиями пальцем, стилусом или мышью, как обычно пишете в тетради. Чем больше вариантов одной буквы, тем живее текст: хорошо 3, можно до 5. Незаписанные буквы программа возьмёт из обычного почерка.</p>
+  <div class="docs"><select id="ownSel" aria-label="Какой почерк"></select><button class="btn" id="ownNew">Новый</button><button class="btn" id="ownMenu" aria-expanded="false" aria-label="Действия с почерком">⋯</button></div>
+  <div class="two" id="ownActs" hidden><input class="txt" id="ownName" aria-label="Название почерка" maxlength="60"><button class="btn" id="ownKill">Удалить почерк</button><button class="btn" id="ownSave">Сохранить в файл</button><button class="btn" id="ownLoad">Загрузить из файла</button></div>
+  <p class="hint">Пишите букву между синими линиями, как обычно пишете в тетради. Трёх вариантов хватает, чтобы буквы не повторялись. Чего нет — возьмётся из готового стиля.</p>
   <div class="draw"><canvas class="pad" id="pad" width="600" height="800" aria-label="Поле для письма"></canvas>
     <div style="display:grid;gap:12px;align-content:start"><div class="num"><span class="big" id="ownC">а</span><span class="hint" id="ownN"></span></div>
-      <div class="two"><button class="btn main" id="ownOk">Записать вариант</button><button class="btn" id="ownClr">Стереть</button><button class="btn" id="ownNext">Следующая буква</button><button class="btn" id="ownDel">Удалить варианты</button></div>
+      <div class="vars" id="ownV"></div>
+      <div class="three"><button class="btn main" id="ownOk">Записать вариант</button><button class="btn" id="ownClr">Стереть</button><button class="btn" id="ownNext">Дальше</button></div>
+      <p class="hint" id="ownMsg" role="status">Почерк хранится только в этом браузере.</p>
       <div class="seg" id="ownSet"></div><div class="lets" id="ownL"></div></div></div>
-  <div class="two"><button class="btn" id="ownSave">Сохранить почерк в файл</button><button class="btn" id="ownLoad">Загрузить почерк</button></div>
-  <p class="hint" id="ownMsg" role="status">Почерк хранится только в этом браузере.</p>
+  <div id="ownTips"></div>
 </div></dialog>
 
 <script id="engine">
@@ -456,28 +459,6 @@ function makeWriter(seed, o = {}) {
   return W;
 }
 
-/* свой почерк: записанные штрихи → глифы. Профиль: { size, letters: { 'а': [ [ [x,y,…], … ], … ] } }
-   Координаты уже в единицах глифа: 0 — нижняя линия, 100 — верх строчной буквы. */
-const OVALS = 'аосдфбеєabcdeogq0689', LOWS = 'лмя';
-function simplify(p, eps) { // Рамер — Дуглас — Пекер: оставляем точки, без которых форма ломается
-  if (p.length < 3) return p.slice(); const [a, b] = [p[0], p[p.length - 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6; let m = 0, k = 0;
-  for (let i = 1; i < p.length - 1; i++) { const d = L < 1 ? Math.hypot(p[i][0] - a[0], p[i][1] - a[1]) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L; if (d > m) { m = d; k = i; } }
-  return m > eps ? [...simplify(p.slice(0, k + 1), eps).slice(0, -1), ...simplify(p.slice(k), eps)] : [a, b];
-}
-function glyphFromInk(c, ink) {
-  const S = ink.map(s => { const p = []; for (let i = 0; i + 1 < s.length; i += 2) if (!p.length || Math.hypot(s[i] - p[p.length - 1][0], s[i + 1] - p[p.length - 1][1]) > 1.2) p.push([s[i], s[i + 1]]); return p; }).filter(p => p.length);
-  if (!S.length) return null; let x0 = 1e9, x1 = -1e9; for (const s of S) for (const p of s) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); }
-  const B = S.map(p => { if (p.length < 3) return p.map(q => [q[0] - x0, q[1], 0]); const k = simplify(p, 2.2).map(q => [q[0] - x0, q[1], 0]);
-    for (let i = 1; i < k.length - 1; i++) { const a = [k[i][0] - k[i - 1][0], k[i][1] - k[i - 1][1]], b = [k[i + 1][0] - k[i][0], k[i + 1][1] - k[i][1]], cs = (a[0] * b[0] + a[1] * b[1]) / ((Math.hypot(...a) * Math.hypot(...b)) || 1); if (cs < -.35) k[i][2] = 1; } return k; });
-  // точки и чёрточки над буквой дописываются после слова; тело — всё остальное
-  const small = s => { let a = 1e9, b = -1e9, l = 1e9; for (const p of s) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); l = Math.min(l, p[1]); } return l > 104 && b - a < 46; };
-  const body = B.filter((s, i) => i === 0 || !small(s)), d = B.filter((s, i) => i > 0 && small(s)), last = body[body.length - 1], first = body[0], e = last[last.length - 1], f = first[0];
-  const lower = c === c.toLowerCase(), end = !lower || last.length < 3 ? 'n' : e[1] < 46 && e[0] > (x1 - x0) * .55 ? 'l' : e[1] > 58 && e[0] > (x1 - x0) * .5 ? 'h' : 'n';
-  const start = OVALS.includes(c) ? 'o' : f[1] < 34 || LOWS.includes(c) ? 'l' : f[1] > 72 ? 't' : 'm';
-  return { s: start, e: end, o: end === 'l' && last.length > 1 ? [[e[0] + 14, Math.max(e[1] + 8, 20), 0]] : [], w: (x1 - x0) - (end === 'l' ? Math.min(12, (x1 - x0) * .15) : 0), b: body, d, p: [], i: [], k: 1, own: 1 };
-}
-function profileGlyphs(profile) { const o = {}; if (profile && profile.letters) for (const c in profile.letters) { const v = profile.letters[c].map(q => glyphFromInk(c, q)).filter(Boolean); if (v.length) o[c] = v; } return o; }
-
 // расстояние от правого края буквы до следующей, в долях шага между палочками: выход + вход
 const GAP = { lt: 1.0, lo: .74, lm: .68, lk: .92, ll: .78, ct: .74, co: .46, cm: .46, ck: .72, cl: .56, ht: .66, ho: .42, hm: .46, hk: .62, hl: .50, nt: .60, no: .44, nm: .44, nk: .46, nl: .46 };
 const isL = c => /[\p{L}]/u.test(c), low = e => e === 'l' || e === 'c';
@@ -495,13 +476,13 @@ function findGlyph(c, W, r, mess) {
 // Поэтому точки почти не дёргаются по отдельности, случайность общая для всей буквы.
 function buildWord(word, W, r, st, o = {}) {
   const out = [], later = []; let cur = null, x = 0, prev = null, right = 0;
-  const chars = [...word], mess = st.mess, m2 = mess * mess, N = chars.length, joinK = o.join === false ? 0 : W.join, aw = W.q.aw;
+  const chars = unitsOf([...word], W, r, o.fix !== undefined), mess = st.mess, m2 = mess * mess, N = chars.length, joinK = o.join === false ? 0 : W.join, aw = W.q.aw;
   let drift = 0; const size = 1 + r.n(.012 + .035 * mess), shrink = N > 5 ? r.u(0, .010) * (.2 + mess) : 0;
   const flush = () => { if (cur && cur.length) out.push(cur); cur = null; };
   const place = (c, n, wrong) => {
     let F = findGlyph(c, W, r, mess), capAsLower = 1;
     if (!F) { const lo = c.toLowerCase(); F = lo !== c ? findGlyph(lo, W, r, mess) : null; capAsLower = 1.75; if (!F) { flush(); prev = { e: 'n', right: (prev ? prev.right : 0) + 40, letter: false }; right = prev.right; return; } }
-    const gl = F.gl, H = F.H || { sx: 1, sy: 1, sh: 0, y: 0 }, own = gl.own, up = c !== c.toLowerCase() && isL(c), dig = /[0-9]/.test(c), sign = !dig && !isL(c);
+    const gl = F.gl, H = F.H || { sx: 1, sy: 1, sh: 0, y: 0 }, own = gl.own, C0 = [...c][0], C1 = c.length > 1 ? [...c].pop() : c, up = C0 !== C0.toLowerCase() && isL(c), upE = C1 !== C1.toLowerCase() && isL(c), dig = /[0-9]/.test(c), sign = !dig && !isL(c);
     const joined = !wrong && !!prev && prev.e !== 'n' && isL(c) && prev.letter && !!cur && !up && (joinK >= .995 || r.p(prev.up ? joinK * .85 : joinK));
     // место буквы
     let gap = prev ? GAP[prev.e + gl.s] * aw * W.gap : 0; if (prev && !joined && low(prev.e)) gap *= .92;
@@ -523,7 +504,7 @@ function buildWord(word, W, r, st, o = {}) {
     for (let i = 1; i < body.length; i++) { flush(); cur = body[i]; }
     if (W.yo || (c !== 'ё' && c !== 'Ё')) for (const d of gl.d) later.push(d.map(T));
     if (wrong) { flush(); return; }                          // поверх этой буквы сейчас ляжет правильная
-    right = x + gl.w * sx; prev = { e: gl.e, right, letter: isL(c), up, loop: gl.loop, out: gl.o && gl.o.length ? gl.o.map(T) : null }; if (!prev.letter) flush();
+    right = x + gl.w * sx; prev = { e: gl.e, right, letter: isL(c), up: upE, loop: gl.loop, out: gl.o && gl.o.length ? gl.o.map(T) : null }; if (!prev.letter) flush();
   };
   chars.forEach((c, n) => {
     if (o.fix === n) { const p = prev, x0 = x; const w = r.pick([...'аеиоунсткв'].filter(q => q !== c)); place(w, n, true); prev = p; x = x0; if (prev) prev = { ...prev, e: 'n' }; }
@@ -540,16 +521,16 @@ function tail(cur, out, r, k) { const q = cur[cur.length - 1], e = out[out.lengt
 function trajectory(K, W, r, st) {
   if (K.length === 1) K = [K[0], [K[0][0] + 2, K[0][1] - 2, 0]];
   // центростремительный Катмулл — Ром с переломами, сразу с шагом 2 единицы
-  const n = K.length, S = 2, PX = [K[0][0]], PY = [K[0][1]]; let acc = 0, lx = K[0][0], ly = K[0][1];
+  const n = K.length, S = 2, PX = [K[0][0]], PY = [K[0][1]], fOf = k => k[2] > 1 ? Math.max(.35, Math.min(1.6, (k[2] >> 1) / 100)) : 1, PF = K.some(k => k[2] > 1) ? [fOf(K[0])] : null; let fc = 1, acc = 0, lx = K[0][0], ly = K[0][1];
   const push = (x, y) => {
     let L = Math.sqrt((x - lx) * (x - lx) + (y - ly) * (y - ly));
-    while (acc + L >= S) { const t = (S - acc) / L; lx += (x - lx) * t; ly += (y - ly) * t; PX.push(lx); PY.push(ly); L = Math.sqrt((x - lx) * (x - lx) + (y - ly) * (y - ly)); acc = 0; }
+    while (acc + L >= S) { const t = (S - acc) / L; lx += (x - lx) * t; ly += (y - ly) * t; PX.push(lx); PY.push(ly); if (PF) PF.push(fc); L = Math.sqrt((x - lx) * (x - lx) + (y - ly) * (y - ly)); acc = 0; }
     acc += L; lx = x; ly = y;
   };
   for (let i = 0; i < n - 1; i++) {
     const p1 = K[i], p2 = K[i + 1], x1 = p1[0], y1 = p1[1], x2 = p2[0], y2 = p2[1]; let x0, y0, x3, y3;
-    if (i > 0 && !p1[2]) { x0 = K[i - 1][0]; y0 = K[i - 1][1]; } else { x0 = 2 * x1 - x2; y0 = 2 * y1 - y2; }
-    if (i < n - 2 && !p2[2]) { x3 = K[i + 2][0]; y3 = K[i + 2][1]; } else { x3 = 2 * x2 - x1; y3 = 2 * y2 - y1; }
+    const f1 = PF ? fOf(p1) : 1, f2 = PF ? fOf(p2) : 1; if (i > 0 && !(p1[2] & 1)) { x0 = K[i - 1][0]; y0 = K[i - 1][1]; } else { x0 = 2 * x1 - x2; y0 = 2 * y1 - y2; }
+    if (i < n - 2 && !(p2[2] & 1)) { x3 = K[i + 2][0]; y3 = K[i + 2][1]; } else { x3 = 2 * x2 - x1; y3 = 2 * y2 - y1; }
     const h12 = Math.hypot(x2 - x1, y2 - y1), a = Math.max(1e-3, Math.sqrt(Math.hypot(x1 - x0, y1 - y0))), b = Math.max(1e-3, Math.sqrt(h12)), c = Math.max(1e-3, Math.sqrt(Math.hypot(x3 - x2, y3 - y2)));
     // касательные той же кривой в форме Эрмита
     const mx1 = b * ((x1 - x0) / a - (x2 - x0) / (a + b) + (x2 - x1) / b), my1 = b * ((y1 - y0) / a - (y2 - y0) / (a + b) + (y2 - y1) / b);
@@ -557,10 +538,10 @@ function trajectory(K, W, r, st) {
     const m = Math.max(3, Math.ceil(h12 / 3));
     for (let j = 1; j <= m; j++) {
       const t = j / m, t2 = t * t, t3 = t2 * t, h0 = 2 * t3 - 3 * t2 + 1, h1 = t3 - 2 * t2 + t, h2 = 3 * t2 - 2 * t3, h3 = t3 - t2;
-      push(h0 * x1 + h1 * mx1 + h2 * x2 + h3 * mx2, h0 * y1 + h1 * my1 + h2 * y2 + h3 * my2);
+      fc = f1 + (f2 - f1) * t; push(h0 * x1 + h1 * mx1 + h2 * x2 + h3 * mx2, h0 * y1 + h1 * my1 + h2 * y2 + h3 * my2);
     }
   }
-  PX.push(K[n - 1][0]); PY.push(K[n - 1][1]);
+  PX.push(K[n - 1][0]); PY.push(K[n - 1][1]); if (PF) PF.push(fOf(K[n - 1]));
   // инерция руки: чем быстрее пишем, тем сильнее срезаются углы и петли
   const sig = st.line ? st.line : Math.max(.8, (2.2 + 4.2 * st.speed) * W.soft * r.u(.88, 1.12) / S);
   const X = smooth(PX, sig), Y = smooth(PY, sig), m = X.length;
@@ -574,11 +555,11 @@ function trajectory(K, W, r, st) {
     V[i] = 1 / Math.cbrt(.10 + Math.abs(Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy)));
     const wx = X[c] - X[a], wy = Y[c] - Y[a]; dir[i] = wy / (Math.sqrt(wx * wx + wy * wy) || 1);
   }
-  const Vs = smooth(V, 2.5), Ds = smooth(dir, 4), out = new Array(m); let pr = 0; const base = r.n(.07), sh = m < 14;
+  const Vs = smooth(V, 2.5), Ds = smooth(dir, 4), out = new Array(m); let pr = 0; const base = r.n(.07), sh = m < 14, Pf = PF && smooth(PF, 2); // записанный нажим важнее выдуманного
   for (let i = 0; i < m; i++) {
     pr = pr * .985 + r.n(.018 + .012 * st.mess);
     const s0 = sh ? 1 : Math.min(1, (i + 1) / 4), s1 = sh ? 1 : Math.min(1, (m - i) / 9);     // касание и отрыв
-    out[i] = [X[i], Y[i], sh ? 1.75 : Math.max(.15, (1 + base + pr - .20 * Ds[i]) * (.55 + .45 * s0) * (.35 + .65 * s1)), sh ? .5 : Vs[i]];
+    out[i] = [X[i], Y[i], sh ? 1.75 : Math.max(.15, (1 + base + pr - (Pf ? .06 : .20) * Ds[i]) * (Pf ? Pf[i] : 1) * (.55 + .45 * s0) * (.35 + .65 * s1)), sh ? .5 : Vs[i]];
   }
   return out;
 }
@@ -591,6 +572,103 @@ function smooth(a, sig) {
   for (let i = 1; i <= R; i++) { e[R - i] = 2 * l - a[Math.min(n - 1, i)]; e[n - 1 + R + i] = 2 * z - a[Math.max(0, n - 1 - i)]; }
   for (let i = 0; i < n; i++) { let v = 0; for (let j = 0; j <= 2 * R; j++) v += e[i + j] * k[j]; o[i] = v; }
   return o;
+}
+
+// ── src/03b-profile.js
+/* ───────────── свой почерк ─────────────
+   Профиль: { id, rev, name, letters: { 'а': [ вариант, … ], 'ст': [ … ] } }. Ключ — буква или сочетание до трёх букв, написанных слитно.
+   Вариант — штрихи. Штрих — [x, y, x, y, …] или { p: [x, y, …], f: [нажим 0…100, …] }, если писали стилусом.
+   Координаты уже в единицах глифа: 0 — нижняя линия, 100 — верх строчной буквы. */
+const OVALS = 'аосдфбеєabcdeogq0689', LOWS = 'лмя', STEMS = 'абгдийлмнпртуфцчшщыьъіbdfhijklmnpqrtu'; // STEMS — буквы с палочкой, по ним виден наклон
+const inkPts = s => { const q = Array.isArray(s) ? s : s.p, f = Array.isArray(s) ? null : s.f, o = []; for (let i = 0; i + 1 < q.length; i += 2) o.push(f ? [q[i], q[i + 1], f[i >> 1]] : [q[i], q[i + 1]]); return o; };
+function simplify(p, eps) { // Рамер — Дуглас — Пекер: оставляем точки, без которых ломается форма или нажим
+  if (p.length < 3) return p.slice(); const [a, b] = [p[0], p[p.length - 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6; let m = 0, k = 0;
+  for (let i = 1; i < p.length - 1; i++) { const d = L < 1 ? Math.hypot(p[i][0] - a[0], p[i][1] - a[1]) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L, z = p[i][2] === undefined ? 0 : Math.abs(p[i][2] - a[2] - (b[2] - a[2]) * i / (p.length - 1)) * .14; if (Math.max(d, z) > m) { m = Math.max(d, z); k = i; } }
+  return m > eps ? [...simplify(p.slice(0, k + 1), eps).slice(0, -1), ...simplify(p.slice(k), eps)] : [a, b];
+}
+// третье число опорной точки: 1 — перелом; сверх того, по два на процент, — записанный нажим стилуса
+const packPress = f => f === undefined ? 0 : 2 * Math.max(1, Math.min(200, Math.round(f)));
+function glyphFromInk(c, ink, k0 = 1, tan = 0) { // k0 — подгонка размера, tan — наклон, который пока снимаем: его вернёт вёрстка
+  const S = ink.map(s => { const p = []; for (const q of inkPts(s).map(q => [q[0] - q[1] * tan, q[1], q[2]])) if (!p.length || Math.hypot(q[0] - p[p.length - 1][0], q[1] - p[p.length - 1][1]) > 1.2) p.push(q); return p; }).filter(p => p.length);
+  if (!S.length) return null; let x0 = 1e9, x1 = -1e9, fs = 0, fn = 0; for (const s of S) for (const p of s) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); if (p[2] !== undefined) { fs += p[2]; fn++; } } const fm = fn ? Math.max(5, fs / fn) : 0; x1 = x0 + (x1 - x0) * k0;
+  const pt = q => [(q[0] - x0) * k0, q[1] * k0, packPress(q[2] === undefined || !fm ? undefined : q[2] / fm * 100)];
+  const B = S.map(p => { if (p.length < 3) return p.map(pt); const k = simplify(p, 2.2 / k0).map(pt);
+    for (let i = 1; i < k.length - 1; i++) { const a = [k[i][0] - k[i - 1][0], k[i][1] - k[i - 1][1]], b = [k[i + 1][0] - k[i][0], k[i + 1][1] - k[i][1]], cs = (a[0] * b[0] + a[1] * b[1]) / ((Math.hypot(...a) * Math.hypot(...b)) || 1); if (cs < -.35) k[i][2] |= 1; } return k; });
+  // точки и чёрточки над буквой дописываются после слова; тело — всё остальное
+  const small = s => { let a = 1e9, b = -1e9, l = 1e9; for (const p of s) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); l = Math.min(l, p[1]); } return l > 104 && b - a < 46; };
+  const body = B.filter((s, i) => i === 0 || !small(s)), d = B.filter((s, i) => i > 0 && small(s)), last = body[body.length - 1], first = body[0], e = last[last.length - 1], f = first[0], C = [...c], c0 = C[0], c1 = C[C.length - 1];
+  const lower = c1 === c1.toLowerCase(), wide = (x1 - x0) / C.length, end = !lower || last.length < 3 ? 'n' : e[1] < 46 && e[0] > x1 - x0 - wide * .45 ? 'l' : e[1] > 58 && e[0] > x1 - x0 - wide * .5 ? 'h' : 'n';
+  const start = OVALS.includes(c0) ? 'o' : f[1] < 34 || LOWS.includes(c0) ? 'l' : f[1] > 72 ? 't' : 'm';
+  return { s: start, e: end, o: end === 'l' && last.length > 1 ? [[e[0] + 14, Math.max(e[1] + 8, 20), 0]] : [], w: (x1 - x0) - (end === 'l' ? Math.min(12, wide * .15) : 0), b: body, d, p: [], i: [], k: 1, own: 1 };
+}
+
+/* ── меры букв: на них держатся подгонка размера и подсказки ── */
+const _face = new Map(); let _faceG = null;
+// каким бывает верх и низ этой буквы у готовых стилей
+function faceOf(c) {
+  if (_face.has(c)) return _face.get(c); if (!_faceG) _faceG = Object.keys(STYLES).map(id => makeWriter(7, { style: id })); const o = [];
+  for (const W of _faceG) for (const T of [W.G, W.P]) for (const g of T[c] || []) { let a = 1e9, b = -1e9, l = 1e9, r = -1e9; for (const s of [...g.b, ...g.d]) for (const p of s) { a = Math.min(a, p[1]); b = Math.max(b, p[1]); l = Math.min(l, p[0]); r = Math.max(r, p[0]); } o.push([a, b, r - l]); }
+  _face.set(c, o.length ? o : null); return _face.get(c);
+}
+const isMid = c => { const F = faceOf(c); return !!F && isL(c) && c === c.toLowerCase() && F.every(([a, b]) => a > -14 && b < 116 && b > 84); };
+const median = a => { const s = [...a].sort((p, q) => p - q), n = s.length; return n ? n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2 : 0; };
+function inkBox(v) { let l = 1e9, b = 1e9, r = -1e9, t = -1e9; for (const s of v) for (const p of inkPts(s)) { l = Math.min(l, p[0]); r = Math.max(r, p[0]); b = Math.min(b, p[1]); t = Math.max(t, p[1]); } return { l, b, r, t }; }
+// кто пишет заметно мельче или крупнее линеек, тому буквы подгоняются все сразу
+function profileScale(profile) { const h = []; for (const c in profile.letters) if (isMid(c)) for (const v of profile.letters[c]) h.push(inkBox(v).t); if (h.length < 3) return 1; const m = median(h); return m > 88 && m < 114 ? 1 : Math.max(.55, Math.min(1.8, 100 / Math.max(20, m))); }
+// наклон штриха и всего почерка, градусы; считаем только по длинным вертикальным частям
+function inkSlant(S) { let x = 0, y = 0; for (const s of S) for (let j = 1; j < s.length; j++) { const dx = s[j][0] - s[j - 1][0], dy = s[j][1] - s[j - 1][1], d = Math.hypot(dx, dy); if (Math.abs(dy) > Math.abs(dx) * 1.1) { x += dx * Math.sign(dy) * d; y += Math.abs(dy) * d; } } return y > 60 ? Math.atan2(x, y) * 180 / Math.PI : null; }
+function profileSlant(profile) { const a = []; for (const c in profile.letters) if ([...c].every(q => STEMS.includes(q.toLowerCase()))) for (const v of profile.letters[c]) { const s = inkSlant(v.map(inkPts)); if (s !== null) a.push(s); } return a.length < 3 ? 0 : Math.max(-30, Math.min(45, median(a))); }
+function profileGlyphs(profile) {
+  const o = {}; if (!profile || !profile.letters) return o; const k = profileScale(profile), slant = profileSlant(profile), tan = Math.tan(slant * Math.PI / 180); o.slant = slant; // недостающие буквы из готового стиля получат тот же наклон
+  for (const c in profile.letters) { const v = profile.letters[c].map(q => glyphFromInk(c, q, k, tan)).filter(Boolean); if (v.length) { o[c] = v; if ([...c].length > 1) o.pairs = 1; } } return o;
+}
+// слово → буквы и записанные вместе сочетания. Единственный вариант пары иногда уступает отдельным буквам, чтобы не повторяться
+function unitsOf(C, W, r, solo) {
+  if (solo || !W.own || !W.own.pairs || W.hand !== 'mine') return C; const o = [];
+  for (let i = 0; i < C.length;) { let k = 1; for (const n of [3, 2]) if (i + n <= C.length) { const V = W.own[C.slice(i, i + n).join('')]; if (V && r.p(V.length > 1 ? .95 : .75)) { k = n; break; } } o.push(C.slice(i, i + k).join('')); i += k; } return o;
+}
+
+/* ── смешать два почерка: каждая буква целиком достаётся одному из двоих, заглавная — тому же, что строчная.
+   B = null — вторым берётся готовый стиль. k — доля второго. Наклон и размер у чужих букв становятся такими же, как у своих ── */
+function mixProfiles(A, B, k, seed = 1) {
+  const a = A.letters, b = B ? B.letters : null, side = c => { const t = rng(hash('mix' + seed + c.toLowerCase()))() < k; return t ? b && !b[c] ? 0 : 1 : a[c] || !b ? 0 : 1; }, L = {}, who = {}, z = b ? profileScale(B) / profileScale(A) : 1, sh = b && profileSlant(A) ? Math.tan(profileSlant(A) * Math.PI / 180) - Math.tan(profileSlant(B) * Math.PI / 180) : 0;
+  const move = s => { const p = Array.isArray(s) ? s : s.p, o = []; for (let i = 0; i + 1 < p.length; i += 2) o.push((p[i] + p[i + 1] * sh) * z, p[i + 1] * z); return Array.isArray(s) ? o : { p: o, f: s.f }; };
+  for (const c of new Set([...Object.keys(a), ...Object.keys(b || {})])) { const C = [...c], s = C.map(side); if (s.every(v => v === s[0])) { const P = s[0] ? b : a; if (P && P[c]) { L[c] = s[0] ? P[c].map(v => v.map(move)) : P[c]; who[c] = s[0]; } } }
+  return { id: `${A.id}+${B ? B.id : ''}@${k}.${seed}`, rev: `${A.rev}.${B ? B.rev : 0}`, letters: L, who };
+}
+
+// точки штриха через равные промежутки
+function evenly(s, step) { const o = [s[0]]; let acc = 0, a = s[0]; for (let i = 1; i < s.length; i++) { let b = s[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); while (acc + d >= step && d > 0) { const t = (step - acc) / d; a = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; o.push(a); d = Math.hypot(b[0] - a[0], b[1] - a[1]); acc = 0; } acc += d; a = b; } return o; }
+/* ── проверка: какие буквы переписать и почему. Самое заметное — первым ── */
+function profileCheck(profile) {
+  const out = [], L = profile.letters, k = profileScale(profile), all = []; const say = (c, v, why, w) => out.push({ c, v, why, w });
+  for (const c in L) L[c].forEach((v, i) => { const B = inkBox(v), S = v.map(inkPts); let len = 0, sm = 0; for (const s of S) { for (let j = 1; j < s.length; j++) len += Math.hypot(s[j][0] - s[j - 1][0], s[j][1] - s[j - 1][1]);
+      const e = evenly(s, 3); if (e.length > 16) { let px = null, l = 0, l2 = 0; for (let j = 2; j < e.length - 2; j++) { let X = 0, Y = 0; for (let q = -2; q <= 2; q++) { X += e[j + q][0] / 5; Y += e[j + q][1] / 5; } if (px) { l += Math.hypot(X - px[0], Y - px[1]); l2 += Math.hypot(e[j][0] - e[j - 1][0], e[j][1] - e[j - 1][1]); } px = [X, Y]; } sm = Math.max(sm, l > 30 ? l2 / l : 0); } }
+    all.push({ c, i, B, S, len, slant: [...c].every(q => STEMS.includes(q)) ? inkSlant(S) : null, shake: sm, one: [...c].length === 1 }); });
+  if (!all.length) return out; const mid = median(all.filter(q => q.slant !== null && q.len > 120).map(q => q.slant)), wk = median(all.filter(q => q.one && faceOf(q.c)).map(q => (q.B.r - q.B.l) * k / Math.max(12, median(faceOf(q.c).map(f => f[2])))));
+  for (const q of all) {
+    const { c, i, B } = q, F = q.one ? faceOf(c) : null; let w0 = out.length;
+    if (F) { const t = B.t * k, b = B.b * k, m = isMid(c), tol = m ? 24 : 42, dt = Math.min(...F.map(f => Math.abs(t - f[1]))), db = Math.min(...F.map(f => Math.abs(b - f[0]))), tt = median(F.map(f => f[1])), bb = median(F.map(f => f[0]));
+      if (db > tol * .9) say(c, i, b > bb ? 'висит над строкой' : 'уезжает под строку', 2 + db / 20); else if (dt > tol) say(c, i, t > tt ? 'выше остальных букв' : 'ниже остальных букв', 2 + dt / 20);
+      else if (m && all.length > 6) { const e = (B.r - B.l) * k / Math.max(12, median(F.map(f => f[2]))) / (wk || 1); if (e > 1.75) say(c, i, 'шире остальных', 1 + e); else if (e < .5) say(c, i, 'уже остальных', 2); } }
+    if (out.length === w0 && q.slant !== null && q.len > 120 && all.length > 5 && Math.abs(q.slant - mid) > 15) say(c, i, q.slant > mid ? 'наклонена вправо сильнее других' : 'наклонена не так, как другие', 1 + Math.abs(q.slant - mid) / 15);
+    if (out.length === w0 && q.shake > 1.16) say(c, i, 'линия дрожит: пишите быстрее, одним движением', 1 + (q.shake - 1) * 5);
+    if (out.length === w0 && q.one && isL(c) && q.S.length > 5) say(c, i, 'слишком много отрывов', 1.2);
+  }
+  // вариант, не похожий на остальные такие же буквы
+  const pts = S => { const o = []; for (const s of S) for (let j = 1; j < s.length; j++) { const d = Math.hypot(s[j][0] - s[j - 1][0], s[j][1] - s[j - 1][1]), n = Math.max(1, Math.round(d / 6)); for (let q = 0; q < n; q++) o.push([s[j - 1][0] + (s[j][0] - s[j - 1][0]) * q / n, s[j - 1][1] + (s[j][1] - s[j - 1][1]) * q / n]); } let a = 0, b = 0; for (const p of o) { a += p[0]; b += p[1]; } a /= o.length || 1; b /= o.length || 1; return o.map(p => [p[0] - a, p[1] - b]); }, one = (P, Q) => { let s = 0; for (const p of P) { let m = 1e9; for (const q of Q) m = Math.min(m, (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2); s += Math.sqrt(m); } return s / (P.length || 1); };
+  for (const c in L) if (L[c].length > 2) { const P = L[c].map(v => pts(v.map(inkPts))), D = P.map((p, i) => median(P.filter((_, j) => j !== i).map(q => (one(p, q) + one(q, p)) / 2))), m = median(D), i = D.indexOf(Math.max(...D)); if (D[i] > 9 && D[i] > m * 1.8 && !out.some(q => q.c === c && q.v === i)) say(c, i, 'не похожа на остальные варианты', 1.5 + D[i] / 20); }
+  return out.sort((p, q) => q.w - p.w);
+}
+// чего из текста в почерке нет: [знак, сколько раз], самое частое — первым; и какая доля букв уже своя
+function profileMiss(profile, text) {
+  const n = new Map(); let all = 0, have = 0; for (const c of text.replace(/```[\s\S]*?```|\$[^$]*\$/g, ' ')) { if (!/[\p{L}\d]/u.test(c)) continue; all++; if (profile && profile.letters[c]) have++; else n.set(c, (n.get(c) || 0) + 1); } return { miss: [...n].sort((a, b) => b[1] - a[1]), have: all ? have / all : 0 };
+}
+// чужой файл проверяем до последнего числа
+function checkProfile(p, id) {
+  if (!p || typeof p !== 'object' || !p.letters || typeof p.letters !== 'object') return null; const L = {}, num = (a, m) => Array.isArray(a) && a.length < 4000 && a.every(z => Number.isFinite(z) && Math.abs(z) < m), ok = s => Array.isArray(s) ? s.length > 1 && num(s, 2000) : !!s && typeof s === 'object' && num(s.p, 2000) && s.p.length > 1 && num(s.f, 201) && s.f.length === s.p.length >> 1; let n = 0;
+  for (const c in p.letters) { const C = [...c]; if (!C.length || C.length > 3 || C.length > 1 && !C.every(isL) || /[\s\\{}^_]/.test(c) || !Array.isArray(p.letters[c])) continue; const v = p.letters[c].filter(q => Array.isArray(q) && q.length && q.length < 12 && q.every(ok)).slice(0, 5).map(q => q.map(s => Array.isArray(s) ? s : { p: s.p, f: s.f })); if (v.length) { L[c] = v; n++; } }
+  return n ? { id: String(p.id || id || 'p' + hash(JSON.stringify(L))).slice(0, 40), rev: +p.rev || 1, name: String(p.name || '').slice(0, 60), letters: L } : null;
 }
 
 // ── src/04-markup.js
@@ -2148,7 +2226,7 @@ let _key = '', _L = null, _W = null, _pk = '', _own = null;
 const LAYOUT_KEYS = ['paper', 'size', 'mess', 'speed', 'wave', 'space', 'errors', 'take', 'indent', 'dense', 'sides', 'tired', 'abbr', 'ink', 'mark', 'accent', 'ruler', 'nums', 'chap', 'fix', 'dry', 'bind', 'punch'];
 // need — сколько страниц нужно сейчас. Полная вёрстка огромного текста идёт отдельно, картинка её не ждёт
 const needOf = m => { const v = m.view || 0, spread = m.st.look === 'photo' && resolveShot(m.st).scene === 'spread'; return (spread && m.st.sides ? 2 * v : v) + 3; };
-const handOf = (w, own) => { const o = {}; for (const q of ['style', 'slant', 'join', 'hand']) if (w[q] !== undefined) o[q] = w[q]; if (w.hand === 'mine' && own) { o.own = own; o.slant = 0; } return makeWriter(w.seed, o); };
+const handOf = (w, own) => { const o = {}; for (const q of ['style', 'slant', 'join', 'hand']) if (w[q] !== undefined) o[q] = w[q]; if (w.hand === 'mine' && own) { o.own = own; o.slant = own.slant || 0; } return makeWriter(w.seed, o); };
 function pageSet(m) {
   const s = m.pics ? { ...m.st, pics: m.pics } : m.st, pk = m.w.profile ? String(m.w.profile.id || 1) + (m.w.profile.rev || 0) : ''; if (pk !== _pk) { _own = m.w.profile ? profileGlyphs(m.w.profile) : null; _pk = pk; }
   const k = JSON.stringify([m.text, m.pv || 0, m.w.seed, m.w.style, m.w.slant, m.w.join, m.w.hand, pk, LAYOUT_KEYS.map(q => s[q])]);
@@ -2360,7 +2438,7 @@ const PRESETS = {
 };
 const DEF = {
   writer: 54, style: 'propis', take: 4, page: 0, hand: 'cursive', paper: 'gridm', pen: 'ball', ink: 'blue', accent: 'none', mark: 'yellow', look: 'photo',
-  size: 2.6, slant: 15, join: .9, space: 1, nib: 1, ...PRESETS['Обычный студент'], sides: true, nums: true, indent: true, dense: false, chap: false, objects: true, fix: 'strike', dry: 0, bind: 'staple', punch: false, thumb: false,
+  size: 2.6, slant: 15, join: .9, space: 1, nib: 1, ...PRESETS['Обычный студент'], sides: true, nums: true, indent: true, dense: false, chap: false, objects: true, fix: 'strike', dry: 0, bind: 'staple', punch: false, thumb: false, mineId: '', mixId: '', mix: .3,
   shot: 101, scene: 'any', light: 'any', desk: 'any', bend: .5, crump: .3, shade: .6, tilt: .4, cam: .35
 };
 // наклон и слитность, с которыми пишет человек с этим номером
@@ -3433,6 +3511,73 @@ EDS.pic = {
   }
 };
 
+// ── app/own.js
+/* ── свой почерк: буквы пишутся здесь же, фотографии чужих листов не принимаются ── */
+const SETS = { 'Строчные': 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя', 'Заглавные': 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЭЮЯ', 'Пары': '', 'Цифры и знаки': '0123456789.,:;!?()-–+=«»', 'Українські': 'іїєґІЇЄҐ', 'English': 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ' };
+const PAIR = { ru: 'ст ов но ен то на ни ра ко ро ер ос ри во ль ть', en: 'th he in er an re on at en nd es or ll oo ss ee' }, PADW = 600, PADH = 800;
+let hands = [], oSet = 'Строчные', oC = 'а', oInk = [], oPr = [], oS = null, oF = null, penT = -1e9, _mx = ['', null], ownTimer = 0;
+const padX = () => [...oC].length > 1 ? 50 : 120, PADB = 540, PADK = 2, lettersOf = h => h ? Object.keys(h.letters).length : 0;
+
+/* какой почерк выбран и что к нему подмешано */
+const mineOf = () => hands.find(h => h.id === S.mineId) || hands[0] || null, mixWith = () => S.mixId === 'style' ? 'style' : hands.find(h => h.id === S.mixId && h !== mine) || null;
+function profNow() { const B = mixWith(); if (!B || !S.mix) return mine; const k = [mine.id, mine.rev, B === 'style' ? 'style' : B.id + '.' + B.rev, S.mix, S.writer].join(); if (_mx[0] !== k) _mx = [k, mixProfiles(mine, B === 'style' ? null : B, S.mix, S.writer)]; return _mx[1]; }
+const mineKey = () => { if (!isMine()) return ''; const p = profNow(); return p.id + '.' + p.rev; };
+const readHands = v => { const o = [], add = p => { const q = checkProfile(p, newId()); if (q && !o.some(h => h.id === q.id)) { q.name ||= o.length ? 'Мой почерк ' + (o.length + 1) : 'Мой почерк'; o.push(q); } }; if (v && Array.isArray(v.hands)) v.hands.forEach(add); else if (v && v.letters) add(v); return o; };
+function saveHands() { clearTimeout(ownTimer); const v = { v: 2, hands }; let ok = false; try { localStorage.setItem(HKEY, JSON.stringify(v)); ok = true; } catch (e) { try { localStorage.removeItem(HKEY); } catch (x) {} } idb('readwrite', s => s.put(v, HKEY)).then(w => { if (!w && !ok) ownSay('Браузер не дал сохранить почерк. Скачайте его файлом.'); }); }
+const ownSay = t => { $('ownMsg').textContent = t; };
+// почерк из файла: тот же номер обновляется, новый добавляется рядом
+function addHand(j, name) { const p = checkProfile(j, newId()); if (!p) return null; const i = hands.findIndex(h => h.id === p.id); p.name ||= name || 'Мой почерк' + (hands.length ? ' ' + (hands.length + 1) : ''); if (i < 0) hands.push(p); else if (p.rev >= hands[i].rev) hands[i] = p; saveHands(); return hands[i < 0 ? hands.length - 1 : i]; }
+function loadProfile(j) { const p = addHand(j); if (!p) { note('В этом файле нет почерка.'); ownSay('В этом файле нет почерка.'); return; } S.mineId = p.id; S.hand = 'mine'; sync(); change(); const t = `Почерк «${p.name}» загружен, букв: ${lettersOf(p)}`; note(t); ownSay(t); if ($('own').open) pickL(oC); }
+
+/* поле: между синими линиями — строчная буква */
+function padDraw() {
+  const x = $('pad').getContext('2d'), l = (y, c, d) => { x.strokeStyle = c; x.setLineDash(d); x.beginPath(); x.moveTo(20, y); x.lineTo(580, y); x.stroke(); }; x.clearRect(0, 0, PADW, PADH); x.lineWidth = 2;
+  x.fillStyle = 'rgba(70,110,220,.08)'; x.fillRect(20, PADB - 100 * PADK, 560, 100 * PADK); l(PADB, '#5a7ce0', []); l(PADB - 100 * PADK, '#5a7ce0', []); l(PADB - 190 * PADK, '#b9c6ee', [8, 8]); l(PADB + 85 * PADK, '#b9c6ee', [8, 8]);
+  x.setLineDash([]); x.strokeStyle = x.fillStyle = '#1c2f86'; x.lineCap = x.lineJoin = 'round';
+  oInk.forEach((s, k) => { const f = oPr[k]; for (let i = 0; i < s.length; i += 2) { x.lineWidth = f ? 4 + f[i >> 1] * .13 : 10; x.beginPath(); x.moveTo(s[Math.max(0, i - 2)], s[Math.max(1, i - 1)]); x.lineTo(s[i] + (s.length < 3 ? .5 : 0), s[i + 1]); x.stroke(); } });
+}
+// самые частые сочетания в этом тексте, потом общеизвестные, потом уже записанные
+function pairsList() {
+  const n = new Map(), t = S.text.replace(/```[\s\S]*?```|\$[^$]*\$/g, ' ').slice(0, 60000).toLowerCase(); let lat = 0, cyr = 0; for (const w of t.match(/\p{L}{2,}/gu) || []) { if (/[a-z]/.test(w)) lat++; else cyr++; const c = [...w]; for (let i = 1; i < c.length; i++) { const p = c[i - 1] + c[i]; n.set(p, (n.get(p) || 0) + 1); } }
+  const top = [...n].filter(q => q[1] > 2).sort((a, b) => b[1] - a[1]).slice(0, 14).map(q => q[0]); return [...new Set([...top, ...PAIR[lat > cyr ? 'en' : 'ru'].split(' '), ...Object.keys(mine?.letters || {}).filter(c => [...c].length > 1)])].slice(0, 60);
+}
+const listOf = s => s === 'Пары' ? pairsList() : [...SETS[s]], thumb = v => { const S = v.map(inkPts), B = inkBox(v), l = Math.min(B.l, B.r - 40) - 8, t = Math.max(112, B.t + 8), b = Math.min(-12, B.b - 8); return `<svg viewBox="${l} ${-t} ${B.r - l + 8} ${t - b}" aria-hidden="true"><path d="M${l} 0H${B.r + 8}M${l} -100H${B.r + 8}" class="g"/>${S.map(s => `<path d="M${s.map(p => p[0].toFixed(1) + ' ' + (-p[1]).toFixed(1)).join('L')}${s.length < 2 ? 'l.5 0' : ''}"/>`).join('')}</svg>`; };
+function ownH() {
+  const V = mine?.letters || {}, W = V[oC] || [], n = W.length, bad = mine ? profileCheck(mine) : [], two = [...oC].length > 1; $('ownC').textContent = oC; $('ownC').classList.toggle('sm', two);
+  $('ownN').textContent = n ? `${plural(n, 'вариант', 'варианта', 'вариантов')}, можно до 5` : two ? 'Пишите обе буквы слитно, как в слове' : 'ещё не записана';
+  $('ownV').innerHTML = W.map((v, i) => { const h = bad.find(q => q.c === oC && q.v === i); return `<span class="var${h ? ' bad' : ''}"${h ? ` title="${esc(h.why)}"` : ''}>${thumb(v)}<button type="button" data-x="${i}" aria-label="Удалить вариант ${i + 1}">×</button></span>`; }).join('');
+  $('ownSet').innerHTML = Object.keys(SETS).map(k => `<button type="button" aria-pressed="${k === oSet}">${k}</button>`).join('');
+  $('ownL').innerHTML = listOf(oSet).map(c => `<button type="button" class="${V[c] ? 'ok' : ''}${bad.some(q => q.c === c) ? ' bad' : ''}" aria-pressed="${c === oC}" data-l="${esc(c)}" aria-label="${esc(c)}, вариантов ${V[c]?.length || 0}">${esc(c)}${V[c] ? `<i>${V[c].length}</i>` : ''}</button>`).join('') + (oSet === 'Пары' ? '<input class="txt" id="ownPair" maxlength="3" placeholder="своя" aria-label="Своё сочетание, две или три буквы">' : '');
+  const M = profileMiss(mine, S.text), miss = M.miss.filter(q => q[0] !== oC).slice(0, 10); $('ownTips').innerHTML = (bad.length ? `<div class="tips"><b>Стоит переписать</b>${bad.slice(0, 5).map(h => `<button type="button" data-l="${esc(h.c)}"><b>${esc(h.c)}</b> ${V[h.c].length > 1 ? `вариант ${h.v + 1}: ` : ''}${esc(h.why)}</button>`).join('')}</div>` : '') + (mine && miss.length ? `<div class="tips"><b>Чего не хватает вашему тексту</b><p class="hint">Своими буквами написано ${Math.floor(M.have * 100)}%. Чаще всего встречаются:</p><div class="lets">${miss.map(([c]) => `<button type="button" data-l="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>` : '');
+  $('ownSel').innerHTML = (hands.length ? hands : [{ id: '', name: 'Мой почерк', letters: {} }]).map(h => `<option value="${esc(h.id)}"${h === mine ? ' selected' : ''}>${esc(h.name)}${lettersOf(h) ? ', букв: ' + lettersOf(h) : ''}</option>`).join(''); if (document.activeElement !== $('ownName')) $('ownName').value = mine?.name || 'Мой почерк'; $('ownKill').disabled = !mine;
+}
+const pickL = c => { if (!listOf(oSet).includes(c)) oSet = [...c].length > 1 ? 'Пары' : Object.keys(SETS).find(k => SETS[k].includes(c)) || oSet; oC = c; oInk = []; oPr = []; padDraw(); ownH(); }, nextL = () => { const a = listOf(oSet), i = a.indexOf(oC); pickL(a[(i + 1) % a.length]); };
+function openOwn() { pickL(oC); $('own').showModal(); }
+function newHand() { const h = { id: newId(), rev: 1, name: 'Мой почерк' + (hands.length ? ' ' + (hands.length + 1) : ''), letters: {} }; hands.push(h); mine = h; S.mineId = h.id; return h; }
+function keepInk() {
+  if (!oInk.length) return ownSay('Сначала напишите букву на поле.'); const r = z => Math.round(z * 10) / 10, X = padX(), all = oPr.flat().filter(v => v !== undefined), live = oPr.every(Boolean) && all.length > 4 && Math.max(...all) - Math.min(...all) > 6;
+  const v = oInk.map((s, k) => { const p = s.map((z, i) => r((i % 2 ? PADB - z : z - X) / PADK)); return live ? { p, f: oPr[k] } : p; }); if (!glyphFromInk(oC, v)) return; mine ??= newHand(); const L = mine.letters[oC] ??= []; L.push(v); if (L.length > 5) L.shift(); mine.rev++; saveHands();
+  const h = profileCheck(mine).find(q => q.c === oC && q.v === L.length - 1), t = `«${oC}»: вариант ${L.length} записан${live ? ' с нажимом' : ''}.`; oInk = []; oPr = []; padDraw(); if (L.length === ([...oC].length > 1 ? 2 : 3) && !h) nextL(); else ownH(); ownSay(h ? `${t} Но буква ${h.why}. Лучше удалить её и написать ещё раз.` : t);
+}
+function bindOwn() {
+  const pad = $('pad'), at = e => { const b = pad.getBoundingClientRect(); return [Math.round((e.clientX - b.left) / b.width * PADW * 10) / 10, Math.round((e.clientY - b.top) / b.height * PADH * 10) / 10]; }, add = e => { oS.push(...at(e)); if (oF) oF.push(Math.round(e.pressure * 100)); };
+  pad.onpointerdown = e => { if (e.button > 0 || oS) return; const pen = e.pointerType === 'pen'; if (pen) penT = performance.now(); else if (e.pointerType === 'touch' && performance.now() - penT < 1500) return; /* ладонь рядом со стилусом */ e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) {} oS = []; oF = pen && e.pressure > 0 ? [] : null; oInk.push(oS); oPr.push(oF); oS.id = e.pointerId; add(e); padDraw(); };
+  pad.onpointermove = e => { if (!oS || e.pointerId !== oS.id) return; const q = e.getCoalescedEvents?.() || []; for (const c of q.length ? q : [e]) add(c); if (oF) penT = performance.now(); padDraw(); }; pad.onpointerup = pad.onpointercancel = e => { if (oS && e.pointerId === oS.id) oS = oF = null; };
+  $('ownOpen').onclick = openOwn; $('ownX').onclick = () => $('own').close(); $('own').addEventListener('close', () => { hands = hands.filter(h => lettersOf(h)); mine = mineOf(); saveHands(); if (mine) S.hand = 'mine'; else if (S.hand === 'mine') S.hand = 'cursive'; sync(); change(); });
+  $('ownSet').onclick = e => { const b = e.target.closest('button'); if (b) { oSet = b.textContent; pickL(listOf(oSet)[0]); } }; for (const i of ['ownL', 'ownTips']) $(i).onclick = e => { const b = e.target.closest('[data-l]'); if (b) { ownSay(''); pickL(b.dataset.l); pad.scrollIntoView({ block: 'nearest' }); } };
+  $('ownL').addEventListener('change', e => { if (e.target.id !== 'ownPair') return; const c = [...e.target.value.trim()]; if (c.length < 2 || !c.every(isL)) return ownSay('Сочетание — две или три буквы подряд.'); pickL(c.join('')); }); $('ownL').addEventListener('keydown', e => { if (e.target.id === 'ownPair' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+  $('ownV').onclick = e => { const b = e.target.closest('[data-x]'); if (!b) return; const L = mine.letters[oC]; L.splice(+b.dataset.x, 1); if (!L.length) delete mine.letters[oC]; mine.rev++; saveHands(); ownH(); ownSay('Вариант удалён.'); };
+  $('ownClr').onclick = () => { oInk = []; oPr = []; padDraw(); }; $('ownNext').onclick = nextL; $('ownOk').onclick = keepInk;
+  $('ownSel').onchange = e => { S.mineId = e.target.value; mine = mineOf(); pickL(oC); }; $('ownNew').onclick = () => { newHand(); oSet = 'Строчные'; pickL('а'); ownSay('Новый почерк. Начните с частых букв: о, е, а, и, н, т, с.'); };
+  $('ownMenu').onclick = () => { const h = $('ownActs'); h.hidden = !h.hidden; $('ownMenu').setAttribute('aria-expanded', !h.hidden); }; $('ownName').oninput = e => { if (!mine) newHand(); mine.name = e.target.value.trim().slice(0, 60) || 'Мой почерк'; clearTimeout(ownTimer); ownTimer = setTimeout(saveHands, 400); }; $('ownName').onblur = ownH;
+  $('ownKill').onclick = e => { const b = e.currentTarget; if (b.dataset.sure) { hands = hands.filter(h => h !== mine); S.mineId = ''; mine = mineOf(); saveHands(); delete b.dataset.sure; b.textContent = 'Удалить почерк'; pickL(oC); ownSay('Почерк удалён.'); } else { b.dataset.sure = 1; b.textContent = 'Точно удалить?'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Удалить почерк'; }, 4000); } };
+  $('ownSave').onclick = () => { if (!lettersOf(mine)) return ownSay('Пока нечего сохранять.'); save([...mine.name.toLowerCase()].map(c => TR[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.json', new Blob([JSON.stringify(mine)], { type: 'application/json' })).then(() => ownSay($('msg').textContent)); };
+  $('ownLoad').onclick = () => { $('file').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; for (const q of f) try { loadProfile(JSON.parse(await q.text())); } catch (x) { ownSay('В этом файле нет почерка.'); } }; $('file').click(); };
+  $('mineSel').onchange = e => { S.mineId = e.target.value; sync(); change(); }; $('mixSel').onchange = e => { S.mixId = e.target.value; sync(); change(); };
+}
+// на вкладке «Почерк»: чей и с кем смешать
+function mineBox() { const on = isMine(); $('mineBox').hidden = !on; if (!on) return; $('mineSel').innerHTML = hands.map(h => `<option value="${esc(h.id)}"${h === mine ? ' selected' : ''}>${esc(h.name)}</option>`).join(''); const B = mixWith(); $('mixSel').innerHTML = [['', 'ничего'], ['style', 'готовый стиль'], ...hands.filter(h => h !== mine).map(h => [h.id, h.name])].map(([v, t]) => `<option value="${esc(v)}"${(B === 'style' ? 'style' : B ? B.id : '') === v ? ' selected' : ''}>${esc(t)}</option>`).join(''); $('r-mix').hidden = !B; }
+
 // ── app/ui.js
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const KEY = 'konspekt3', HKEY = 'konspekt3-hand', pc = v => Math.round(v * 100) + '%';
@@ -3449,7 +3594,7 @@ const SEG = [
 ];
 const SL = [
   ['size', 'Высота букв', 1.8, 4, .1, v => v.toFixed(1).replace('.', ',') + ' мм', 'hand'], ['slant', 'Наклон', -20, 40, 1, v => Math.round(v) + '°', 'hand'], ['join', 'Слитность', 0, 1, .05, pc, 'hand'], ['mess', 'Небрежность', 0, 1, .05, pc, 'hand'], ['speed', 'Скорость руки', 0, 1, .05, pc, 'hand'], ['wave', 'Кривизна строк', 0, 1, .05, pc, 'hand'], ['space', 'Пробелы', .6, 1.6, .05, pc, 'hand'], ['nib', 'Толщина линии', .6, 1.6, .05, pc, 'hand'], ['errors', 'Помарки', 0, 1, .05, pc, 'hand'], ['tired', 'Усталость к концу', 0, 1, .05, pc, 'hand'], ['abbr', 'Сокращать слова', 0, 1, .05, pc, 'hand'], ['dry', 'Ручка кончается', 0, 1, .05, pc, 'hand'],
-  ['wear', 'Потёртость и пятна', 0, 1, .05, pc, 'page'],
+  ['wear', 'Потёртость и пятна', 0, 1, .05, pc, 'page'], ['mix', 'Чужих букв', 0, 1, .05, pc, 'mine'],
   ['bend', 'Изгибы листа', 0, 1, .05, pc, 'photo'], ['crump', 'Помятость', 0, 1, .05, pc, 'photo'], ['shade', 'Тени от рук и окна', 0, 1, .05, pc, 'photo'], ['tilt', 'Угол съёмки', 0, 1, .05, pc, 'photo'], ['cam', 'Шум и размытие', 0, 1, .05, pc, 'photo']
 ];
 const CK = [['sides', 'Писать на обеих сторонах листа', 'page'], ['nums', 'Номера страниц', 'page'], ['ruler', 'Таблицы и рамки по линейке', 'page'], ['chap', 'Каждую тему — с новой страницы', 'page'], ['indent', 'Красная строка', 'page'], ['dense', 'Плотно: писать на каждой линии', 'page'], ['punch', 'Дырки от дырокола', 'page'], ['objects', 'Ручка, карандаш и другие вещи рядом', 'photo'], ['thumb', 'Палец придерживает лист', 'photo']];
@@ -3480,16 +3625,16 @@ W = mk();
 const local = m => { try { return { id: m.id, ...run({ ...m, all: true })[0] }; } catch (e) { return { err: e.message }; } };
 const INKK = [...new Set([...LAYOUT_KEYS, 'pen', 'nib', 'wear'])], SHOTK = ['look', 'shot', 'scene', 'light', 'desk', 'bend', 'crump', 'shade', 'tilt', 'cam', 'objects', 'thumb'];
 function stOf(x) { const st = { who: S.writer }; for (const k of [...INKK, ...SHOTK]) st[k] = S[k]; return { ...st, ...x }; }
-const isMine = () => S.hand === 'mine' && !!mine && Object.keys(mine.letters).length > 0, isPhoto = () => S.look === 'photo', isSpread = () => isPhoto() && S.scene === 'spread' && !!PAPERS[S.paper].book, pairs = () => isSpread() && S.sides, viewIx = () => pairs() ? Math.ceil(S.page / 2) : S.page;
-const styleArg = () => S.style === 'any' ? undefined : S.style, writerOf = () => ({ seed: S.writer, style: styleArg(), slant: S.slant, join: S.join, hand: S.hand === 'mine' && !isMine() ? 'cursive' : S.hand, profile: isMine() ? mine : null });
+const isMine = () => S.hand === 'mine' && lettersOf(mine) > 0, isPhoto = () => S.look === 'photo', isSpread = () => isPhoto() && S.scene === 'spread' && !!PAPERS[S.paper].book, pairs = () => isSpread() && S.sides, viewIx = () => pairs() ? Math.ceil(S.page / 2) : S.page;
+const styleArg = () => S.style === 'any' ? undefined : S.style, writerOf = () => ({ seed: S.writer, style: styleArg(), slant: S.slant, join: S.join, hand: S.hand === 'mine' && !isMine() ? 'cursive' : S.hand, profile: isMine() ? profNow() : null });
 function ask(o) { const m = { id: ++seq, text: S.text.trim() ? S.text : ' ', st: stOf(), w: writerOf(), view: viewIx(), pics: picsUsed(), pv: picsUsed() ? cur + '.' + picRev : 0, ...o }; const w = o.back ? W2 ??= mk() || W : W; return new Promise(res => { if (!w) { setTimeout(() => res(local(m)), 10); return; } wait.set(m.id, r => res(r.retry ? local(m) : r)); w.postMessage(m); }); }
 
 /* ── показ: видеокарта рисует снимок, чернила приходят из фонового потока ── */
 let mode = 'boot', early = null, gpu = null, cv = $('cv'), raf = 0, zoomAt = null, exporting = false, ink = null, inkId = 0, inkBusy = false, painted = '', painting = false, again = false, cost = 0, idle = 0, noteT = -1e9;
 let _lt = null, _ti = 0; const tid = () => { if (S.text !== _lt) { _lt = S.text; _ti++; } return _ti; }; // номер правки: огромный текст не сравниваем целиком
 const say = t => { $('msg').textContent = t; }, note = t => { say(t); noteT = performance.now(); };
-const layKey = () => JSON.stringify([tid(), picRev, S.writer, S.style, S.slant, S.join, S.hand, isMine() ? mine.id + '.' + mine.rev : '', ...LAYOUT_KEYS.map(k => S[k])]);
-const inkKey = () => JSON.stringify([tid(), picRev, S.writer, S.style, S.slant, S.join, S.hand, isMine() ? mine.id + '.' + mine.rev : '', isPhoto(), isSpread(), viewIx(), ...INKK.map(k => S[k])]), needDpi = () => zoom ? 300 : isSpread() ? 170 : 200;
+const layKey = () => JSON.stringify([tid(), picRev, S.writer, S.style, S.slant, S.join, S.hand, mineKey(), ...LAYOUT_KEYS.map(k => S[k])]);
+const inkKey = () => JSON.stringify([tid(), picRev, S.writer, S.style, S.slant, S.join, S.hand, mineKey(), isPhoto(), isSpread(), viewIx(), ...INKK.map(k => S[k])]), needDpi = () => zoom ? 300 : isSpread() ? 170 : 200;
 function upInk(r, k, dpi) { gpu.ink('D', r.D); gpu.ink('DB', null); gpu.ink('DP', null); ink = { key: k, paper: r.paper, spread: r.view.spread, flip: r.view.flip, leaf: r.view.v, low: r.low, side: r.side, dpi, n: (ink?.n || 0) + 1 }; upExtras(r); }
 function upExtras(r) { for (const k of ['DB', 'DP']) if (k in r) gpu.ink(k, r[k]); if (ink) ink.n++; }
 function request() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -3558,13 +3703,13 @@ addEventListener('resize', request); addEventListener('pagehide', () => { clearT
 const segH = ([k, n, , o]) => { const c = Object.keys(o).length; return `<div class="row" id="r-${k}"><span id="l-${k}">${n}</span><div class="seg${c === 4 || (c > 6) ? ' q' : c > 4 ? ' t' : ''}" role="group" aria-labelledby="l-${k}">${Object.entries(o).map(([v, t]) => `<button type="button" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div></div>`; };
 const slH = ([k, n, a, b, s]) => `<label class="sl" id="r-${k}" for="s-${k}"><span>${n}</span><input type="range" id="s-${k}" data-k="${k}" min="${a}" max="${b}" step="${s}"><output id="o-${k}" for="s-${k}"></output></label>`;
 const group = g => SEG.filter(x => x[2] === g).map(segH).join('') + (SL.some(x => x[6] === g) ? `<div class="sls">${SL.filter(x => x[6] === g).map(slH).join('')}</div>` : '') + (CK.some(x => x[2] === g) ? `<div>${CK.filter(x => x[2] === g).map(([k, n]) => `<label class="ck"><input type="checkbox" data-c="${k}">${n}</label>`).join('')}</div>` : '');
-$('p-hand').innerHTML = `<div class="row"><span id="l-pre">Кто пишет</span><div class="seg q" role="group" aria-labelledby="l-pre">${Object.keys(PRESETS).map(n => `<button type="button" data-p="${n}">${n}</button>`).join('')}</div></div><div class="num" id="r-writer"><label for="writer">Почерк №</label><input type="number" id="writer" min="1" max="999999" inputmode="numeric"><span class="hint">один номер — один человек</span></div>` + group('hand').replace('<div class="sls">', '<button class="btn" id="ownOpen">Записать мой почерк</button><div class="sls">');
+$('p-hand').innerHTML = `<div class="row"><span id="l-pre">Кто пишет</span><div class="seg q" role="group" aria-labelledby="l-pre">${Object.keys(PRESETS).map(n => `<button type="button" data-p="${n}">${n}</button>`).join('')}</div></div><div class="num" id="r-writer"><label for="writer">Почерк №</label><input type="number" id="writer" min="1" max="999999" inputmode="numeric"><span class="hint">один номер — один человек</span></div>` + group('hand').replace('<div class="sls">', `<button class="btn" id="ownOpen">Записать мой почерк</button><div id="mineBox" class="tab" hidden><div class="num fld"><label for="mineSel">Чей почерк</label><select id="mineSel"></select></div><div class="num fld"><label for="mixSel">Подмешать</label><select id="mixSel"></select></div>${group('mine')}</div><div class="sls">`);
 $('p-page').innerHTML = group('page'); $('p-shot').innerHTML = group('shot') + `<div id="g-photo" class="tab">${group('photo')}</div><p class="hint" id="noPhoto">Скан и чернила без фона не зависят от света и стола. «Без фона» удобно накладывать на свою фотографию или бланк.</p>`;
-function sync() {
+function sync() { mine = mineOf(); mineBox();
   if ($('text').value !== S.text) { $('text').value = S.text; insLater(); } $('writer').value = S.writer;
   for (const b of document.querySelectorAll('.panel [data-k][data-v]')) b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v); for (const b of document.querySelectorAll('.panel [data-c]')) b.checked = S[b.dataset.c]; for (const b of document.querySelectorAll('.panel [data-p]')) b.setAttribute('aria-pressed', Object.entries(PRESETS[b.dataset.p]).every(([k, v]) => S[k] === v));
   for (const [k, , , , , f] of SL) { $('s-' + k).value = S[k]; $('o-' + k).textContent = f(+S[k]); }
-  const f = isPhoto(); $('g-photo').hidden = !f; $('noPhoto').hidden = f; $('newShot').hidden = !f; $('newWriter').hidden = $('r-writer').hidden = $('r-slant').hidden = isMine(); $('ownOpen').textContent = mine && Object.keys(mine.letters).length ? 'Дописать мой почерк' : 'Записать мой почерк'; $('undo').disabled = !hist.length;
+  const f = isPhoto(); $('g-photo').hidden = !f; $('noPhoto').hidden = f; $('newShot').hidden = !f; $('newWriter').hidden = $('r-writer').hidden = $('r-slant').hidden = isMine(); $('ownOpen').textContent = lettersOf(mine) ? 'Мои почерки' : 'Записать мой почерк'; $('undo').disabled = !hist.length;
   $('r-bind').hidden = !PAPERS[S.paper].book; for (const b of document.querySelectorAll('[data-k=scene]')) b.hidden = !PAPERS[S.paper].book && (b.dataset.v === 'note' || b.dataset.v === 'spread');
   $('doc').innerHTML = docs.map((d, i) => `<option value="${i}"${i === cur ? ' selected' : ''}>${esc(d.name)}</option>`).join(''); $('docName').value = docs[cur]?.name || ''; $('docDel').disabled = docs.length < 2; menuH();
 }
@@ -3639,38 +3784,14 @@ async function openFile(f) {
     if (isPic(f)) { openEditor('pic', null, { file: f }); return; }
     if (u8[0] === 0xD0 && u8[1] === 0xCF) throw Error('это старый формат .doc, сохраните его в Word как .docx');
     let t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(u8); } catch (e) { t = new TextDecoder('windows-1251').decode(u8); }
-    if (/\.json$/i.test(f.name)) { const j = JSON.parse(t); if (j.app === 'konspekt' && typeof j.text === 'string') { let had = ''; if (j.profile) { const p = checkProfile(j.profile); if (p && !(mine && Object.keys(mine.letters).length)) { mine = p; saveMine(); } else had = ' Ваш записанный почерк оставил прежним.'; } addDoc(j.name || base, j.text, j.set, goodPics(j.pics)); note('Открыл проект: ' + (j.name || base) + '.' + had); return; } if (j.letters) { loadProfile(j); return; } throw Error('это не файл проекта'); }
+    if (/\.json$/i.test(f.name)) { const j = JSON.parse(t); if (j.app === 'konspekt' && typeof j.text === 'string') { let had = ''; for (const p of [j.profile, ...(Array.isArray(j.profiles) ? j.profiles : [])]) if (p) { const n = hands.length, h = addHand(p); if (h && hands.length > n) had = ` Добавил почерк «${h.name}».`; } addDoc(j.name || base, j.text, j.set, goodPics(j.pics)); note('Открыл проект: ' + (j.name || base) + '.' + had); return; } if (j.letters) { loadProfile(j); return; } throw Error('это не файл проекта'); }
     if (/\.csv$/i.test(f.name)) addDoc(base, csvToMarkup(t, base)); else addDoc(base, /\.(md|markdown)$/i.test(f.name) && !OURS.test(t) ? mdToMarkup(t, { links: true }) : t); note('Открыл: ' + f.name);
   } catch (e) { note('Не получилось открыть: ' + (e.message || e)); }
 }
 $('open').onclick = () => { $('file').onchange = async e => { const F = [...e.target.files]; e.target.value = ''; await openMany(F.map(f => [f.name, f])); }; $('file').click(); };
 addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('panel').classList.add('drop'); } }); addEventListener('dragleave', e => { if (!e.relatedTarget) $('panel').classList.remove('drop'); }); addEventListener('drop', async e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); $('panel').classList.remove('drop'); if ($('ed').open) { if (ED?.drop) ED.drop(e.dataTransfer.files); return; } await openMany(await dropped(e.dataTransfer)); });
 
-/* ── свой почерк: буквы пишутся здесь же, фотографии чужих листов не принимаются ── */
-const SETS = { 'Строчные': 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя', 'Заглавные': 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЭЮЯ', 'Цифры и знаки': '0123456789.,:;!?()-–+=«»', 'Українські': 'іїєґІЇЄҐ', 'English': 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ' };
-const PAD = { x: 120, base: 540, k: 2 }, pad = $('pad'), px = pad.getContext('2d'); let oSet = 'Строчные', oC = 'а', oInk = [], oS = null;
-function checkProfile(p) { // чужой файл проверяем до последнего числа
-  if (!p || typeof p.letters !== 'object') return null; const L = {}; let n = 0; for (const c in p.letters) { if ([...c].length !== 1 || !Array.isArray(p.letters[c])) continue; const v = p.letters[c].filter(q => Array.isArray(q) && q.length && q.length < 12 && q.every(s => Array.isArray(s) && s.length > 1 && s.length < 4000 && s.every(z => Number.isFinite(z) && Math.abs(z) < 2000))).slice(0, 5); if (v.length) { L[c] = v; n++; } } return n ? { id: String(p.id || newId()).slice(0, 40), rev: +p.rev || 1, letters: L } : null; }
-function saveMine() { try { localStorage.setItem(HKEY, JSON.stringify(mine)); } catch (e) { $('ownMsg').textContent = 'Браузер не дал сохранить почерк. Скачайте его файлом.'; } }
-function loadProfile(j) { const p = checkProfile(j); if (!p) { note('В этом файле нет почерка.'); $('ownMsg').textContent = 'В этом файле нет почерка.'; return; } mine = p; saveMine(); S.hand = 'mine'; sync(); change(); note('Почерк загружен, букв: ' + Object.keys(p.letters).length); $('ownMsg').textContent = 'Почерк загружен, букв: ' + Object.keys(p.letters).length; ownH(); }
-function padDraw() {
-  px.clearRect(0, 0, 600, 800); px.lineWidth = 2; const l = (y, c, d) => { px.strokeStyle = c; px.setLineDash(d); px.beginPath(); px.moveTo(20, y); px.lineTo(580, y); px.stroke(); };
-  px.fillStyle = 'rgba(70,110,220,.08)'; px.fillRect(20, PAD.base - 100 * PAD.k, 560, 100 * PAD.k); l(PAD.base, '#5a7ce0', []); l(PAD.base - 100 * PAD.k, '#5a7ce0', []); l(PAD.base - 190 * PAD.k, '#b9c6ee', [8, 8]); l(PAD.base + 85 * PAD.k, '#b9c6ee', [8, 8]);
-  px.setLineDash([]); px.strokeStyle = '#1c2f86'; px.fillStyle = '#1c2f86'; px.lineWidth = 10; px.lineCap = px.lineJoin = 'round'; for (const s of oInk) { px.beginPath(); px.moveTo(s[0], s[1]); if (s.length < 5) px.lineTo(s[0] + .5, s[1]); for (let i = 2; i < s.length; i += 2) px.lineTo(s[i], s[i + 1]); px.stroke(); }
-}
-function ownH() {
-  const V = mine?.letters || {}; $('ownC').textContent = oC; const n = V[oC]?.length || 0; $('ownN').textContent = n ? `записано вариантов: ${n} из 5` : 'ещё не записана'; $('ownDel').disabled = !n; $('ownSet').innerHTML = Object.keys(SETS).map(k => `<button type="button" aria-pressed="${k === oSet}">${k}</button>`).join('');
-  $('ownL').innerHTML = [...SETS[oSet]].map(c => `<button type="button" class="${V[c] ? 'ok' : ''}" aria-pressed="${c === oC}" data-l="${esc(c)}" aria-label="${esc(c)}, вариантов ${V[c]?.length || 0}">${esc(c)}${V[c] ? `<i>${V[c].length}</i>` : ''}</button>`).join('');
-}
-const pickL = c => { oC = c; oInk = []; padDraw(); ownH(); }, nextL = () => { const a = [...SETS[oSet]], i = a.indexOf(oC); pickL(a[(i + 1) % a.length]); };
-function openOwn() { oInk = []; padDraw(); ownH(); $('own').showModal(); }
-$('ownOpen').onclick = openOwn; $('ownX').onclick = () => $('own').close(); $('own').addEventListener('close', () => { if (mine && Object.keys(mine.letters).length) S.hand = 'mine'; else if (S.hand === 'mine') S.hand = 'cursive'; sync(); change(); });
-$('ownSet').onclick = e => { const b = e.target.closest('button'); if (b) { oSet = b.textContent; pickL([...SETS[oSet]][0]); } }; $('ownL').onclick = e => { const b = e.target.closest('[data-l]'); if (b) pickL(b.dataset.l); };
-const at = e => { const b = pad.getBoundingClientRect(); return [Math.round((e.clientX - b.left) / b.width * 6000) / 10, Math.round((e.clientY - b.top) / b.height * 8000) / 10]; };
-pad.onpointerdown = e => { if (e.button) return; e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (x) {} oS = [...at(e)]; oInk.push(oS); padDraw(); }; pad.onpointermove = e => { if (!oS) return; for (const q of e.getCoalescedEvents?.() || [e]) oS.push(...at(q)); padDraw(); }; pad.onpointerup = pad.onpointercancel = () => { oS = null; };
-$('ownClr').onclick = () => { oInk = []; padDraw(); }; $('ownNext').onclick = nextL; $('ownDel').onclick = () => { delete mine.letters[oC]; mine.rev++; saveMine(); ownH(); };
-$('ownOk').onclick = () => { if (!oInk.length) { $('ownMsg').textContent = 'Сначала напишите букву на поле слева.'; return; } const v = oInk.map(s => s.map((z, i) => Math.round((i % 2 ? (PAD.base - z) : (z - PAD.x)) / PAD.k * 10) / 10)); if (!glyphFromInk(oC, v)) return; mine ??= { id: newId(), rev: 0, letters: {} }; const L = mine.letters[oC] ??= []; L.push(v); if (L.length > 5) L.shift(); mine.rev++; saveMine(); $('ownMsg').textContent = `«${oC}»: вариант ${L.length} записан.`; oInk = []; padDraw(); if (L.length === 3) nextL(); else ownH(); };
-$('ownSave').onclick = () => { if (!mine || !Object.keys(mine.letters).length) { $('ownMsg').textContent = 'Пока нечего сохранять.'; return; } save('moy-pocherk.json', new Blob([JSON.stringify(mine)], { type: 'application/json' })).then(() => { $('ownMsg').textContent = $('msg').textContent; }); }; $('ownLoad').onclick = () => { $('file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) try { loadProfile(JSON.parse(await f.text())); } catch (x) { $('ownMsg').textContent = 'В этом файле нет почерка.'; } }; $('file').click(); };
+bindOwn();
 
 /* ── выгрузка ── */
 let dl = null; try { window.claude?.use?.('downloads').then(d => { dl = d; }).catch(() => {}); } catch (e) {}
@@ -3698,7 +3819,7 @@ const OUT = [
   [() => 'Страницы картинками, ZIP', () => isPhoto() ? 'JPG' : 'PNG', async () => { const z = zipOut(hold); await each(async v => z.add(`${num(v + 1)}.${ext()}`, (await pic(v)).data)); await save(fname() + span() + '-listy.zip', new Blob(z.end(), { type: 'application/zip' })); }],
   [() => 'Линии пера, SVG в ZIP', () => 'для печати, гравера и Inkscape', async () => save(fname() + span() + '-svg.zip', await texts('svg'))],
   [() => 'Для плоттера, G-code в ZIP', () => 'настоящая ручка на настоящей бумаге', async () => save(fname() + span() + '-gcode.zip', await texts('gcode'))],
-  [() => 'Файл проекта, JSON', () => 'текст и настройки, чтобы открыть позже', async () => { stash(); const d = docs[cur]; await save(fname() + '.json', new Blob([JSON.stringify({ app: 'konspekt', v: 3, name: d.name, text: d.text, set: d.set, pics: picsFor(d), profile: isMine() ? mine : undefined }, null, 1)], { type: 'application/json' })); }]
+  [() => 'Файл проекта, JSON', () => 'текст и настройки, чтобы открыть позже', async () => { stash(); const d = docs[cur]; await save(fname() + '.json', new Blob([JSON.stringify({ app: 'konspekt', v: 3, name: d.name, text: d.text, set: d.set, pics: picsFor(d), profile: isMine() ? mine : undefined, profiles: isMine() && mixWith() && mixWith() !== 'style' ? [mixWith()] : undefined }, null, 1)], { type: 'application/json' })); }]
 ];
 function menuH() { $('menu').innerHTML = `<div class="rng">Страницы с <input id="r0" inputmode="numeric" aria-label="С какой страницы" value="${range[0] || 1}"> по <input id="r1" inputmode="numeric" aria-label="По какую страницу" value="${range[1] || (more ? '' : pages)}" placeholder="все"><select id="qual" aria-label="Качество">${Object.entries(QUAL).map(([v, t]) => `<option value="${v}"${+v === qual ? ' selected' : ''}>${t}</option>`).join('')}</select></div>` + OUT.map(([a, b], i) => `<button type="button" data-o="${i}"><span>${a()}</span><small>${b()}</small></button>`).join(''); }
 $('menu').onchange = e => { if (e.target.id === 'qual') qual = +e.target.value; else { const v = [+$('r0').value | 0, +$('r1').value | 0]; range = [v[0] > 1 ? v[0] : 0, v[1] && v[1] < pages ? v[1] : 0]; } };
@@ -3708,7 +3829,7 @@ $('save').onclick = () => menu($('menu').hidden); $('menu').onclick = e => { con
 /* ── запуск ── */
 async function start(d) {
   let v = d && Array.isArray(d.docs) ? d : null; const get = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-  if (!v) { v = get(KEY); const q = await Promise.race([idb('readonly', s => s.get(KEY)), new Promise(f => setTimeout(f, 1500))]); if (q && Array.isArray(q.docs) && (!v || (q.t || 0) >= (v.t || 0))) v = q; } mine = checkProfile(get(HKEY));
+  if (!v) { v = get(KEY); const q = await Promise.race([idb('readonly', s => s.get(KEY)), new Promise(f => setTimeout(f, 1500))]); if (q && Array.isArray(q.docs) && (!v || (q.t || 0) >= (v.t || 0))) v = q; } hands = readHands(get(HKEY)); if (!hands.length) hands = readHands(await Promise.race([idb('readonly', s => s.get(HKEY)), new Promise(f => setTimeout(f, 1500))])); mine = hands[0] || null;
   if (v && Array.isArray(v.docs)) docs = v.docs.filter(q => q && typeof q.text === 'string').map(q => ({ id: q.id || newId(), name: String(q.name || 'Без названия'), text: q.text, set: clean(q.set), pics: goodPics(Object.fromEntries(Object.entries(q.pics || {}).filter(([n]) => q.text.includes('](' + n + ')')))) }));
   if (!docs.length) { const n = Object.keys(SAMPLES)[0], old = get('hand1'); docs = [{ id: newId(), name: n, text: SAMPLES[n], set: clean({}) }]; if (old && typeof old.text === 'string' && old.text.trim()) docs.push({ id: newId(), name: 'Прошлый текст', text: old.text, set: clean({ ...old, page: 0 }) }); v = { cur: 0 }; }
   boot(); use(Math.min(docs.length - 1, Math.max(0, v.cur | 0)));

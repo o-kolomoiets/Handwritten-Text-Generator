@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Конспект от руки из командной строки. Пакеты не нужны, хватает Node 18+.
 const fs = require('fs'), path = require('path'), os = require('os'), zlib = require('zlib'), { Worker, isMainThread, parentPort, workerData } = require('worker_threads'), { load } = require('../tools/files.js'), { jpeg } = require('./jpeg.js'), { readPng } = require('./png.js');
-const E = load(['run', 'DEF', 'PRESETS', 'PAPERS', 'PENS', 'INKS', 'MARKS', 'DESKS', 'natural', 'LAYOUT_KEYS', 'viewOf', 'STYLES', 'pdfOut', 'zipOut', 'pngOf', 'unzip', 'docxToMarkup', 'mdToMarkup', 'mdFlavor', 'csvToMarkup', 'cleanName', 'sketch', 'shrinkPic', 'unpackStrokes']);
+const E = load(['run', 'DEF', 'PRESETS', 'PAPERS', 'PENS', 'INKS', 'MARKS', 'DESKS', 'natural', 'LAYOUT_KEYS', 'viewOf', 'STYLES', 'pdfOut', 'zipOut', 'pngOf', 'unzip', 'docxToMarkup', 'mdToMarkup', 'mdFlavor', 'csvToMarkup', 'cleanName', 'sketch', 'shrinkPic', 'unpackStrokes', 'checkProfile', 'mixProfiles']);
 const HELP = `Конспект от руки
 
   node cli/konspekt.js конспект.md -o итог.pdf [параметры]
@@ -26,7 +26,8 @@ const HELP = `Конспект от руки
   --fix КАК             strike — ошибки зачёркивать, white — замазывать, any — по-разному (сколько ошибок — errors)
   --thumb да            палец придерживает лист        --punch да    дырки от дырокола
   --dry 0.5             ручка кончается: от 0 до 1
-  --hand ПОЧЕРК         cursive print mine   --profile ФАЙЛ   свой почерк, записанный на странице
+  --hand ПОЧЕРК         cursive print mine
+  --profile ФАЙЛ        свой почерк, записанный на странице; два файла через запятую — смешать, долю второго задаёт --set mix=0.3
   --set ключ=значение   любая другая настройка: size mess speed wave space nib errors tired abbr
                         wear bend crump shade tilt cam sides nums ruler indent dense chap objects accent mark
   --pages 1,3-5 или 7-  только эти листы     --dpi 300        точность скана
@@ -66,7 +67,8 @@ function make(job, view) {
 }
 async function main() {
   const o = parse(process.argv.slice(2)); if (!o.src) { console.log(HELP); return; } const src = await input(o.src); let set = typed(src.set || {}, E.DEF); if (o.preset) { if (!E.PRESETS[o.preset]) fail('нет такого набора: ' + o.preset); set = { ...set, ...E.PRESETS[o.preset] }; }
-  set = typed(o.set, set); if ('writer' in o.set || 'style' in o.set || 'hand' in o.set) { const q = E.natural(set.writer, set.style === 'any' ? undefined : set.style); if (set.hand === 'print') q.slant = Math.round(q.slant * .45); for (const k in q) if (!(k in o.set)) set[k] = q[k]; } const profile = o.profile ? JSON.parse(fs.readFileSync(o.profile, 'utf8')) : src.profile || null; if (set.hand === 'mine' && !profile) fail('для --hand mine нужен --profile');
+  set = typed(o.set, set); if ('writer' in o.set || 'style' in o.set || 'hand' in o.set) { const q = E.natural(set.writer, set.style === 'any' ? undefined : set.style); if (set.hand === 'print') q.slant = Math.round(q.slant * .45); for (const k in q) if (!(k in o.set)) set[k] = q[k]; } const people = (o.profile ? o.profile.split(',').map(f => { let p = null; try { p = E.checkProfile(JSON.parse(fs.readFileSync(f, 'utf8'))); } catch (e) { fail(`${f}: ${e.message}`); } return p || fail(f + ': в этом файле нет почерка'); }) : [src.profile, ...(src.profiles || [])].map(p => E.checkProfile(p)).filter(Boolean)); let profile = people[0] || null; if (o.profile && !('hand' in o.set)) set.hand = 'mine'; if (set.hand === 'mine' && !profile) fail('для --hand mine нужен --profile');
+  const other = people[1] || null; if (profile && set.mix && (other || set.mixId === 'style')) profile = E.mixProfiles(profile, other, set.mix, set.writer); // буквы двух людей или своего почерка и готового стиля
   const out = o.out || o.src.replace(/\.[^.]+$/, '') + '.pdf', ext = path.extname(out).slice(1).toLowerCase(), kind = { pdf: 'jpg', jpg: 'jpg', jpeg: 'jpg', png: 'png', svg: 'svg', gcode: 'gcode', zip: o.zip || (set.look === 'photo' ? 'jpg' : 'png') }[ext]; if (!kind || !['jpg', 'png', 'svg', 'gcode'].includes(kind)) fail('не знаю формат .' + ext);
   const vec = kind === 'svg' || kind === 'gcode', st = { ...set, who: set.writer }; if (vec) st.look = 'scan'; const m = { text: src.text.trim() ? src.text : ' ', pics: src.pics || null, st, w: { seed: set.writer, style: set.style === 'any' ? undefined : set.style, slant: set.slant, join: set.join, hand: set.hand, profile: set.hand === 'mine' ? profile : null }, want: vec ? kind : 'image', dpi: +o.dpi || 300, size: +o.px || 2250 };
   if (!(m.dpi >= 30 && m.dpi <= 1200)) fail('--dpi от 30 до 1200'); if (!(m.size >= 200 && m.size <= 6000)) fail('--size от 200 до 6000');
