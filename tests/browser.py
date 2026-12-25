@@ -9,7 +9,7 @@
 import argparse, base64, hashlib, io, json, os, sys, time, zipfile
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -63,7 +63,7 @@ def suite(p, args, gl):
             for _ in range(10): g.click(btn); time.sleep(.22)
             idle(g); n = g.evaluate("clearInterval(__m), new Set(__s).size"); check(f'10 нажатий {btn}', n >= 8, f'разных картинок {n}')
     time.sleep(1.5); idle(g)  # соседние страницы, видные на просвет, приходят чуть позже
-    a = frame(g); g.click('#newShot'); idle(g); b1 = frame(g); check('другой снимок меняет картинку', a != b1); g.click('#undo'); idle(g); check('вернуть прошлый вариант', frame(g) == a)
+    a = np.asarray(pic(g)).astype(int); g.click('#newShot'); idle(g); b1 = np.asarray(pic(g)).astype(int); check('другой снимок меняет картинку', abs(a - b1).mean() > 2); g.click('#undo'); idle(g); c1 = np.asarray(pic(g)).astype(int); check('вернуть прошлый вариант', c1.shape == a.shape and abs(a - c1).max() <= 12 and abs(a - c1).mean() < .5, f'расхождение до {abs(a - c1).max()} из 255')  # видеокарта округляет чуть по-разному
 
     g.click('#t-shot')
     for v in ('sheet', 'note', 'spread', 'close'):
@@ -107,7 +107,18 @@ def suite(p, args, gl):
     g.click('[data-e=math]'); g.keyboard.type('x=(-b+-sqrt(b^2-4ac))/(2a)'); shots and g.screenshot(path=str(shots / f'{tag}-math.png')); g.click('#edOk'); check('редактор формул', '$$x=\\frac{-b\\pm \\sqrt{b^2-4ac}}{2a}$$' in g.input_value('#text'))
     g.click('[data-e=graph]'); g.fill('#gF input', 'sin(x)'); g.click('[data-f="2x + 1"]'); g.click('#edOk'); check('форма графика', 'y = sin(x)\ny = 2x + 1 | красным' in g.input_value('#text')); g.click('[data-e=table]'); g.keyboard.type('один'); g.keyboard.press('Enter'); g.keyboard.type('два'); g.click('#edOk'); check('форма таблицы', '| один |' in g.input_value('#text') and '| два |' in g.input_value('#text'))
     g.click('[data-e=scheme]'); g.click('#sA'); g.keyboard.type('Конец'); g.click('#edOk'); check('форма схемы', 'Итог -> Конец' in g.input_value('#text')); g.click('[data-e=geom]'); g.click('#eB'); g.click('#edOk'); check('форма чертежа', 'высота AH' in g.input_value('#text')); idle(g)
-    g.wait_for_function("document.querySelectorAll('#ins svg').length > 3"); g.locator('#ins button').nth(1).click(); g.keyboard.type('+1'); g.click('#edOk'); check('правка вставки', '{2a}+1$$' in g.input_value('#text') and g.input_value('#text').count('$$') == 2); idle(g)
+    g.click('[data-e=chem]'); g.keyboard.type('H2 + O2 -> H2O'); g.wait_for_selector('#cF:visible'); g.click('#cF'); g.click('#edOk'); check('химия уравнена', '$$\\ce{2H2 + O2 -> 2H2O}$$' in g.input_value('#text')); g.click('[data-e=circ]'); g.click('[data-p="резистор"]'); g.click('#edOk'); check('форма цепи', '(лампа Л1 | лампа Л2), резистор R1' in g.input_value('#text'))
+    g.click('[data-e=notes]'); q = g.locator('#nV svg').bounding_box(); [g.mouse.click(q['x'] + 121 * q['width'] / 130, q['y'] + (20 - st * .95) * q['width'] / 130) for st in (-2, 2, 5)]; shots and g.screenshot(path=str(shots / f'{tag}-notes.png')); g.click('#edOk'); check('нотный стан', 'до соль до2' in g.input_value('#text')); idle(g)
+    # картинка и архив заметок
+    im = Image.new('RGB', (400, 260), 'white'); d9 = ImageDraw.Draw(im); d9.rectangle((40, 40, 200, 160), outline='black', width=3); d9.ellipse((230, 60, 360, 190), outline=(200, 30, 40), width=3); b9 = io.BytesIO(); im.save(b9, 'PNG')
+    g.click('[data-e=pic]')
+    with g.expect_file_chooser() as fc: g.click('#kF')
+    fc.value.set_files({'name': 'схема.png', 'mimeType': 'image/png', 'buffer': b9.getvalue()}); g.wait_for_function("/Линий/.test(document.getElementById('edMsg').textContent)"); g.click('#edOk'); check('картинка перерисована', '![](схема)' in g.input_value('#text')); idle(g)
+    g.wait_for_function("document.querySelectorAll('#ins svg').length > 3"); g.locator('#ins button').nth(1).click(); g.keyboard.type('+1'); g.click('#edOk'); check('правка вставки', '{2a}+1$$' in g.input_value('#text') and g.input_value('#text').count('$$') == 4); idle(g)
+    z9 = io.BytesIO(); zz = zipfile.ZipFile(z9, 'w'); zz.writestr('Курс/Лекция 1.md', '# Раз\n![[рис.png|200]]\n[[Лекция 2|дальше]]'); zz.writestr('Курс/Лекция 2.md', '# Два\n- [x] готово'); zz.writestr('Курс/рис.png', b9.getvalue()); zz.close()
+    with g.expect_file_chooser() as fc: g.click('#open')
+    fc.value.set_files({'name': 'vault.zip', 'mimeType': 'application/zip', 'buffer': z9.getvalue()})
+    g.wait_for_selector('#askD[open]'); g.click('[data-r=one]'); g.wait_for_function("/Перенёс заметок: 2, картинок: 1/.test(document.getElementById('msg').textContent)", timeout=60000); t9 = g.input_value('#text'); check('архив заметок', '# Раз' in t9 and '![|40](рис)' in t9 and 'дальше' in t9 and '===' in t9 and '- [x] готово' in t9, repr(t9)); idle(g)
     g.click('#t-text'); g.click('#docNew'); big = '\n'.join(f'# Тема {i}\n' + 'Обычный абзац лекции, который студент переписывает от руки. ' * 14 for i in range(150)); t0 = time.time(); g.fill('#text', big); idle(g); first = time.time() - t0  # целая тетрадь одним текстом
     g.wait_for_function("!/…/.test(document.getElementById('pageOf').textContent)", timeout=60000); n = int(g.inner_text('#pageOf').split()[-1]); check('огромный текст разбит на страницы', n > 100, f'{len(big)} знаков, {n} стр., первая за {first:.1f} с'); check('подсказка про листы', 'лист' in g.inner_text('#stat'), g.inner_text('#stat'))
     g.fill('#pageNo', '77'); g.press('#pageNo', 'Enter'); check('переход на страницу 77', idle(g) and g.input_value('#pageNo') == '77'); g.click('#all'); g.wait_for_function("[...document.querySelectorAll('.th')].filter(b => b.done).length > 5"); time.sleep(1.5); shots and g.screenshot(path=str(shots / f'{tag}-all.png')); check('миниатюры всех страниц', g.locator('.th').count() == n); g.locator('.th').nth(80).click(); check('страница из миниатюры', idle(g) and g.input_value('#pageNo') == '81')

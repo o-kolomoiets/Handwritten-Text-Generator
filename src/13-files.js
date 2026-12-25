@@ -21,12 +21,13 @@ function zipOut(hold = x => x) {
 }
 const zipStore = files => { const z = zipOut(); for (const f of files) z.add(f.name, f.data); return joinBytes(z.end()); };
 // inflate(u8) → u8 (или обещание) — распаковщик среды; want(name) выбирает нужные файлы
+// want(имя) → true — текст, 'bin' — байты, иначе пропустить
 async function unzip(u8, inflate, want) {
   const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = {}; let i = u8.length - 22; while (i >= 0 && v.getUint32(i, true) !== 0x06054b50) i--; if (i < 0) throw Error('это не архив');
-  let p = v.getUint32(i + 16, true); const n = v.getUint16(i + 10, true), dec = new TextDecoder();
+  let p = v.getUint32(i + 16, true); const n = v.getUint16(i + 10, true), dec = new TextDecoder(), names = b => { try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { return new TextDecoder('ibm866').decode(b); } };
   for (let k = 0; k < n; k++) {
-    if (v.getUint32(p, true) !== 0x02014b50) throw Error('архив повреждён'); const m = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), name = dec.decode(u8.subarray(p + 46, p + 46 + nl)), o = v.getUint32(p + 42, true); p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
-    if (!want(name)) continue; const a = o + 30 + v.getUint16(o + 26, true) + v.getUint16(o + 28, true), raw = u8.subarray(a, a + size); out[name] = dec.decode(m === 8 ? await inflate(raw) : raw);
+    if (v.getUint32(p, true) !== 0x02014b50) throw Error('архив повреждён'); const m = v.getUint16(p + 10, true), size = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), name = names(u8.subarray(p + 46, p + 46 + nl)), o = v.getUint32(p + 42, true); p += 46 + nl + v.getUint16(p + 30, true) + v.getUint16(p + 32, true);
+    const kind = want(name); if (!kind) continue; const a = o + 30 + v.getUint16(o + 26, true) + v.getUint16(o + 28, true), raw = u8.subarray(a, a + size); const u = m === 8 ? await inflate(raw) : raw; out[name] = kind === 'bin' ? new Uint8Array(u) : dec.decode(u);
   }
   return out;
 }
@@ -91,12 +92,13 @@ function docxToMarkup(files) {
   const inline = (p, head) => {
     const seg = []; const walk = e => { for (const k of e.k) { if (typeof k === 'string') continue;
       if (k.n === 'm:oMathPara') { for (const m of _kids(k, 'm:oMath')) seg.push({ m: ommlToTex(m), block: true }); } else if (k.n === 'm:oMath') seg.push({ m: ommlToTex(k) });
-      else if (k.n === 'w:r') { const q = _kid(k, 'w:rPr'), f = { b: !head && _on(_kid(q, 'w:b')), u: _on(_kid(q, 'w:u')), x: _on(_kid(q, 'w:strike')), m: _on(_kid(q, 'w:highlight')), c: INK(_val(_kid(q, 'w:color'))) }; let t = ''; for (const c of k.k) t += c.n === 'w:t' ? _txt(c) : c.n === 'w:tab' ? ' ' : c.n === 'w:br' ? (c.a['w:type'] === 'page' ? '\f' : '\n') : c.n === 'w:noBreakHyphen' ? '-' : ''; if (t) seg.push({ t, f }); }
+      else if (k.n === 'w:r') { const q = _kid(k, 'w:rPr'), f = { b: !head && _on(_kid(q, 'w:b')), u: _on(_kid(q, 'w:u')), x: _on(_kid(q, 'w:strike')), m: _on(_kid(q, 'w:highlight')), c: INK(_val(_kid(q, 'w:color'))) }; let t = ''; for (const c of k.k) t += c.n === 'w:t' ? _txt(c) : c.n === 'w:tab' ? ' ' : c.n === 'w:br' ? (c.a['w:type'] === 'page' ? '\f' : '\n') : c.n === 'w:noBreakHyphen' ? '-' : ''; if (t) seg.push({ t, f }); if (k.k.some(c => /^(w:drawing|w:pict|mc:AlternateContent)$/.test(c.n))) { const s = blip(k); if (s && /\.(png|jpe?g|gif|bmp|webp|svg)$/i.test(s)) seg.push({ pic: s }); } }
       else if (/^w:(hyperlink|ins|smartTag|sdt|sdtContent|fldSimple)$/.test(k.n)) walk(k); } }; walk(p);
     // соседние куски одинакового вида склеиваем: Word любит дробить слова
     const j = []; for (const s of seg) { const l = j[j.length - 1]; if (s.t !== undefined && l && l.t !== undefined && JSON.stringify(l.f) === JSON.stringify(s.f)) l.t += s.t; else j.push(s); }
-    return j.map(s => { if (s.m !== undefined) return s.block ? `\n$$${s.m.trim()}$$\n` : `$${s.m.trim()}$`; const [, a, t, z] = /^(\s*)([\s\S]*?)(\s*)$/.exec(s.t); if (!t) return s.t; return a + t.split('\n').map(l => { let q = mdEsc(l); if (!l.trim()) return l; if (s.f.b) q = `**${q}**`; if (s.f.u) q = `__${q}__`; if (s.f.m) q = `==${q}==`; if (s.f.x) q = `~~${q}~~`; return s.f.c ? `{${s.f.c}: ${q}}` : q; }).join('\n') + z; }).join('');
+    return j.map(s => { if (s.pic) return `\n![](${s.pic})\n`; if (s.m !== undefined) return s.block ? `\n$$${s.m.trim()}$$\n` : `$${s.m.trim()}$`; const [, a, t, z] = /^(\s*)([\s\S]*?)(\s*)$/.exec(s.t); if (!t) return s.t; return a + t.split('\n').map(l => { let q = mdEsc(l); if (!l.trim()) return l; if (s.f.b) q = `**${q}**`; if (s.f.u) q = `__${q}__`; if (s.f.m) q = `==${q}==`; if (s.f.x) q = `~~${q}~~`; return s.f.c ? `{${s.f.c}: ${q}}` : q; }).join('\n') + z; }).join('');
   };
+  const REL = {}; for (const r of _kids(files['word/_rels/document.xml.rels'] && _kid(parseXml(files['word/_rels/document.xml.rels']), 'Relationships'), 'Relationship')) REL[r.a.Id] = r.a.Target; const blip = e => { for (const k of e.k || []) { if (typeof k === 'string') continue; const id = k.n === 'a:blip' ? k.a['r:embed'] : k.n === 'v:imagedata' ? k.a['r:id'] : ''; if (id && REL[id]) return REL[id]; const q = blip(k); if (q) return q; } return ''; };
   const out = [], para = p => {
     const q = _kid(p, 'w:pPr'), h = heads[_val(_kid(q, 'w:pStyle'))], np = _kid(q, 'w:numPr') || lists[_val(_kid(q, 'w:pStyle'))], jc = _val(_kid(q, 'w:jc')); let t = inline(p, !!h).replace(/^[ \t\n\u00a0]+|[ \t\n\u00a0]+$/g, ''); if (!t) return '';
     if (h) return '#'.repeat(h) + ' ' + t.replace(/\s*\n\s*/g, ' ');

@@ -1,0 +1,11 @@
+// чтение PNG без библиотек: 8 и 16 бит, палитра, серый, RGB, прозрачность; чересстрочные не поддерживаются
+const zlib = require('zlib');
+function readPng(b) {
+  if (b.length < 40 || b.readUInt32BE(0) !== 0x89504e47) throw Error('это не PNG'); let o = 8, W, H, bits, type, pal, tr; const parts = [];
+  while (o + 8 <= b.length) { const n = b.readUInt32BE(o), t = b.toString('latin1', o + 4, o + 8), d = b.subarray(o + 8, o + 8 + n); if (t === 'IHDR') { W = d.readUInt32BE(0); H = d.readUInt32BE(4); bits = d[8]; type = d[9]; if (d[12]) throw Error('чересстрочный PNG не поддерживается'); } else if (t === 'PLTE') pal = d; else if (t === 'tRNS') tr = d; else if (t === 'IDAT') parts.push(d); else if (t === 'IEND') break; o += 12 + n; }
+  if (!(W > 0 && H > 0 && W * H < 1e8)) throw Error('PNG повреждён'); const ch = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[type], raw = zlib.inflateSync(Buffer.concat(parts)), bpp = Math.max(1, ch * bits >> 3), row = Math.ceil(W * ch * bits / 8), out = new Uint8ClampedArray(W * H * 4); let prev = new Uint8Array(row), p = 0;
+  for (let y = 0; y < H; y++) { const f = raw[p++], l = new Uint8Array(raw.subarray(p, p + row)); p += row; for (let i = 0; i < row; i++) { const a = i >= bpp ? l[i - bpp] : 0, u = prev[i], c = i >= bpp ? prev[i - bpp] : 0; if (f === 1) l[i] += a; else if (f === 2) l[i] += u; else if (f === 3) l[i] += a + u >> 1; else if (f === 4) { const q = a + u - c, A = Math.abs(q - a), B = Math.abs(q - u), C = Math.abs(q - c); l[i] += A <= B && A <= C ? a : B <= C ? u : c; } } prev = l;
+    const at = i => bits === 8 ? l[i] : bits === 16 ? l[i * 2] : (l[i * bits >> 3] >> (8 - bits - (i * bits & 7))) & ((1 << bits) - 1), sc = bits < 8 && type !== 3 ? 255 / ((1 << bits) - 1) : 1; for (let x = 0; x < W; x++) { const k = (y * W + x) * 4; if (type === 3) { const c = at(x); out[k] = pal[c * 3]; out[k + 1] = pal[c * 3 + 1]; out[k + 2] = pal[c * 3 + 2]; out[k + 3] = tr && c < tr.length ? tr[c] : 255; } else { const i = x * ch, g = at(i) * sc; out[k] = g; out[k + 1] = ch > 2 ? at(i + 1) : g; out[k + 2] = ch > 2 ? at(i + 2) : g; out[k + 3] = ch === 4 ? at(i + 3) : ch === 2 ? at(i + 1) : 255; } } }
+  return { data: out, w: W, h: H };
+}
+module.exports = { readPng };
