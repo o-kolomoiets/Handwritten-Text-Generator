@@ -6,7 +6,7 @@ const OVALS = 'аосдфбеєabcdeogq0689', LOWS = 'лмя', STEMS = 'абгд
 const inkPts = s => { const q = Array.isArray(s) ? s : s.p, f = Array.isArray(s) ? null : s.f, o = []; for (let i = 0; i + 1 < q.length; i += 2) o.push(f ? [q[i], q[i + 1], f[i >> 1]] : [q[i], q[i + 1]]); return o; };
 function simplify(p, eps) { // Рамер — Дуглас — Пекер: оставляем точки, без которых ломается форма или нажим
   if (p.length < 3) return p.slice(); const [a, b] = [p[0], p[p.length - 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6; let m = 0, k = 0;
-  for (let i = 1; i < p.length - 1; i++) { const d = L < 1 ? Math.hypot(p[i][0] - a[0], p[i][1] - a[1]) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L, z = p[i][2] === undefined ? 0 : Math.abs(p[i][2] - a[2] - (b[2] - a[2]) * i / (p.length - 1)) * .14; if (Math.max(d, z) > m) { m = Math.max(d, z); k = i; } }
+  for (let i = 1; i < p.length - 1; i++) { const d = L < eps * .45 ? Math.hypot(p[i][0] - a[0], p[i][1] - a[1]) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L, z = p[i][2] === undefined ? 0 : Math.abs(p[i][2] - a[2] - (b[2] - a[2]) * i / (p.length - 1)) * .14; if (Math.max(d, z) > m) { m = Math.max(d, z); k = i; } }
   return m > eps ? [...simplify(p.slice(0, k + 1), eps).slice(0, -1), ...simplify(p.slice(k), eps)] : [a, b];
 }
 // третье число опорной точки: 1 — перелом; сверх того, по два на процент, — записанный нажим стилуса

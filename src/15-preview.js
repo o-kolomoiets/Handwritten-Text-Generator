@@ -11,6 +11,7 @@ function stmtLines(line, seed, W, pen = 'blue') {
   const r = rng(hash('fig' + seed)), u = .031, st = { ...DEF, ...PREVIEW }, B = board({ W, r, st, u, width: 150 / u, flat: 0 }, 'pencil'), [L, ink] = inkTail(line); drawStmt(B, L, ink); return boxLines(B.it, W, r, u, 0, 0, pen);
 }
 const linesBox = S => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const q of S) for (const [x, y] of q.p) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } return a > c ? [0, 0, 0, 0] : [a, b, c, d]; };
+const thin = t => t.filter((_, i) => i % 2 === 0 || i === t.length - 1);
 const pathOf = p => 'M' + thin(p).map(([x, y]) => x.toFixed(2) + ' ' + y.toFixed(2)).join('L');
 const linesSvg = (S, k = 1) => S.map(q => q.mark ? `<path d="${pathOf(q.p)}" stroke="${q.mark}" stroke-width="${(q.w * k).toFixed(2)}" stroke-opacity=".45"/>` : `<path d="${pathOf(q.p)}" stroke="${HEX[q.ink] || HEX.blue}" stroke-width="${((q.ink === 'pencil' ? .36 : .42) * q.w * k).toFixed(2)}"/>`).join('');
 const svgWrap = (S, pad = 1.5, k = 1) => { const [a, b, c, d] = linesBox(S), w = c - a + pad * 2, h = d - b + pad * 2; return { w, h, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${(a - pad).toFixed(2)} ${(b - pad).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${linesSvg(S, k)}</svg>` }; };

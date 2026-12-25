@@ -9,9 +9,9 @@ CHROME = next((p for p in ('/usr/bin/google-chrome', '/usr/bin/chromium') if os.
 CUR = """() => { const c = document.createElement('div'); c.id = '__c'; c.innerHTML = '<svg width="26" height="32" viewBox="0 0 26 32"><path d="M3 2v23l6-5 4 9 4-2-4-9h8z" fill="#111" stroke="#fff" stroke-width="2"/></svg>'; c.style.cssText = 'position:fixed;left:-50px;top:0;z-index:2147483647;pointer-events:none'; document.body.append(c); }"""
 
 class Film:
-    def __init__(s, p, name, w=1240, h=800, fps=8):
+    def __init__(s, p, name, w=1240, h=800, fps=8, init=None):
         s.name, s.fps, s.d, s.n = name, fps, Path(tempfile.mkdtemp()), 0; s.b = p.chromium.launch(executable_path=CHROME, args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
-        s.g = s.b.new_page(viewport={'width': w, 'height': h}); s.g.route('**/fonts.g*/**', lambda r: r.abort()); s.g.goto((ROOT / 'index.html').as_uri()); s.idle(); s.g.evaluate(CUR); s.x, s.y = w * .6, h * .5
+        s.g = s.b.new_page(viewport={'width': w, 'height': h}); s.g.route('**/fonts.g*/**', lambda r: r.abort()); init and s.g.add_init_script(init); s.g.goto((ROOT / 'index.html').as_uri()); s.idle(); s.g.evaluate(CUR); s.x, s.y = w * .6, h * .5
     def idle(s, t=30):
         end = time.time() + t; time.sleep(.25)
         while time.time() < end:
@@ -99,7 +99,17 @@ for (const c of ['а', 'и', 'п', 'р', 'о', 'н', 'т', 'с', 'е', 'ст']) 
     g.click('#ownL [data-l="н"]'); f.shot(2); draw('н', 0); draw('н', 1, bend=.5); f.shot(9); f.click('[data-x="1"]', hold=4, wait=False); draw('н', 2)
     f.click('#ownSet button:nth-child(3)', hold=2, wait=False); f.click('#ownL [data-l="ст"]', hold=2, wait=False); draw('ст', 0); f.shot(6); f.click('#ownX', hold=14); f.done()
 
-JOBS = {'pervyi': pervyi, 'risunok': risunok, 'formula': formula, 'nauki': nauki, 'kartinka': kartinka, 'stili': stili, 'snimok': snimok, 'svoy': svoy}
+# плоттер: вместо USB — имитация платы
+def plotter(p):
+    f = Film(p, 'plotter', init=(ROOT / 'tests/fake-serial.js').read_text('utf8')); g = f.g; g.evaluate('__plot.speed = 2'); f.click('#save', hold=2, wait=False); f.click('[data-o="5"]', hold=3, wait=False); f.click('#plOn', hold=1, wait=False); g.wait_for_function("/GRBL/.test(document.getElementById('plM').textContent)"); f.shot(4)
+    for b in ('xp', 'yp', 'zero', 'edge'): f.click(f'[data-g={b}]', hold=2, wait=False)
+    f.click('#plGo', hold=1, wait=False)
+    for i in range(26): g.wait_for_timeout(90); f.shot()
+    f.click('#plPause', hold=8, wait=False); f.click('#plPause', hold=1, wait=False)
+    for i in range(14): g.wait_for_timeout(90); f.shot()
+    f.shot(8); f.done()
+
+JOBS = {'pervyi': pervyi, 'risunok': risunok, 'formula': formula, 'nauki': nauki, 'kartinka': kartinka, 'stili': stili, 'snimok': snimok, 'svoy': svoy, 'plotter': plotter}
 PHOTO = next((a for a in sys.argv[1:] if '.' in a), None); names = [a for a in sys.argv[1:] if '.' not in a] or [k for k in JOBS if k != 'kartinka' or PHOTO]
 with sync_playwright() as p:
     for k in names: JOBS[k](p)

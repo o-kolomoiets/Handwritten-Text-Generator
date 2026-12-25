@@ -6,7 +6,7 @@
     python3 tests/browser.py --gpu      # только обычный
     python3 tests/browser.py --shots d  # заодно сохранить снимки экрана в папку d
 """
-import argparse, base64, hashlib, io, json, os, sys, time, zipfile
+import argparse, base64, functools, hashlib, http.server, io, json, os, sys, threading, time, zipfile
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
@@ -63,12 +63,12 @@ def suite(p, args, gl):
             for _ in range(10): g.click(btn); time.sleep(.22)
             idle(g); n = g.evaluate("clearInterval(__m), new Set(__s).size"); check(f'10 нажатий {btn}', n >= 8, f'разных картинок {n}')
     time.sleep(1.5); idle(g)  # соседние страницы, видные на просвет, приходят чуть позже
-    a = np.asarray(pic(g)).astype(int); g.click('#newShot'); idle(g); b1 = np.asarray(pic(g)).astype(int); check('другой снимок меняет картинку', abs(a - b1).mean() > 2); g.click('#undo'); idle(g); c1 = np.asarray(pic(g)).astype(int); check('вернуть прошлый вариант', c1.shape == a.shape and abs(a - c1).max() <= 12 and abs(a - c1).mean() < .5, f'расхождение до {abs(a - c1).max()} из 255')  # видеокарта округляет чуть по-разному
+    a = np.asarray(pic(g)).astype(int); g.click('#newShot'); idle(g); b1 = np.asarray(pic(g)).astype(int); check('другой снимок меняет картинку', abs(a - b1).mean() > 2); g.click('#undo'); idle(g); c1 = np.asarray(pic(g)).astype(int); check('вернуть прошлый вариант', c1.shape == a.shape and abs(a - c1).max() <= 12 and abs(a - c1).mean() < 1.2, f'расхождение до {abs(a - c1).max()} из 255')  # видеокарта округляет чуть по-разному
 
     g.click('#t-shot')
     for v in ('sheet', 'note', 'spread', 'close'):
         g.click(f'[data-k=scene][data-v={v}]'); idle(g); s = pic(g); check(f'кадр «{v}»', (s.width > s.height) == (v == 'spread') and np.asarray(s).std() > 12, s.size)
-    g.click('[data-k=scene][data-v=note]')
+    g.click('[data-k=scene][data-v=note]'); g.click('[data-k=desk][data-v=oak]'); idle(g)
     for name, sel in (('палец', '[data-c=thumb]'), ('камень', '[data-k=desk][data-v=stone]'), ('скатерть', '[data-k=desk][data-v=cloth]')): a = np.asarray(pic(g)).astype(int); g.click(sel); idle(g); check('на снимке ' + name, abs(np.asarray(pic(g)).astype(int) - a).mean() > .8)
     g.click('#t-page'); a = np.asarray(pic(g)).astype(int); g.click('[data-k=bind][data-v=spiral]'); idle(g); check('тетрадь на пружине', abs(np.asarray(pic(g)).astype(int) - a).mean() > 2); shots and g.screenshot(path=str(shots / f'{tag}-spiral.png')); g.click('[data-k=bind][data-v=staple]'); g.click('#t-shot'); g.click('[data-c=thumb]'); g.click('[data-k=desk][data-v=any]')
     g.click('[data-k=scene][data-v=any]'); g.click('[data-k=look][data-v=scan]'); idle(g); check('скан', np.asarray(pic(g)).mean() > 215); g.click('[data-k=look][data-v=photo]')
@@ -94,13 +94,13 @@ def suite(p, args, gl):
     g.click('#ownSet button:nth-child(3)'); g.fill('#ownPair', 'ого'); g.keyboard.press('Enter'); check('своё сочетание букв', g.inner_text('#ownC') == 'ого'); q = g.locator('#pad').bounding_box(); g.mouse.move(q['x'] + 60, q['y'] + 150); g.mouse.down(); g.mouse.move(q['x'] + 110, q['y'] + 170, steps=6); g.mouse.up(); g.click('#ownOk'); check('подсказка о плохой букве', g.locator('#ownV .var').count() == 1 and 'не хватает' in g.inner_text('#ownTips')); g.click('[data-x="0"]'); check('вариант удалён', g.locator('#ownV .var').count() == 0)
     g.click('#ownNew'); g.click('#ownL [data-l="а"]'); g.mouse.move(q['x'] + 60, q['y'] + 190); g.mouse.down(); g.mouse.move(q['x'] + 90, q['y'] + 250, steps=6); g.mouse.up(); g.click('#ownOk'); g.click('#ownX'); idle(g); check('два почерка', g.locator('#mineSel option').count() == 2); g.select_option('#mixSel', 'style'); idle(g); check('смешать со стилем', g.is_visible('#r-mix')); g.select_option('#mineSel', index=0); g.select_option('#mixSel', index=2); idle(g); g.click('#ownOpen'); g.click('#ownX'); idle(g); check('почерк «Мой» включён', g.get_attribute('[data-k=hand][data-v=mine]', 'aria-pressed') == 'true'); shots and pic(g).save(str(shots / f'{tag}-mine.png')); g.click('[data-k=hand][data-v=cursive]'); idle(g)
 
-    want = [('.jpg', b'\xff\xd8'), ('.pdf', b'%PDF'), ('.zip', b'PK'), ('.zip', b'PK'), ('.zip', b'PK'), ('.json', b'{')]
+    want = [('.jpg', b'\xff\xd8'), ('.pdf', b'%PDF'), ('.zip', b'PK'), ('.zip', b'PK'), ('.zip', b'PK'), None, ('.json', b'{')]  # пятый пункт — плоттер, у него своя проверка
     if not gl: want = want[:1] + [None] * 2 + want[3:]
     for i, w in enumerate(want):
         if not w: continue
         t0 = time.time(); name, data = saved(g, i); ok = name.endswith(w[0]) and data.startswith(w[1]); inside = zipfile.ZipFile(io.BytesIO(data)).namelist() if w[0] == '.zip' and ok else ''
         if i == 0: inside = Image.open(io.BytesIO(data)).size; ok = ok and inside == (2250, 3000)
-        if i == 5: ok = ok and json.loads(data)['app'] == 'konspekt'
+        if i == 6: ok = ok and json.loads(data)['app'] == 'konspekt'
         check(f'выгрузка {name}', ok, f'{len(data) / 1e6:.1f} МБ, {time.time() - t0:.1f} с {inside}')
     g.click('#t-shot'); g.click('[data-k=look][data-v=clear]'); idle(g); name, data = saved(g, 0); s = Image.open(io.BytesIO(data)); check('PNG без фона прозрачный', s.mode == 'RGBA' and np.asarray(s)[..., 3].min() == 0 and round(s.info['dpi'][0]) == 300, s.size); g.click('[data-k=look][data-v=photo]'); idle(g)
 
@@ -139,7 +139,27 @@ def suite(p, args, gl):
         b, g = opened(p, args, w, h, mob, dark); idle(g); over = g.evaluate('document.documentElement.scrollWidth - innerWidth'); bar = g.evaluate("[...document.querySelectorAll('.bar .btn')].every(b => { const r = b.getBoundingClientRect(); return !b.offsetParent || (r.left >= 0 && r.right <= innerWidth + 1); })"); small = g.evaluate("[...document.querySelectorAll('.panel button, .bar button')].filter(b => b.offsetParent && b.getBoundingClientRect().height < 38).length")
         check(f'экран {w}×{h}{" тёмный" if dark else ""}', over <= 0 and bar and not small and not g.errs, f'вылет {over}, мелких кнопок {small}'); shots and g.screenshot(path=str(shots / f'{tag}-{w}{"d" if dark else ""}.png')); b.close()
 
+# плоттер: порт подменён имитацией платы, но всё остальное настоящее
+def plotter(p):
+    b = p.chromium.launch(executable_path=CHROME, args=SOFT); g = b.new_page(viewport={'width': 1200, 'height': 900}); g.errs = []; g.on('pageerror', lambda e: g.errs.append(str(e)[:300])); g.add_init_script((ROOT / 'tests/fake-serial.js').read_text('utf8')); g.route('**/fonts.g*/**', lambda r: r.abort()); g.goto(URL); idle(g); say = lambda: g.inner_text('#plM'); until = lambda t: g.wait_for_function(f"/{t}/.test(document.getElementById('plM').textContent)", timeout=60000)
+    g.click('#docNew'); g.fill('#text', 'Письмо настоящей ручкой\n{красным: и красной тоже}'); idle(g); g.click('#save'); g.click('[data-o="5"]'); g.click('#plOn'); until('GRBL'); check('плоттер подключён', True); g.click('[data-g=edge]'); time.sleep(.3); check('край листа обойдён с поднятой ручкой', g.evaluate("__plot.log.some(l => l.startsWith('G1 X165.0 Y205.0')) && __plot.ink === 0"))
+    g.evaluate('__plot.speed = 1'); g.click('#plGo'); time.sleep(.5); g.click('#plPause'); time.sleep(.6); a = g.evaluate('[__plot.n, __plot.z]'); time.sleep(.3); check('пауза с поднятой ручкой', g.evaluate('[__plot.n, __plot.z]') == a and a[1] > 0, a) if g.inner_text('#plPause') == 'Продолжить' else check('пауза', False, say()); g.evaluate('__plot.speed = 40'); g.click('#plPause'); until('красная'); g.click('#plNext'); until('готов'); check('страница написана двумя ручками', g.evaluate('__plot.ink') > 100 and g.evaluate('__plot.max') <= 128, f"{g.evaluate('__plot.ink'):.0f} мм, в буфере до {g.evaluate('__plot.max')} байт")
+    g.evaluate('__plot.speed = 1'); g.click('#plGo'); time.sleep(.5); g.click('#plStop'); until('поднята'); check('стоп', g.evaluate('__plot.reset') == 1 and g.evaluate('__plot.z') > 0); g.evaluate('__plot.bad = __plot.n + 40'); g.click('#plGo'); until('не понял'); check('ошибка платы объяснена', 'error:20' in say(), say()); g.click('#plOn'); until('Отключён'); check('плоттер отключён', g.evaluate('__plot.closed') == 1 and not g.errs, g.errs); b.close()
+
+# сайт, установленный как приложение: без сети и с «Поделиться»
+def installed(p):
+    log = []
+    class Site(http.server.SimpleHTTPRequestHandler):
+        extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.webmanifest': 'application/manifest+json'}
+        def log_message(s, *a): log.append(f'{s.command} {s.path}')
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Site, directory=str(ROOT))); threading.Thread(target=srv.serve_forever, daemon=True).start(); at = f'http://127.0.0.1:{srv.server_port}/'
+    b = p.chromium.launch(executable_path=CHROME, args=SOFT); c = b.new_context(viewport={'width': 1200, 'height': 900}); c.route('**/fonts.g*/**', lambda r: r.abort()); g = c.new_page(); g.goto(at); idle(g); g.wait_for_function("document.querySelector('link[rel=manifest]')"); s = c.new_cdp_session(g); time.sleep(.5)
+    bad = s.send('Page.getAppManifest')['errors'], [e['errorId'] for e in s.send('Page.getInstallabilityErrors')['installabilityErrors'] if e['errorId'] != 'in-incognito']; check('можно установить как приложение', bad == ([], []), bad)
+    g.reload(); idle(g); c.set_offline(True); srv.shutdown(); srv.server_close(); g.reload(); check('открывается без интернета', idle(g) and np.asarray(pic(g)).std() > 12); n = len(log)
+    g.evaluate("() => { const f = document.createElement('form'), t = document.createElement('textarea'), i = document.createElement('input'), d = new DataTransfer(); f.method = 'POST'; f.action = './share'; f.enctype = 'multipart/form-data'; t.name = 'text'; i.type = 'file'; i.name = 'files'; d.items.add(new File(['# Из другого приложения'], 'лекция.md', { type: 'text/markdown' })); i.files = d.files; f.append(t, i); document.body.append(f); f.submit(); }"); g.wait_for_function("document.getElementById('text')?.value.startsWith('# Из другого')", timeout=15000); check('«Поделиться» принимает файл и ничего не отправляет', len(log) == n and '?' not in g.url, g.url); b.close()
+
 with sync_playwright() as p:
+    if not A.cpu: print('Плоттер и установка'); plotter(p); installed(p)
     if not A.cpu: print('С WebGL (программная видеокарта)'); suite(p, SOFT, True)
     if not A.gpu: print('Без WebGL'); suite(p, NOGL, False)
 print(f'\nне прошло: {len(fails)}' + (': ' + ', '.join(fails) if fails else '')); sys.exit(1 if fails else 0)

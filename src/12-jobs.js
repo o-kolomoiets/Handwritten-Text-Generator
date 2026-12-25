@@ -15,7 +15,8 @@ function inkOf(m, i, dpi) { const L = _L, p = L.pages[i]; if (!p) return null; c
 function run(m) {
   const L = pageSet(m), V = viewOf(m.st, L.pages.length, m.view || 0), st = { ...m.st, leaf: V.v }, P = L.pages[V.main] || L.pages[0], out = { pages: L.pages.length, more: L.more, view: V, paper: st.paper, low: V.main < 0 ? 25 : P.low, side: V.main < 0 ? null : P.side };
   if (m.want === 'info') return [out, []];
-  if (m.want === 'svg' || m.want === 'gcode') { const i = V.main >= 0 ? V.main : V.left, S = strokesOf(L.pages[i], _W, st); return [{ ...out, text: m.want === 'svg' ? toSVG(S, L.pages[i], L.paper) : toGcode(S, L.pages[i], L.paper) }, []]; }
+  if (m.want === 'svg' || m.want === 'gcode') { const i = V.main >= 0 ? V.main : V.left, S = strokesOf(L.pages[i], _W, st); return [{ ...out, text: m.want === 'svg' ? toSVG(S, L.pages[i], L.paper) : toGcode(S, L.pages[i], L.paper, m.plot) }, []]; }
+  if (m.want === 'plot') { const i = V.main >= 0 ? V.main : V.left; return [{ ...out, h: L.paper.h, w: L.paper.w, parts: plotParts(strokesOf(L.pages[i], _W, st), L.pages[i], L.paper, m.plot) }, []]; }
   if (m.want === 'ink') { out.D = V.main >= 0 ? inkOf(m, V.main, m.dpi) : null; if (V.spread) out.DP = V.left >= 0 ? inkOf(m, V.left, m.dpi) : null; if (m.all) Object.assign(out, extras(m, V)); return [out, [out.D, out.DP, out.DB].filter(Boolean).flatMap(q => q.F ? [q.D.buffer, q.F.buffer] : [q.D.buffer])]; }
   const S = i => i >= 0 ? strokesOf(L.pages[i], _W, st) : null;
   const R = st.look === 'photo' ? renderPhoto(i => i >= 0 ? { strokes: S(i), page: L.pages[i] } : null, V, st, m.size, out.low) : render(S(V.main), P, st, m.dpi); return [{ ...out, w: R.w, h: R.h, buf: R.img.buffer, mm: R.mm || [L.paper.w, L.paper.h] }, [R.img.buffer]];

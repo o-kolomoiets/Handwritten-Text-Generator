@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Текст от руки</title>
+<meta name="theme-color" content="#2b47a8"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="От руки"><link rel="apple-touch-icon" href="icons/180.png"><link rel="icon" href="icons/192.png" type="image/png">
 <meta name="claude:search" content="Генератор рукописных конспектов: текст с простой разметкой превращается в исписанные ручкой страницы тетради и их фото с тенями, бликами и столом. Формулы, таблицы, графики, схемы, поля, маркер, свой почерк. Русский, украинский, английский. Выгрузка в JPG, PNG, PDF, ZIP, SVG и G-code. Синее поле, белая панель с вкладками, тетрадный лист. Text to handwriting, handwritten notes generator, Cyrillic cursive.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap">
 <style>
@@ -54,6 +55,7 @@ details summary{cursor:pointer;font-weight:500;min-height:32px}details table{bor
     <p class="hint" id="stat"></p>
     <p class="hint">Вставляйте сколько угодно текста: программа сама разложит его по страницам. Сюда можно перетащить .docx, .md, картинку, архив из Notion или папку Obsidian.</p>
     <details><summary>Как размечать</summary><table id="cheat"></table></details>
+    <button class="btn" id="inst" hidden>Установить как приложение</button>
   </div>
   <div class="tab" role="tabpanel" id="p-hand" aria-labelledby="t-hand" hidden></div>
   <div class="tab" role="tabpanel" id="p-page" aria-labelledby="t-page" hidden></div>
@@ -100,7 +102,7 @@ canvas#cv{display:block;width:100%;height:auto;background:#fbfaf5;box-shadow:0 1
 dialog{border:0;border-radius:14px;padding:0;width:min(760px,96vw);max-height:94vh;background:var(--panel);color:var(--ink);box-shadow:0 30px 80px rgb(0 0 0/.5)}dialog::backdrop{background:rgb(10 14 36/.6)}
 .own{padding:18px 20px 20px;display:grid;gap:14px}.own header{display:flex;align-items:center;gap:12px}.own header h2{flex:1;margin:0;font-size:22px}
 .draw{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px}.pad{width:100%;aspect-ratio:3/4;touch-action:none;background:#fdfcf7;border:1px solid var(--line);border-radius:10px;cursor:crosshair}
-.big{font-size:52px;line-height:1;font-weight:700}.big.sm{font-size:42px}.three{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.vars{display:flex;flex-wrap:wrap;gap:6px;min-height:0}.var{position:relative;border:1px solid var(--line);border-radius:8px;background:#fdfcf7;padding:4px 26px 4px 6px;height:62px;display:block}.var svg{height:100%;max-width:120px;fill:none;stroke:#1c2f86;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}.var .g{stroke:#c3cff2;stroke-width:1.5}.var button{position:absolute;right:0;top:0;width:28px;height:30px;border:0;background:transparent;color:#55607d;font-size:20px;line-height:1;cursor:pointer}.var.bad{border-color:#d43a2f;box-shadow:0 0 0 1px #d43a2f}.lets button.bad{border-color:#d43a2f}#ownPair{width:74px;min-height:40px;padding:4px 8px}#ownTips{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 18px}#ownTips:empty{display:none}.tips{display:grid;gap:6px;align-content:start;font-size:15px}.tips>button{text-align:left;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-size:15px}.tips p{margin:0}.fld select{flex:1;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:16px}.fld label{width:104px}.lets{display:flex;flex-wrap:wrap;gap:4px;max-height:236px;overflow:auto}.lets button{position:relative;width:38px;height:40px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer;font-size:17px;padding:0}.lets button[aria-pressed=true]{outline:3px solid var(--key)}.lets button.ok{background:var(--soft);border-color:var(--key)}.lets i{position:absolute;right:3px;bottom:1px;font-size:11px;font-style:normal;font-weight:500;line-height:1.2;color:var(--key)}
+.big{font-size:52px;line-height:1;font-weight:700}.big.sm{font-size:42px}.three{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.vars{display:flex;flex-wrap:wrap;gap:6px;min-height:0}.var{position:relative;border:1px solid var(--line);border-radius:8px;background:#fdfcf7;padding:4px 26px 4px 6px;height:62px;display:block}.var svg{height:100%;max-width:120px;fill:none;stroke:#1c2f86;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}.var .g{stroke:#c3cff2;stroke-width:1.5}.var button{position:absolute;right:0;top:0;width:28px;height:30px;border:0;background:transparent;color:#55607d;font-size:20px;line-height:1;cursor:pointer}.var.bad{border-color:#d43a2f;box-shadow:0 0 0 1px #d43a2f}.lets button.bad{border-color:#d43a2f}#ownPair{width:74px;min-height:40px;padding:4px 8px}#ownTips{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 18px}#ownTips:empty{display:none}.tips{display:grid;gap:6px;align-content:start;font-size:15px}.tips>button{text-align:left;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;cursor:pointer;font-size:15px}.tips p{margin:0}.fld select{flex:1;min-width:0;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:16px}.fld label{width:104px}.plm{margin:0;font-weight:500}#plot .rng{border:0;padding:0;margin:0}#plot .rng select{width:auto;flex:1}#plot .two{align-items:center}@media(max-width:640px){#plot .two{grid-template-columns:1fr}}progress{width:100%;height:10px;accent-color:var(--key)}.jog{display:flex;flex-wrap:wrap;gap:6px}.jog .btn{min-width:44px}.jog select{width:96px}.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}.nums label{display:grid;gap:4px;font-size:14px;color:var(--dim)}.nums input{min-height:44px;width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:16px;color:var(--ink)}#plLog{max-height:150px;overflow:auto;margin:8px 0 0;padding:8px 10px;background:var(--soft);border-radius:8px;font-size:13px;white-space:pre-wrap}#plLog:empty{display:none}.lets{display:flex;flex-wrap:wrap;gap:4px;max-height:236px;overflow:auto}.lets button{position:relative;width:38px;height:40px;border:1px solid var(--line);border-radius:7px;background:transparent;cursor:pointer;font-size:17px;padding:0}.lets button[aria-pressed=true]{outline:3px solid var(--key)}.lets button.ok{background:var(--soft);border-color:var(--key)}.lets i{position:absolute;right:3px;bottom:1px;font-size:11px;font-style:normal;font-weight:500;line-height:1.2;color:var(--key)}
 @media(max-width:640px){.draw{grid-template-columns:1fr}.pad{max-width:270px;margin:auto}.lets{max-height:132px}}
 </style>
 <style>
@@ -148,6 +150,17 @@ small{font-size:.66em}.fm small,.fpal small{font-size:.66em}.ss{display:inline-g
   <div id="ownTips"></div>
 </div></dialog>
 
+<dialog id="plot" aria-labelledby="plT"><div class="own">
+  <header><h2 id="plT">Плоттер</h2><button class="btn" id="plX">Закрыть</button></header>
+  <div class="two"><button class="btn main" id="plOn">Подключить</button><label class="rng">Скорость порта <select id="plBaud"><option>115200</option><option>250000</option><option>57600</option><option>9600</option></select></label></div>
+  <p id="plM" role="status" class="plm"></p><progress id="plP" max="1" value="0" hidden></progress>
+  <div class="two"><button class="btn main" id="plGo">Писать</button><button class="btn main" id="plNext" hidden>Дальше</button><button class="btn" id="plPause" hidden>Пауза</button><button class="btn" id="plStop" hidden>Стоп</button><div id="plR" class="rng">Страницы с <input id="pl0" inputmode="numeric" aria-label="С какой страницы"> по <input id="pl1" inputmode="numeric" aria-label="По какую страницу"></div></div>
+  <div class="row"><span>Где лежит лист. Ноль — левый нижний угол бумаги</span><div class="jog"><button class="btn" data-g="ym" aria-label="На себя">↓</button><button class="btn" data-g="yp" aria-label="От себя">↑</button><button class="btn" data-g="xm" aria-label="Влево">←</button><button class="btn" data-g="xp" aria-label="Вправо">→</button><select id="plStep" aria-label="Шаг"><option value="1">1 мм</option><option value="10">10 мм</option><option value="50">50 мм</option></select><button class="btn" data-g="zero">Ноль здесь</button><button class="btn" data-g="edge">Обвести лист</button></div></div>
+  <div class="row"><span>Чем поднимается ручка</span><div class="seg" id="plLift"></div></div>
+  <div class="nums"><label>Поднята <input id="pl-up" inputmode="decimal"></label><label>Пишет <input id="pl-down" inputmode="decimal"></label><label>Пауза, с <input id="pl-wait" inputmode="decimal"></label><label>Мм в минуту <input id="pl-feed" inputmode="numeric"></label><label>Сдвиг X <input id="pl-dx" inputmode="decimal"></label><label>Сдвиг Y <input id="pl-dy" inputmode="decimal"></label></div>
+  <div class="jog"><button class="btn" data-g="up">Поднять ручку</button><button class="btn" data-g="down">Опустить</button><button class="btn" data-g="home">Домой, $H</button><label class="ck"><input type="checkbox" id="plTop">Ноль сверху, Y вниз</label></div>
+  <details><summary>Команды и ответы</summary><input class="txt" id="plCmd" placeholder="Команда, например $X или M114" autocomplete="off" spellcheck="false"><pre id="plLog"></pre></details>
+</div></dialog>
 <script id="engine">
 // ── src/01-core.js
 // Основа: случайные числа с зерном и мелкие функции.
@@ -583,7 +596,7 @@ const OVALS = 'аосдфбеєabcdeogq0689', LOWS = 'лмя', STEMS = 'абгд
 const inkPts = s => { const q = Array.isArray(s) ? s : s.p, f = Array.isArray(s) ? null : s.f, o = []; for (let i = 0; i + 1 < q.length; i += 2) o.push(f ? [q[i], q[i + 1], f[i >> 1]] : [q[i], q[i + 1]]); return o; };
 function simplify(p, eps) { // Рамер — Дуглас — Пекер: оставляем точки, без которых ломается форма или нажим
   if (p.length < 3) return p.slice(); const [a, b] = [p[0], p[p.length - 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6; let m = 0, k = 0;
-  for (let i = 1; i < p.length - 1; i++) { const d = L < 1 ? Math.hypot(p[i][0] - a[0], p[i][1] - a[1]) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L, z = p[i][2] === undefined ? 0 : Math.abs(p[i][2] - a[2] - (b[2] - a[2]) * i / (p.length - 1)) * .14; if (Math.max(d, z) > m) { m = Math.max(d, z); k = i; } }
+  for (let i = 1; i < p.length - 1; i++) { const d = L < eps * .45 ? Math.hypot(p[i][0] - a[0], p[i][1] - a[1]) : Math.abs((b[0] - a[0]) * (a[1] - p[i][1]) - (a[0] - p[i][0]) * (b[1] - a[1])) / L, z = p[i][2] === undefined ? 0 : Math.abs(p[i][2] - a[2] - (b[2] - a[2]) * i / (p.length - 1)) * .14; if (Math.max(d, z) > m) { m = Math.max(d, z); k = i; } }
   return m > eps ? [...simplify(p.slice(0, k + 1), eps).slice(0, -1), ...simplify(p.slice(k), eps)] : [a, b];
 }
 // третье число опорной точки: 1 — перелом; сверх того, по два на процент, — записанный нажим стилуса
@@ -1809,18 +1822,57 @@ function render(strokes, page, st, dpi) {
   return { w, h, img };
 }
 
-/* ───────────── для плоттера с настоящей ручкой ───────────── */
+// ── src/08b-plot.js
+/* ───────────── настоящей ручкой: SVG, G-code и связь с плоттером ───────────── */
 const HEX = { blue: '#1b2f8a', navy: '#141c4a', black: '#1c1c1f', violet: '#4a2288', red: '#c22030', green: '#1d7a43', pencil: '#5a5a5a' };
-const thin = t => t.filter((_, i) => i % 2 === 0 || i === t.length - 1);
+const INKN = { blue: 'синяя', navy: 'тёмно-синяя', black: 'чёрная', violet: 'фиолетовая', red: 'красная', green: 'зелёная', pencil: 'карандаш' };
+const penOnly = (strokes, c) => strokes.filter(q => q.kind !== 'mark' && !q.under && (c === undefined || q.ch === c));      // маркер и то, что под замазкой, ручкой не пишется
+const slim = t => simplify(t.map(p => [p[0], p[1]]), .02);                                                              // отклонение до 0,02 мм глазу не видно, а команд втрое меньше
 function toSVG(strokes, page, paper) {
-  const f = v => v.toFixed(3), by = page.inks.map(() => []); for (const q of strokes) if (q.kind !== 'mark' && !q.under) by[q.ch].push('<path d="M' + thin(q.p).map(p => f(p[0]) + ' ' + f(p[1])).join('L') + '"/>');
+  const f = v => v.toFixed(3), by = page.inks.map(() => []); for (const q of penOnly(strokes)) by[q.ch].push('<path d="M' + slim(q.p).map(p => f(p[0]) + ' ' + f(p[1])).join('L') + '"/>');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${paper.w}mm" height="${paper.h}mm" viewBox="0 0 ${paper.w} ${paper.h}"><g fill="none" stroke-width="0.4" stroke-linecap="round" stroke-linejoin="round">\n` + by.map((b, i) => b.length ? `<g id="${page.inks[i]}" stroke="${HEX[page.inks[i]]}">\n${b.join('\n')}\n</g>\n` : '').join('') + '</g></svg>';
 }
-// ось Y вверх, ноль — левый нижний угол листа; перо поднимается по Z, между цветами пауза M0
-function toGcode(strokes, page, paper, o = {}) {
-  const up = o.up ?? 3, down = o.down ?? 0, F = o.feed ?? 2400, f = v => v.toFixed(3), L = ['; Конспект от руки', 'G21', 'G90', `G0 Z${up}`];
-  page.inks.forEach((ink, c) => { const S = strokes.filter(q => q.ch === c && q.kind !== 'mark' && !q.under); if (!S.length) return; L.push(`; ${ink}`); if (L.some(x => x.startsWith('G1'))) L.push(`G0 X0 Y0`, `M0 ; поставьте ручку: ${ink}`); for (const q of S) { const t = thin(q.p); L.push(`G0 X${f(t[0][0])} Y${f(paper.h - t[0][1])}`, `G1 Z${down} F600`); for (let i = 1; i < t.length; i++) L.push(`G1 X${f(t[i][0])} Y${f(paper.h - t[i][1])}${i === 1 ? ' F' + F : ''}`); L.push(`G0 Z${up}`); } });
-  L.push('G0 X0 Y0', 'M2'); return L.join('\n') + '\n';
+/* чем плоттер поднимает ручку: осью Z, сервоприводом по M3 S… (GRBL) или по M280 (Marlin) */
+const LIFTS = { z: { name: 'Ось Z', up: 3, down: 0 }, servo: { name: 'Сервопривод, M3', up: 40, down: 90 }, m280: { name: 'Сервопривод, M280', up: 40, down: 90 } };
+const PLOT = { lift: 'z', up: 3, down: 0, feed: 2400, wait: .15, dx: 0, dy: 0, top: false };
+const penUp = o => o.lift === 'z' ? [`G0 Z${o.up}`] : o.lift === 'servo' ? [`M3 S${o.up}`, `G4 P${o.wait}`] : [`M280 P0 S${o.up}`, `G4 P${Math.round(o.wait * 1000)}`];
+const penDown = o => o.lift === 'z' ? [`G1 Z${o.down} F600`] : o.lift === 'servo' ? [`M3 S${o.down}`, `G4 P${o.wait}`] : [`M280 P0 S${o.down}`, `G4 P${Math.round(o.wait * 1000)}`];
+// лист → по одному куску на каждую ручку. top: ноль в левом верхнем углу и Y вниз; обычно ноль слева снизу
+function plotParts(strokes, page, paper, opt) {
+  const o = { ...PLOT, ...opt }, f = v => v.toFixed(3), X = p => f(p[0] + o.dx), Y = p => f((o.top ? p[1] : paper.h - p[1]) + o.dy), out = [];
+  page.inks.forEach((ink, c) => { const S = penOnly(strokes, c); if (!S.length) return; const L = []; let len = 0, way = 0, x = 0, y = 0; for (const q of S) { const t = slim(q.p); way += Math.hypot(t[0][0] - x, t[0][1] - y); L.push(`G0 X${X(t[0])} Y${Y(t[0])}`, ...penDown(o)); for (let i = 1; i < t.length; i++) { len += Math.hypot(t[i][0] - t[i - 1][0], t[i][1] - t[i - 1][1]); L.push(`G1 X${X(t[i])} Y${Y(t[i])}${i === 1 ? ' F' + o.feed : ''}`); } L.push(...penUp(o)); [x, y] = t[t.length - 1]; }
+    out.push({ ink, lines: L, strokes: S.length, len, time: len / o.feed * 60 + way / 60 + S.length * 2 * (o.lift === 'z' ? .25 : o.wait + .05) }); });
+  return out;
+}
+const plotHead = o => ['G21', 'G90', ...penUp(o)], plotTail = o => [...penUp(o), 'G0 X0 Y0'];
+// файл целиком: между цветами пауза M0
+function toGcode(strokes, page, paper, opt) { const o = { ...PLOT, ...opt }, L = ['; Конспект от руки', ...plotHead(o)]; plotParts(strokes, page, paper, o).forEach((p, i) => { L.push(`; ${p.ink}`); if (i) L.push('G0 X0 Y0', `M0 ; поставьте ручку: ${p.ink}`); L.push(...p.lines); }); L.push('G0 X0 Y0', 'M2'); return L.join('\n') + '\n'; }
+
+/* ── разговор с плоттером: строки уходят по мере того, как он их принимает ──
+   write(текст) отправляет, feed(текст) получает. GRBL держит во входном буфере 128 байт, Marlin — 4 команды.
+   Состояния: idle — ждёт, run — пишет, hold — пауза, dead — авария или обрыв. */
+class PlotLink {
+  constructor(write, on = {}) { this.write = write; this.on = on; this.fw = ''; this.tail = ''; this.sent = []; this.q = []; this.i = 0; this.done = 0; this.state = 'idle'; this.held = false; this.job = null; this.said = []; }
+  get room() { return this.fw === 'grbl' ? 120 - this.sent.reduce((a, b) => a + b, 0) : this.fw === 'marlin' ? (3 - this.sent.length) * 200 : this.sent.length ? 0 : 200; }
+  feed(text) { const L = (this.tail + text).split(/\r?\n/); this.tail = L.pop(); for (const l of L) if (l.trim()) this.line(l.trim()); }
+  line(l) {
+    this.said.push(l); if (this.said.length > 200) this.said.shift(); this.on.line?.(l);
+    if (/^grbl\b/i.test(l) || /^\[VER:/i.test(l)) { const was = this.fw; this.fw = 'grbl'; if (/^grbl/i.test(l) && this.state !== 'idle' && was) this.fail('плоттер перезапустился'); }
+    else if (/marlin|^start$|echo:unknown command/i.test(l)) this.fw = 'marlin';
+    if (/^ok\b/i.test(l)) { if (this.sent.length) { this.sent.shift(); if (this.job) { this.done++; this.on.step?.(this.done, this.q.length); if (this.done >= this.q.length) { const j = this.job; this.job = null; this.state = 'idle'; j.ok(); return; } } } this.pump(); }
+    else if (/^error/i.test(l)) { if (this.sent.length) this.sent.shift(); if (this.job) this.fail('плоттер не понял команду: ' + l); } else if (/^alarm/i.test(l)) this.fail('плоттер в аварии: ' + l + '. Проверьте концевики и отправьте $X');
+  }
+  put(s) { this.sent.push(s.length + 1); this.write(s + '\n'); }
+  // на паузе дописывается начатый штрих, ручка поднимается, и только тогда всё замирает
+  pump() { while (this.job && this.i < this.q.length && (this.state === 'run' || this.state === 'hold' && !/^G0 X/.test(this.q[this.i])) && this.q[this.i].length + 1 <= this.room) this.put(this.q[this.i++]); }
+  run(lines) { if (this.job) return Promise.reject(Error('плоттер занят')); if (!lines.length) return Promise.resolve(); this.q = lines.map(l => l.replace(/\s*;.*$/, '').trim()).filter(Boolean); this.i = this.done = 0; this.state = this.held ? 'hold' : 'run'; return new Promise((ok, bad) => { this.job = { ok, bad }; this.pump(); }); }
+  // дождаться, пока ручка доедет: ответ на эту команду приходит после всех движений
+  settle() { return this.run([this.fw === 'marlin' ? 'M400' : 'G4 P0.01']); }
+  // пауза действует и между кусками: следующий не начнётся, пока не попросят
+  pause() { this.held = true; if (this.state === 'run') this.state = 'hold'; }
+  resume() { this.held = false; if (this.state === 'hold') { this.state = 'run'; this.pump(); } }
+  stop() { const grbl = this.fw === 'grbl'; if (grbl) this.write('!\x18'); else if (this.fw === 'marlin') this.write('M410\n'); const j = this.job; this.job = null; this.sent = []; this.state = 'idle'; this.held = false; j?.bad(Error('stop')); }
+  fail(why) { const j = this.job; this.job = null; this.sent = []; this.state = 'dead'; this.held = false; if (this.fw === 'grbl') this.write('!'); j ? j.bad(Error(why)) : this.on.fail?.(why); }
 }
 
 // ── src/09-photo.js
@@ -2237,7 +2289,8 @@ function inkOf(m, i, dpi) { const L = _L, p = L.pages[i]; if (!p) return null; c
 function run(m) {
   const L = pageSet(m), V = viewOf(m.st, L.pages.length, m.view || 0), st = { ...m.st, leaf: V.v }, P = L.pages[V.main] || L.pages[0], out = { pages: L.pages.length, more: L.more, view: V, paper: st.paper, low: V.main < 0 ? 25 : P.low, side: V.main < 0 ? null : P.side };
   if (m.want === 'info') return [out, []];
-  if (m.want === 'svg' || m.want === 'gcode') { const i = V.main >= 0 ? V.main : V.left, S = strokesOf(L.pages[i], _W, st); return [{ ...out, text: m.want === 'svg' ? toSVG(S, L.pages[i], L.paper) : toGcode(S, L.pages[i], L.paper) }, []]; }
+  if (m.want === 'svg' || m.want === 'gcode') { const i = V.main >= 0 ? V.main : V.left, S = strokesOf(L.pages[i], _W, st); return [{ ...out, text: m.want === 'svg' ? toSVG(S, L.pages[i], L.paper) : toGcode(S, L.pages[i], L.paper, m.plot) }, []]; }
+  if (m.want === 'plot') { const i = V.main >= 0 ? V.main : V.left; return [{ ...out, h: L.paper.h, w: L.paper.w, parts: plotParts(strokesOf(L.pages[i], _W, st), L.pages[i], L.paper, m.plot) }, []]; }
   if (m.want === 'ink') { out.D = V.main >= 0 ? inkOf(m, V.main, m.dpi) : null; if (V.spread) out.DP = V.left >= 0 ? inkOf(m, V.left, m.dpi) : null; if (m.all) Object.assign(out, extras(m, V)); return [out, [out.D, out.DP, out.DB].filter(Boolean).flatMap(q => q.F ? [q.D.buffer, q.F.buffer] : [q.D.buffer])]; }
   const S = i => i >= 0 ? strokesOf(L.pages[i], _W, st) : null;
   const R = st.look === 'photo' ? renderPhoto(i => i >= 0 ? { strokes: S(i), page: L.pages[i] } : null, V, st, m.size, out.low) : render(S(V.main), P, st, m.dpi); return [{ ...out, w: R.w, h: R.h, buf: R.img.buffer, mm: R.mm || [L.paper.w, L.paper.h] }, [R.img.buffer]];
@@ -2459,6 +2512,7 @@ function stmtLines(line, seed, W, pen = 'blue') {
   const r = rng(hash('fig' + seed)), u = .031, st = { ...DEF, ...PREVIEW }, B = board({ W, r, st, u, width: 150 / u, flat: 0 }, 'pencil'), [L, ink] = inkTail(line); drawStmt(B, L, ink); return boxLines(B.it, W, r, u, 0, 0, pen);
 }
 const linesBox = S => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const q of S) for (const [x, y] of q.p) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; } return a > c ? [0, 0, 0, 0] : [a, b, c, d]; };
+const thin = t => t.filter((_, i) => i % 2 === 0 || i === t.length - 1);
 const pathOf = p => 'M' + thin(p).map(([x, y]) => x.toFixed(2) + ' ' + y.toFixed(2)).join('L');
 const linesSvg = (S, k = 1) => S.map(q => q.mark ? `<path d="${pathOf(q.p)}" stroke="${q.mark}" stroke-width="${(q.w * k).toFixed(2)}" stroke-opacity=".45"/>` : `<path d="${pathOf(q.p)}" stroke="${HEX[q.ink] || HEX.blue}" stroke-width="${((q.ink === 'pencil' ? .36 : .42) * q.w * k).toFixed(2)}"/>`).join('');
 const svgWrap = (S, pad = 1.5, k = 1) => { const [a, b, c, d] = linesBox(S), w = c - a + pad * 2, h = d - b + pad * 2; return { w, h, svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${(a - pad).toFixed(2)} ${(b - pad).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${linesSvg(S, k)}</svg>` }; };
@@ -3578,6 +3632,63 @@ function bindOwn() {
 // на вкладке «Почерк»: чей и с кем смешать
 function mineBox() { const on = isMine(); $('mineBox').hidden = !on; if (!on) return; $('mineSel').innerHTML = hands.map(h => `<option value="${esc(h.id)}"${h === mine ? ' selected' : ''}>${esc(h.name)}</option>`).join(''); const B = mixWith(); $('mixSel').innerHTML = [['', 'ничего'], ['style', 'готовый стиль'], ...hands.filter(h => h !== mine).map(h => [h.id, h.name])].map(([v, t]) => `<option value="${esc(v)}"${(B === 'style' ? 'style' : B ? B.id : '') === v ? ' selected' : ''}>${esc(t)}</option>`).join(''); $('r-mix').hidden = !B; }
 
+// ── app/plot.js
+/* ── плоттер по USB: страница пишется настоящей ручкой прямо отсюда ──
+   Браузер отдаёт порт только по нажатию и только Chrome, Edge или Opera на компьютере. */
+const PKEY = 'konspekt3-plot', plotSet = { ...PLOT, baud: 115200, step: 10 }; let port = null, plink = null, plotRun = false, plotAsk = null, plotT = 0;
+const plotNum = { up: [0, 180], down: [-20, 180], feed: [200, 12000], wait: [0, 2], dx: [-50, 300], dy: [-50, 300] }, plotSay = t => { $('plM').textContent = t; };
+function plotLoad() { try { const v = JSON.parse(localStorage.getItem(PKEY) || '{}'); for (const k in plotSet) if (typeof v[k] === typeof plotSet[k]) plotSet[k] = v[k]; if (!LIFTS[plotSet.lift]) plotSet.lift = 'z'; } catch (e) {} }
+const plotSave = () => { try { localStorage.setItem(PKEY, JSON.stringify(plotSet)); } catch (e) {} };
+function plotH() {
+  const on = !!plink, busy = plotRun; $('plOn').textContent = on ? 'Отключить' : 'Подключить'; $('plLift').innerHTML = Object.entries(LIFTS).map(([k, v]) => `<button type="button" data-lift="${k}" aria-pressed="${k === plotSet.lift}">${v.name}</button>`).join('');
+  for (const k in plotNum) if (document.activeElement !== $('pl-' + k)) $('pl-' + k).value = plotSet[k]; $('pl-wait').parentElement.hidden = plotSet.lift === 'z'; $('plTop').checked = plotSet.top; $('plBaud').value = plotSet.baud; $('plStep').value = plotSet.step;
+  for (const b of $('plot').querySelectorAll('[data-g]')) b.disabled = !on || busy; $('plCmd').disabled = !on || busy; $('plGo').hidden = busy; $('plGo').disabled = !on; $('plPause').hidden = $('plStop').hidden = !busy; $('plPause').textContent = plink?.held ? 'Продолжить' : 'Пауза'; $('plR').hidden = busy || pages < 2;
+}
+async function plotOpen() {
+  if (port) return plotClose(); if (!navigator.serial) return plotSay('Этот браузер не умеет работать с USB. Откройте программу в Chrome, Edge или Opera на компьютере либо скачайте G-code.');
+  try { port = await navigator.serial.requestPort(); } catch (e) { port = null; return plotSay(e.name === 'SecurityError' ? 'Здесь браузер не даёт доступа к USB. Откройте программу на сайте o-kolomoiets.github.io/Handwritten-Text-Generator.' : 'Порт не выбран.'); }
+  try { await port.open({ baudRate: plotSet.baud, bufferSize: 4096 }); } catch (e) { port = null; return plotSay('Порт занят другой программой или плоттер выключен.'); }
+  const enc = new TextEncoder(), w = port.writable.getWriter(), me = port; let chain = Promise.resolve(); plink = new PlotLink(s => { chain = chain.then(() => w.write(enc.encode(s))).catch(() => {}); }, { line: l => { const L = $('plLog'); L.textContent = (L.textContent + l + '\n').split('\n').slice(-60).join('\n'); L.scrollTop = 1e6; if (/to unlock/i.test(l)) plotSay('Плоттер ждёт: нажмите «Домой, $H» или отправьте команду $X.'); }, fail: t => plotSay(t[0].toUpperCase() + t.slice(1)) });
+  plink.free = async () => { await chain; try { w.releaseLock(); } catch (e) {} };
+  (async () => { const dec = new TextDecoder(); while (me.readable) { const r = me.readable.getReader(); plink && (plink.reader = r); try { for (;;) { const { value, done } = await r.read(); if (done) break; plink?.feed(dec.decode(value, { stream: true })); } } catch (e) { break; } finally { r.releaseLock(); } if (port !== me) return; } if (port === me) { plink?.fail('связь с плоттером пропала'); port = plink = null; plotSay('Связь с плоттером пропала. Проверьте кабель.'); plotH(); } })();
+  plotSay('Жду ответа плоттера…'); plotH(); for (let i = 0; i < 25 && !plink?.fw; i++) await new Promise(f => setTimeout(f, 100)); if (plink && !plink.fw) { await plotSend(['$I'], true); await new Promise(f => setTimeout(f, 400)); }
+  if (plink) plotSay({ grbl: 'Подключён, прошивка GRBL.', marlin: 'Подключён, прошивка Marlin.' }[plink.fw] || 'Подключён, прошивка незнакомая: буду отправлять по одной команде.'); plotH();
+}
+async function plotClose() { const p = port, l = plink; port = plink = null; if (l) { if (l.job) l.stop(); await l.free(); try { await l.reader?.cancel(); } catch (e) {} } try { await p?.close(); } catch (e) {} plotSay('Отключён.'); plotH(); }
+async function plotSend(lines, quiet) { if (!plink) return; const p = plink.run(lines); p.catch(() => {}); try { await Promise.race([p, new Promise((_, n) => setTimeout(() => n(Error('плоттер не отвечает')), 20000))]); } catch (e) { plink && (plink.job = null, plink.sent = [], plink.state = 'idle'); if (!quiet && e.message !== 'stop') plotSay(e.message[0].toUpperCase() + e.message.slice(1)); } }
+// лист настоящего размера, чтобы подложить бумагу: ручка поднята, обходит углы
+const plotEdge = () => { const { w, h } = PAPERS[S.paper], X = a => (a + plotSet.dx).toFixed(1), Y = a => (a + plotSet.dy).toFixed(1); return [...plotHead(plotSet), `G0 X${X(0)} Y${Y(0)}`, `G1 X${X(w)} Y${Y(0)} F${plotSet.feed}`, `G1 X${X(w)} Y${Y(h)}`, `G1 X${X(0)} Y${Y(h)}`, `G1 X${X(0)} Y${Y(0)}`]; };
+const plotAct = { up: () => plotHead(plotSet), down: () => ['G21', 'G90', ...penDown(plotSet)], zero: () => ['G92 X0 Y0'], edge: plotEdge, home: () => ['$H'], xm: () => jog(-1, 0), xp: () => jog(1, 0), ym: () => jog(0, -1), yp: () => jog(0, 1) }, jog = (x, y) => ['G21', 'G91', `G0 X${x * plotSet.step} Y${y * plotSet.step}`, 'G90'];
+// вопрос между листами и ручками; false — человек передумал
+const plotWait = t => new Promise(f => { plotAsk = v => { plotAsk = null; $('plNext').hidden = true; $('plPause').hidden = !plotRun; f(v); }; plotSay(t); $('plPause').hidden = true; $('plNext').hidden = false; $('plNext').focus(); });
+async function plotGo() {
+  if (!plink || plotRun) return; plotRun = true; plink.held = false; plotH(); $('plP').hidden = false; $('plP').value = 0; const L = plink; let ok = false;
+  try {
+    const a = Math.max(1, Math.min(pages, +$('pl0').value | 0 || S.page + 1)), b = Math.max(a, Math.min(pages, +$('pl1').value | 0 || a)); let ink = null;
+    for (let i = a; i <= b; i++) {
+      const r = await ask({ want: 'plot', view: i - 1, st: stOf({ look: 'scan' }), plot: { ...plotSet } }); if (r.err) throw Error(r.err); if (!plotRun) throw Error('stop'); const total = r.parts.reduce((s, p) => s + p.time, 0) || 1; let past = 0;
+      if (i > a && !await plotWait(`Страница ${i}. Положите чистый лист${S.sides && PAPERS[S.paper].book && i % 2 === 0 ? ' или переверните этот' : ''} и нажмите «Дальше».`)) throw Error('stop');
+      await L.run(plotHead(plotSet)); for (const p of r.parts) {
+        if (ink !== p.ink && (ink || p.ink !== S.ink)) { await L.run(['G0 X0 Y0']); await L.settle(); if (!await plotWait(`Поставьте ручку: ${INKN[p.ink]}. Потом «Дальше».`)) throw Error('stop'); } ink = p.ink;
+        L.on.step = (n, all) => { const now = performance.now(); if (now - plotT < 250 && n < all) return; plotT = now; const t = past + p.time * n / all, left = total - t; $('plP').value = t / total; if (L.state === 'run') plotSay(`Страница ${i}${b > a ? ' из ' + b : ''}: ${Math.floor(t / total * 100)}%, ещё ${left > 90 ? Math.round(left / 60) + ' мин' : Math.ceil(left) + ' с'}`); };
+        await L.run(p.lines); past += p.time; L.on.step = null;
+      }
+      await L.run(plotTail(plotSet)); await L.settle();
+    }
+    ok = true; plotSay(b > a ? `Готово, страниц: ${b - a + 1}.` : 'Страница готова.');
+  } catch (e) { L.on.step = null; plotSay(e.message === 'stop' ? 'Остановлено. Поднимаю ручку.' : e.message[0].toUpperCase() + e.message.slice(1)); if (plink === L && e.message === 'stop') { await new Promise(f => setTimeout(f, 700)); if (L.fw === 'grbl') await plotSend(['$X'], true); await plotSend(plotHead(plotSet), true); plotSay('Остановлено, ручка поднята.'); } }
+  L.held = false; plotRun = false; $('plP').hidden = !ok; $('plNext').hidden = true; plotH();
+}
+function openPlot() { $('pl0').value = $('pl1').value = S.page + 1; $('plP').hidden = true; plotH(); if (!plink) plotSay(navigator.serial ? 'Включите плоттер, подсоедините кабель и нажмите «Подключить».' : 'Этот браузер не умеет работать с USB. Откройте программу в Chrome, Edge или Opera на компьютере либо скачайте G-code.'); $('plot').showModal(); }
+function bindPlot() {
+  $('plX').onclick = () => $('plot').close(); $('plot').addEventListener('cancel', e => { if (plotRun) e.preventDefault(); }); $('plOn').onclick = () => { if (plotRun) return; plotOpen(); }; $('plGo').onclick = plotGo; $('plNext').onclick = () => plotAsk?.(true);
+  $('plPause').onclick = () => { if (!plink) return; if (plink.held) plink.resume(); else { plink.pause(); plotSay('Допишу штрих и остановлюсь.'); } plotH(); }; $('plStop').onclick = () => { plotRun = false; plotAsk?.(false); if (plink?.job) plink.stop(); };
+  $('plLift').onclick = e => { const b = e.target.closest('[data-lift]'); if (!b) return; plotSet.lift = b.dataset.lift; plotSet.up = LIFTS[plotSet.lift].up; plotSet.down = LIFTS[plotSet.lift].down; plotSave(); plotH(); };
+  $('plot').addEventListener('change', e => { const k = e.target.id?.slice(3), v = parseFloat(String(e.target.value).replace(',', '.')); if (plotNum[k]) { if (Number.isFinite(v)) plotSet[k] = Math.max(plotNum[k][0], Math.min(plotNum[k][1], v)); } else if (e.target.id === 'plTop') plotSet.top = e.target.checked; else if (e.target.id === 'plBaud') plotSet.baud = +e.target.value; else if (e.target.id === 'plStep') plotSet.step = +e.target.value; else return; plotSave(); plotH(); });
+  $('plot').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b && !plotRun) plotSend(plotAct[b.dataset.g]()); }); $('plCmd').onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); const v = e.target.value.trim().toUpperCase(); if (v) { e.target.value = ''; plotSend([v]); } };
+  navigator.serial?.addEventListener?.('disconnect', e => { if (port && (e.target === port || e.port === port)) { const l = plink; port = plink = null; l?.fail('связь с плоттером пропала'); plotSay('Плоттер отключился.'); plotH(); } }); addEventListener('beforeunload', e => { if (plotRun) e.preventDefault(); });
+}
+
 // ── app/ui.js
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const KEY = 'konspekt3', HKEY = 'konspekt3-hand', pc = v => Math.round(v * 100) + '%';
@@ -3791,7 +3902,7 @@ async function openFile(f) {
 $('open').onclick = () => { $('file').onchange = async e => { const F = [...e.target.files]; e.target.value = ''; await openMany(F.map(f => [f.name, f])); }; $('file').click(); };
 addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('panel').classList.add('drop'); } }); addEventListener('dragleave', e => { if (!e.relatedTarget) $('panel').classList.remove('drop'); }); addEventListener('drop', async e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); $('panel').classList.remove('drop'); if ($('ed').open) { if (ED?.drop) ED.drop(e.dataTransfer.files); return; } await openMany(await dropped(e.dataTransfer)); });
 
-bindOwn();
+bindOwn(); plotLoad(); bindPlot();
 
 /* ── выгрузка ── */
 let dl = null; try { window.claude?.use?.('downloads').then(d => { dl = d; }).catch(() => {}); } catch (e) {}
@@ -3812,19 +3923,20 @@ async function each(f, single) {
   const t0 = performance.now(); for (let i = 0; i < V.length; i++) { if (stopped) throw Error('stop'); const left = i > 2 ? (performance.now() - t0) / i * (V.length - i) / 1000 : 0; say(`Лист ${i + 1} из ${V.length}…${left > 8 ? ` осталось примерно ${left > 90 ? Math.round(left / 60) + ' мин' : Math.round(left) + ' с'}` : ''}`); await f(V[i], i); } return V.length;
 }
 let range = [0, 0]; const hold = u8 => new Blob([u8]), pic = async i => { const r = await sheet(i, isPhoto() ? 'image/jpeg' : 'image/png', .92); if (!isPhoto()) r.data = withDpi(r.data, r.dpi); return r; }, num = n => String(n).padStart(3, '0'), ext = () => isPhoto() ? 'jpg' : 'png', span = () => range[0] > 1 || range[1] && range[1] < pages ? `-${range[0] || 1}-${range[1] || pages}` : '';
-const texts = async want => { const z = zipOut(hold); await each(async v => { const r = await ask({ want, view: v, st: stOf({ look: 'scan' }) }); if (r.err) throw Error(r.err); z.add(`${num(v + 1)}.${want}`, r.text); }, true); return new Blob(z.end(), { type: 'application/zip' }); };
+const texts = async want => { const z = zipOut(hold); await each(async v => { const r = await ask({ want, view: v, st: stOf({ look: 'scan' }), plot: { ...plotSet } }); if (r.err) throw Error(r.err); z.add(`${num(v + 1)}.${want}`, r.text); }, true); return new Blob(z.end(), { type: 'application/zip' }); };
 const OUT = [
   [() => isPhoto() ? 'Этот снимок, JPG' : 'Этот лист, PNG', () => isPhoto() ? 'только страница на экране' : S.look === 'clear' ? 'прозрачный фон' : 'печатать в масштабе 100%', async () => { const r = await pic(viewIx()); await save(`${fname()}-${viewIx() + 1}.${ext()}`, new Blob([r.data], { type: isPhoto() ? 'image/jpeg' : 'image/png' })); }],
   [() => 'Страницы одним файлом, PDF', () => 'такие же, как на экране', async () => { const d = pdfOut(hold); await each(async v => d.add(await sheet(v, 'image/jpeg', qual === 2250 ? .92 : .86))); await save(fname() + span() + '.pdf', new Blob(d.end(), { type: 'application/pdf' })); }],
   [() => 'Страницы картинками, ZIP', () => isPhoto() ? 'JPG' : 'PNG', async () => { const z = zipOut(hold); await each(async v => z.add(`${num(v + 1)}.${ext()}`, (await pic(v)).data)); await save(fname() + span() + '-listy.zip', new Blob(z.end(), { type: 'application/zip' })); }],
   [() => 'Линии пера, SVG в ZIP', () => 'для печати, гравера и Inkscape', async () => save(fname() + span() + '-svg.zip', await texts('svg'))],
   [() => 'Для плоттера, G-code в ZIP', () => 'настоящая ручка на настоящей бумаге', async () => save(fname() + span() + '-gcode.zip', await texts('gcode'))],
+  [() => 'Плоттер по USB', () => 'писать прямо отсюда, без файлов', null, openPlot],
   [() => 'Файл проекта, JSON', () => 'текст и настройки, чтобы открыть позже', async () => { stash(); const d = docs[cur]; await save(fname() + '.json', new Blob([JSON.stringify({ app: 'konspekt', v: 3, name: d.name, text: d.text, set: d.set, pics: picsFor(d), profile: isMine() ? mine : undefined, profiles: isMine() && mixWith() && mixWith() !== 'style' ? [mixWith()] : undefined }, null, 1)], { type: 'application/json' })); }]
 ];
 function menuH() { $('menu').innerHTML = `<div class="rng">Страницы с <input id="r0" inputmode="numeric" aria-label="С какой страницы" value="${range[0] || 1}"> по <input id="r1" inputmode="numeric" aria-label="По какую страницу" value="${range[1] || (more ? '' : pages)}" placeholder="все"><select id="qual" aria-label="Качество">${Object.entries(QUAL).map(([v, t]) => `<option value="${v}"${+v === qual ? ' selected' : ''}>${t}</option>`).join('')}</select></div>` + OUT.map(([a, b], i) => `<button type="button" data-o="${i}"><span>${a()}</span><small>${b()}</small></button>`).join(''); }
 $('menu').onchange = e => { if (e.target.id === 'qual') qual = +e.target.value; else { const v = [+$('r0').value | 0, +$('r1').value | 0]; range = [v[0] > 1 ? v[0] : 0, v[1] && v[1] < pages ? v[1] : 0]; } };
 const menu = on => { if (on) menuH(); $('menu').hidden = !on; $('save').setAttribute('aria-expanded', on); if (on) $('menu').querySelector('[data-o]').focus(); };
-$('save').onclick = () => menu($('menu').hidden); $('menu').onclick = e => { const b = e.target.closest('[data-o]'); if (b) { menu(false); busy(OUT[b.dataset.o][2]); } }; addEventListener('click', e => { if (!e.target.closest('.save')) menu(false); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { menu(false); $('save').focus(); } });
+$('save').onclick = () => menu($('menu').hidden); $('menu').onclick = e => { const b = e.target.closest('[data-o]'); if (b) { menu(false); const o = OUT[b.dataset.o]; if (o[3]) o[3](); else busy(o[2]); } }; addEventListener('click', e => { if (!e.target.closest('.save')) menu(false); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { menu(false); $('save').focus(); } });
 
 /* ── запуск ── */
 async function start(d) {
@@ -3832,7 +3944,15 @@ async function start(d) {
   if (!v) { v = get(KEY); const q = await Promise.race([idb('readonly', s => s.get(KEY)), new Promise(f => setTimeout(f, 1500))]); if (q && Array.isArray(q.docs) && (!v || (q.t || 0) >= (v.t || 0))) v = q; } hands = readHands(get(HKEY)); if (!hands.length) hands = readHands(await Promise.race([idb('readonly', s => s.get(HKEY)), new Promise(f => setTimeout(f, 1500))])); mine = hands[0] || null;
   if (v && Array.isArray(v.docs)) docs = v.docs.filter(q => q && typeof q.text === 'string').map(q => ({ id: q.id || newId(), name: String(q.name || 'Без названия'), text: q.text, set: clean(q.set), pics: goodPics(Object.fromEntries(Object.entries(q.pics || {}).filter(([n]) => q.text.includes('](' + n + ')')))) }));
   if (!docs.length) { const n = Object.keys(SAMPLES)[0], old = get('hand1'); docs = [{ id: newId(), name: n, text: SAMPLES[n], set: clean({}) }]; if (old && typeof old.text === 'string' && old.text.trim()) docs.push({ id: newId(), name: 'Прошлый текст', text: old.text, set: clean({ ...old, page: 0 }) }); v = { cur: 0 }; }
-  boot(); use(Math.min(docs.length - 1, Math.max(0, v.cur | 0)));
+  boot(); use(Math.min(docs.length - 1, Math.max(0, v.cur | 0))); appMode();
+}
+/* ── установка на телефон и компьютер; на странице в чате и в файле с диска это не нужно ── */
+async function takeShared() { try { const c = await caches.open('konspekt-share'), K = await c.keys(), F = []; let t = null; for (const k of K) { const r = await c.match(k), n = r.headers.get('x-name'); if (n) F.push(new File([await r.blob()], decodeURIComponent(n), { type: r.headers.get('content-type') })); else t = await r.json(); await c.delete(k); } if (F.length) await openMany(F.map(f => [f.name, f])); else if (t && (t.text || t.title)) { addDoc(t.title || (t.text.split('\n')[0] || '').slice(0, 40) || 'Из другого приложения', t.text || t.title); note('Открыл текст из другого приложения.'); } } catch (e) {} history.replaceState(null, '', location.pathname); }
+function appMode() {
+  if (window.claude || !/^http/.test(location.protocol) || !('serviceWorker' in navigator)) return; let ask = null;
+  navigator.serviceWorker.register('sw.js').then(() => { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); }).catch(() => {});
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('inst').hidden = false; }); addEventListener('appinstalled', () => { $('inst').hidden = true; note('Готово: программа установлена и открывается без интернета.'); }); $('inst').onclick = async () => { if (!ask) return; ask.prompt(); await ask.userChoice; ask = null; $('inst').hidden = true; };
+  window.launchQueue?.setConsumer(async p => { const F = await Promise.all((p.files || []).map(h => h.getFile())); if (F.length) openMany(F.map(f => [f.name, f])); }); if (/[?&]shared\b/.test(location.search)) takeShared();
 }
 initEditors(); const hot = window.claude?.hot; hot?.snapshot?.(() => { stash(); return { docs, cur }; }); if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
 }

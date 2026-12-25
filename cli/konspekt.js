@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Конспект от руки из командной строки. Пакеты не нужны, хватает Node 18+.
 const fs = require('fs'), path = require('path'), os = require('os'), zlib = require('zlib'), { Worker, isMainThread, parentPort, workerData } = require('worker_threads'), { load } = require('../tools/files.js'), { jpeg } = require('./jpeg.js'), { readPng } = require('./png.js');
-const E = load(['run', 'DEF', 'PRESETS', 'PAPERS', 'PENS', 'INKS', 'MARKS', 'DESKS', 'natural', 'LAYOUT_KEYS', 'viewOf', 'STYLES', 'pdfOut', 'zipOut', 'pngOf', 'unzip', 'docxToMarkup', 'mdToMarkup', 'mdFlavor', 'csvToMarkup', 'cleanName', 'sketch', 'shrinkPic', 'unpackStrokes', 'checkProfile', 'mixProfiles']);
+const E = load(['run', 'DEF', 'PRESETS', 'PAPERS', 'PENS', 'INKS', 'MARKS', 'DESKS', 'natural', 'LAYOUT_KEYS', 'viewOf', 'STYLES', 'pdfOut', 'zipOut', 'pngOf', 'unzip', 'docxToMarkup', 'mdToMarkup', 'mdFlavor', 'csvToMarkup', 'cleanName', 'sketch', 'shrinkPic', 'unpackStrokes', 'checkProfile', 'mixProfiles', 'LIFTS']);
 const HELP = `Конспект от руки
 
   node cli/konspekt.js конспект.md -o итог.pdf [параметры]
@@ -32,11 +32,12 @@ const HELP = `Конспект от руки
                         wear bend crump shade tilt cam sides nums ruler indent dense chap objects accent mark
   --pages 1,3-5 или 7-  только эти листы     --dpi 300        точность скана
   --size 2250           короткая сторона фото в точках         --zip jpg|png
+  --lift z|servo|m280   чем плоттер поднимает ручку, --up и --down — положения, --feed 2400 — мм в минуту
 `;
 function fail(s) { console.error('Ошибка: ' + s); process.exit(1); }
 
 function parse(argv) {
-  const o = { set: {}, src: null }, KEYS = { '-o': 'out', '--out': 'out', '--pages': 'pages', '--dpi': 'dpi', '--size': 'px', '--zip': 'zip', '--profile': 'profile', '--preset': 'preset' };
+  const o = { set: {}, src: null }, KEYS = { '-o': 'out', '--out': 'out', '--pages': 'pages', '--dpi': 'dpi', '--size': 'px', '--zip': 'zip', '--profile': 'profile', '--preset': 'preset', '--lift': 'lift', '--up': 'up', '--down': 'down', '--feed': 'feed' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i], val = () => { if (i + 1 >= argv.length) fail(`после ${a} нужно значение`); return argv[++i]; };
     if (a === '-h' || a === '--help') { console.log(HELP); process.exit(0); } else if (KEYS[a]) o[KEYS[a]] = val();
@@ -58,6 +59,7 @@ async function input(file) {
   if (/\.json$/i.test(file)) { const j = JSON.parse(t); if (j.app !== 'konspekt') fail('это не файл проекта'); return j; } if (/\.csv$/i.test(file)) return { text: E.csvToMarkup(t, path.basename(file, path.extname(file))) };
   if (/\.(md|markdown)$/i.test(file)) { const near = p => { if (/^https?:/.test(p)) return null; const f = path.resolve(path.dirname(file), decodeURIComponent(p.replace(/%(?![0-9a-f]{2})/gi, '%25'))); if (!fs.existsSync(f)) { lost.push(p + ': нет файла'); return null; } return take(fs.readFileSync(f), p); }; const own = /^```(рисунок|график|схема|геометрия|молекула|цепь|ноты)|\{\+|^>>\s|^><\s|\{(красным|синим|зел[её]ным|карандашом)\s*:|^:::/m.test(t); return done(own ? t.replace(/^!\[([^\]]*)\]\(([^)]+)\)$/gm, (_, a, p) => { const k = near(p); return k ? `![${a}](${k})` : ''; }) : E.mdToMarkup(t, { links: true, pic: near })); } return { text: t };
 }
+const plotOf = o => { const p = {}; if (o.lift) { if (!E.LIFTS[o.lift]) fail('--lift: можно ' + Object.keys(E.LIFTS).join(' ')); p.lift = o.lift; p.up = E.LIFTS[o.lift].up; p.down = E.LIFTS[o.lift].down; } for (const k of ['up', 'down', 'feed']) if (o[k] !== undefined) { p[k] = Number(o[k]); if (!Number.isFinite(p[k])) fail(`--${k}: нужно число`); } return p; };
 const range = (s, n) => { if (!s) return Array.from({ length: n }, (_, i) => i); const o = []; for (const p of s.split(',')) { const m = /^(\d+)(?:(-)(\d*))?$/.exec(p.trim()); if (!m) fail('--pages: пример 1,3-5 или 7-'); for (let i = Math.max(1, +m[1]), e = Math.min(n, m[2] ? +(m[3] || n) : +m[1]); i <= e; i++) o.push(i - 1); } if (!o.length) fail(`таких листов нет, всего ${n}`); return o; };
 // один лист: расчёт и упаковка
 function make(job, view) {
@@ -70,7 +72,7 @@ async function main() {
   set = typed(o.set, set); if ('writer' in o.set || 'style' in o.set || 'hand' in o.set) { const q = E.natural(set.writer, set.style === 'any' ? undefined : set.style); if (set.hand === 'print') q.slant = Math.round(q.slant * .45); for (const k in q) if (!(k in o.set)) set[k] = q[k]; } const people = (o.profile ? o.profile.split(',').map(f => { let p = null; try { p = E.checkProfile(JSON.parse(fs.readFileSync(f, 'utf8'))); } catch (e) { fail(`${f}: ${e.message}`); } return p || fail(f + ': в этом файле нет почерка'); }) : [src.profile, ...(src.profiles || [])].map(p => E.checkProfile(p)).filter(Boolean)); let profile = people[0] || null; if (o.profile && !('hand' in o.set)) set.hand = 'mine'; if (set.hand === 'mine' && !profile) fail('для --hand mine нужен --profile');
   const other = people[1] || null; if (profile && set.mix && (other || set.mixId === 'style')) profile = E.mixProfiles(profile, other, set.mix, set.writer); // буквы двух людей или своего почерка и готового стиля
   const out = o.out || o.src.replace(/\.[^.]+$/, '') + '.pdf', ext = path.extname(out).slice(1).toLowerCase(), kind = { pdf: 'jpg', jpg: 'jpg', jpeg: 'jpg', png: 'png', svg: 'svg', gcode: 'gcode', zip: o.zip || (set.look === 'photo' ? 'jpg' : 'png') }[ext]; if (!kind || !['jpg', 'png', 'svg', 'gcode'].includes(kind)) fail('не знаю формат .' + ext);
-  const vec = kind === 'svg' || kind === 'gcode', st = { ...set, who: set.writer }; if (vec) st.look = 'scan'; const m = { text: src.text.trim() ? src.text : ' ', pics: src.pics || null, st, w: { seed: set.writer, style: set.style === 'any' ? undefined : set.style, slant: set.slant, join: set.join, hand: set.hand, profile: set.hand === 'mine' ? profile : null }, want: vec ? kind : 'image', dpi: +o.dpi || 300, size: +o.px || 2250 };
+  const vec = kind === 'svg' || kind === 'gcode', st = { ...set, who: set.writer }; if (vec) st.look = 'scan'; const m = { text: src.text.trim() ? src.text : ' ', pics: src.pics || null, st, w: { seed: set.writer, style: set.style === 'any' ? undefined : set.style, slant: set.slant, join: set.join, hand: set.hand, profile: set.hand === 'mine' ? profile : null }, plot: plotOf(o), want: vec ? kind : 'image', dpi: +o.dpi || 300, size: +o.px || 2250 };
   if (!(m.dpi >= 30 && m.dpi <= 1200)) fail('--dpi от 30 до 1200'); if (!(m.size >= 200 && m.size <= 6000)) fail('--size от 200 до 6000');
   const n = E.run({ ...m, want: 'info', view: 0 })[0].view.count, L = range(o.pages, n), job = { m, fmt: kind }, res = new Map(), t0 = Date.now(); let next = 0, done = 0;
   // листы пишутся на диск по порядку сразу, как готовы: сотни страниц не копятся в памяти

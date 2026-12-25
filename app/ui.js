@@ -210,7 +210,7 @@ async function openFile(f) {
 $('open').onclick = () => { $('file').onchange = async e => { const F = [...e.target.files]; e.target.value = ''; await openMany(F.map(f => [f.name, f])); }; $('file').click(); };
 addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); $('panel').classList.add('drop'); } }); addEventListener('dragleave', e => { if (!e.relatedTarget) $('panel').classList.remove('drop'); }); addEventListener('drop', async e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); $('panel').classList.remove('drop'); if ($('ed').open) { if (ED?.drop) ED.drop(e.dataTransfer.files); return; } await openMany(await dropped(e.dataTransfer)); });
 
-bindOwn();
+bindOwn(); plotLoad(); bindPlot();
 
 /* ── выгрузка ── */
 let dl = null; try { window.claude?.use?.('downloads').then(d => { dl = d; }).catch(() => {}); } catch (e) {}
@@ -231,19 +231,20 @@ async function each(f, single) {
   const t0 = performance.now(); for (let i = 0; i < V.length; i++) { if (stopped) throw Error('stop'); const left = i > 2 ? (performance.now() - t0) / i * (V.length - i) / 1000 : 0; say(`Лист ${i + 1} из ${V.length}…${left > 8 ? ` осталось примерно ${left > 90 ? Math.round(left / 60) + ' мин' : Math.round(left) + ' с'}` : ''}`); await f(V[i], i); } return V.length;
 }
 let range = [0, 0]; const hold = u8 => new Blob([u8]), pic = async i => { const r = await sheet(i, isPhoto() ? 'image/jpeg' : 'image/png', .92); if (!isPhoto()) r.data = withDpi(r.data, r.dpi); return r; }, num = n => String(n).padStart(3, '0'), ext = () => isPhoto() ? 'jpg' : 'png', span = () => range[0] > 1 || range[1] && range[1] < pages ? `-${range[0] || 1}-${range[1] || pages}` : '';
-const texts = async want => { const z = zipOut(hold); await each(async v => { const r = await ask({ want, view: v, st: stOf({ look: 'scan' }) }); if (r.err) throw Error(r.err); z.add(`${num(v + 1)}.${want}`, r.text); }, true); return new Blob(z.end(), { type: 'application/zip' }); };
+const texts = async want => { const z = zipOut(hold); await each(async v => { const r = await ask({ want, view: v, st: stOf({ look: 'scan' }), plot: { ...plotSet } }); if (r.err) throw Error(r.err); z.add(`${num(v + 1)}.${want}`, r.text); }, true); return new Blob(z.end(), { type: 'application/zip' }); };
 const OUT = [
   [() => isPhoto() ? 'Этот снимок, JPG' : 'Этот лист, PNG', () => isPhoto() ? 'только страница на экране' : S.look === 'clear' ? 'прозрачный фон' : 'печатать в масштабе 100%', async () => { const r = await pic(viewIx()); await save(`${fname()}-${viewIx() + 1}.${ext()}`, new Blob([r.data], { type: isPhoto() ? 'image/jpeg' : 'image/png' })); }],
   [() => 'Страницы одним файлом, PDF', () => 'такие же, как на экране', async () => { const d = pdfOut(hold); await each(async v => d.add(await sheet(v, 'image/jpeg', qual === 2250 ? .92 : .86))); await save(fname() + span() + '.pdf', new Blob(d.end(), { type: 'application/pdf' })); }],
   [() => 'Страницы картинками, ZIP', () => isPhoto() ? 'JPG' : 'PNG', async () => { const z = zipOut(hold); await each(async v => z.add(`${num(v + 1)}.${ext()}`, (await pic(v)).data)); await save(fname() + span() + '-listy.zip', new Blob(z.end(), { type: 'application/zip' })); }],
   [() => 'Линии пера, SVG в ZIP', () => 'для печати, гравера и Inkscape', async () => save(fname() + span() + '-svg.zip', await texts('svg'))],
   [() => 'Для плоттера, G-code в ZIP', () => 'настоящая ручка на настоящей бумаге', async () => save(fname() + span() + '-gcode.zip', await texts('gcode'))],
+  [() => 'Плоттер по USB', () => 'писать прямо отсюда, без файлов', null, openPlot],
   [() => 'Файл проекта, JSON', () => 'текст и настройки, чтобы открыть позже', async () => { stash(); const d = docs[cur]; await save(fname() + '.json', new Blob([JSON.stringify({ app: 'konspekt', v: 3, name: d.name, text: d.text, set: d.set, pics: picsFor(d), profile: isMine() ? mine : undefined, profiles: isMine() && mixWith() && mixWith() !== 'style' ? [mixWith()] : undefined }, null, 1)], { type: 'application/json' })); }]
 ];
 function menuH() { $('menu').innerHTML = `<div class="rng">Страницы с <input id="r0" inputmode="numeric" aria-label="С какой страницы" value="${range[0] || 1}"> по <input id="r1" inputmode="numeric" aria-label="По какую страницу" value="${range[1] || (more ? '' : pages)}" placeholder="все"><select id="qual" aria-label="Качество">${Object.entries(QUAL).map(([v, t]) => `<option value="${v}"${+v === qual ? ' selected' : ''}>${t}</option>`).join('')}</select></div>` + OUT.map(([a, b], i) => `<button type="button" data-o="${i}"><span>${a()}</span><small>${b()}</small></button>`).join(''); }
 $('menu').onchange = e => { if (e.target.id === 'qual') qual = +e.target.value; else { const v = [+$('r0').value | 0, +$('r1').value | 0]; range = [v[0] > 1 ? v[0] : 0, v[1] && v[1] < pages ? v[1] : 0]; } };
 const menu = on => { if (on) menuH(); $('menu').hidden = !on; $('save').setAttribute('aria-expanded', on); if (on) $('menu').querySelector('[data-o]').focus(); };
-$('save').onclick = () => menu($('menu').hidden); $('menu').onclick = e => { const b = e.target.closest('[data-o]'); if (b) { menu(false); busy(OUT[b.dataset.o][2]); } }; addEventListener('click', e => { if (!e.target.closest('.save')) menu(false); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { menu(false); $('save').focus(); } });
+$('save').onclick = () => menu($('menu').hidden); $('menu').onclick = e => { const b = e.target.closest('[data-o]'); if (b) { menu(false); const o = OUT[b.dataset.o]; if (o[3]) o[3](); else busy(o[2]); } }; addEventListener('click', e => { if (!e.target.closest('.save')) menu(false); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden) { menu(false); $('save').focus(); } });
 
 /* ── запуск ── */
 async function start(d) {
@@ -251,6 +252,14 @@ async function start(d) {
   if (!v) { v = get(KEY); const q = await Promise.race([idb('readonly', s => s.get(KEY)), new Promise(f => setTimeout(f, 1500))]); if (q && Array.isArray(q.docs) && (!v || (q.t || 0) >= (v.t || 0))) v = q; } hands = readHands(get(HKEY)); if (!hands.length) hands = readHands(await Promise.race([idb('readonly', s => s.get(HKEY)), new Promise(f => setTimeout(f, 1500))])); mine = hands[0] || null;
   if (v && Array.isArray(v.docs)) docs = v.docs.filter(q => q && typeof q.text === 'string').map(q => ({ id: q.id || newId(), name: String(q.name || 'Без названия'), text: q.text, set: clean(q.set), pics: goodPics(Object.fromEntries(Object.entries(q.pics || {}).filter(([n]) => q.text.includes('](' + n + ')')))) }));
   if (!docs.length) { const n = Object.keys(SAMPLES)[0], old = get('hand1'); docs = [{ id: newId(), name: n, text: SAMPLES[n], set: clean({}) }]; if (old && typeof old.text === 'string' && old.text.trim()) docs.push({ id: newId(), name: 'Прошлый текст', text: old.text, set: clean({ ...old, page: 0 }) }); v = { cur: 0 }; }
-  boot(); use(Math.min(docs.length - 1, Math.max(0, v.cur | 0)));
+  boot(); use(Math.min(docs.length - 1, Math.max(0, v.cur | 0))); appMode();
+}
+/* ── установка на телефон и компьютер; на странице в чате и в файле с диска это не нужно ── */
+async function takeShared() { try { const c = await caches.open('konspekt-share'), K = await c.keys(), F = []; let t = null; for (const k of K) { const r = await c.match(k), n = r.headers.get('x-name'); if (n) F.push(new File([await r.blob()], decodeURIComponent(n), { type: r.headers.get('content-type') })); else t = await r.json(); await c.delete(k); } if (F.length) await openMany(F.map(f => [f.name, f])); else if (t && (t.text || t.title)) { addDoc(t.title || (t.text.split('\n')[0] || '').slice(0, 40) || 'Из другого приложения', t.text || t.title); note('Открыл текст из другого приложения.'); } } catch (e) {} history.replaceState(null, '', location.pathname); }
+function appMode() {
+  if (window.claude || !/^http/.test(location.protocol) || !('serviceWorker' in navigator)) return; let ask = null;
+  navigator.serviceWorker.register('sw.js').then(() => { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l); }).catch(() => {});
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('inst').hidden = false; }); addEventListener('appinstalled', () => { $('inst').hidden = true; note('Готово: программа установлена и открывается без интернета.'); }); $('inst').onclick = async () => { if (!ask) return; ask.prompt(); await ask.userChoice; ask = null; $('inst').hidden = true; };
+  window.launchQueue?.setConsumer(async p => { const F = await Promise.all((p.files || []).map(h => h.getFile())); if (F.length) openMany(F.map(f => [f.name, f])); }); if (/[?&]shared\b/.test(location.search)) takeShared();
 }
 initEditors(); const hot = window.claude?.hot; hot?.snapshot?.(() => { stash(); return { docs, cur }; }); if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
